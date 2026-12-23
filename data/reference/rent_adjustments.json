@@ -1,0 +1,25 @@
+{
+  "type_factor": { "studio": 0.61, "1+1": 0.87, "2+1": 1.14, "3+1": 1.52 },
+  "typical_m2": { "studio": 30, "1+1": 55, "2+1": 80, "3+1": 110 },
+  "size": { "rule": "square root of (m2 / typical_m2)", "min": 0.85, "max": 1.15 },
+  "features": {
+    "unfurnished": 0.87,
+    "newly_renovated": 1.10,
+    "needs_work": 0.88,
+    "extra_bathroom": 1.06,
+    "one_bathroom_fewer": 0.94,
+    "under_5_years_old": 1.03,
+    "built_before_1990s": 0.94,
+    "no_elevator_floor_3_4": 0.95,
+    "no_elevator_floor_5_up": 0.90,
+    "own_parking": 1.08,
+    "no_air_conditioning": 0.96,
+    "large_terrace": 1.04,
+    "good_view": 1.07,
+    "sunny_most_of_day": 1.03,
+    "hardly_any_sun": 0.96
+  },
+  "features_combined": { "rule": "multiply", "min": 0.70, "max": 1.25 },
+  "range": { "studio": 0.15, "1+1": 0.15, "2+1": 0.20, "3+1": 0.20 },
+  "status": "Starting values from published studies. Not learned from our data."
+}

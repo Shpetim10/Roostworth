@@ -1,0 +1,24 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# original downloads contain host names
+downloads/
+
+# python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# web
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+.DS_Store

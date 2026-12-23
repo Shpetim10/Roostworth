@@ -1,0 +1,24 @@
+# Roostworth
+
+Roostworth predicts what one specific flat in Tirana could earn on Airbnb and compares it with a long-term tenant.
+Read `docs/decisions.md` and `docs/plan.md` before proposing anything new. Before writing Next.js code, read `web/AGENTS.md`.
+
+## Rules
+
+- Do not add features, packages, endpoints or pages that the task does not name.
+- `api/schemas.py` is the contract. After changing it, run `npm run types` in `web/`. Never edit `web/lib/api-types.ts` by hand.
+- Inputs the models may never see: reviews, ratings, superhost, guest favourite, last-90-day figures, revenue, host response, any text.
+- Never open the test set. Only the final test script may.
+- Money is calculated only in `web/lib/finance.ts`. Rent estimates come only from the API.
+- Every number on screen has a unit, a range if it is predicted, and one source label: You entered, Model predicted, App calculated, Reference estimate.
+- Use shadcn/ui as installed. Use theme variables in components, never hex colours.
+- Everything except the LLM summary must work with the wifi off. No fonts, scripts or map tiles from the internet.
+- Never write "guaranteed", "you will earn" or an invented figure in the interface.
+- Files in `downloads/` contain host names. Never commit them or copy personal columns out of them.
+- Run the checks before saying a task is done. If one fails, say so.
+
+## Commands
+
+- Start both services: `python start.py`. For the demo: `python start.py --demo`
+- Python checks, from the root: `ruff check .`, `ruff format --check .`, `pytest`
+- Web checks, from `web/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`

@@ -1,0 +1,23 @@
+{
+  "note": "Worked examples. Tests must match to the cent. Shares run from 0 to 1.",
+  "defaults": { "tax": 0.15, "emptyWeeks": 0.05, "ownerCosts": 300 },
+  "airbnbProfit": [
+    { "rate": 55, "nights": 0.52, "costs": 3200, "expected": 5673.15 },
+    { "rate": 49.5, "nights": 0.416, "costs": 3680, "expected": 2708.67 }
+  ],
+  "rentProfit": [
+    { "monthlyRent": 830, "expected": 7742.70 },
+    { "monthlyRent": 900, "expected": 8421.00 },
+    { "monthlyRent": 1050, "expected": 9874.50 }
+  ],
+  "breakEvenNights": [
+    { "monthlyRent": 830, "rate": 55, "costs": 3200, "expected": 0.6413 },
+    { "monthlyRent": 900, "rate": 55, "costs": 3200, "expected": 0.6810 },
+    { "monthlyRent": 1050, "rate": 55, "costs": 3200, "expected": 0.7662 }
+  ],
+  "paybackYears": [
+    { "purchasePrice": 180000, "profit": 5673.15, "expected": 31.73 },
+    { "purchasePrice": 180000, "profit": 7742.70, "expected": 23.25 }
+  ],
+  "emptyMonths": [{ "from": 900, "to": 1050, "expected": 1.7143 }]
+}

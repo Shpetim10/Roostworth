@@ -1,0 +1,36 @@
+export type Locale = "en" | "sq";
+
+// Separators are set here, not taken from the browser's locale data, so that
+// the server and every browser print the same text.
+function number(value: number, locale: Locale, decimals: number): string {
+  const english = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+    signDisplay: "negative",
+  }).format(value);
+  if (locale === "en") return english;
+  return english.replace(/[.,]/g, (mark) => (mark === "," ? "." : ","));
+}
+
+/** euro(5700) is "€5,700"; euro(5700, "sq") is "5.700 €". */
+export function euro(value: number, locale: Locale = "en", decimals = 0): string {
+  const text = number(value, locale, decimals);
+  if (locale === "sq") return `${text}\u00a0€`;
+  return text.startsWith("-") ? `-€${text.slice(1)}` : `€${text}`;
+}
+
+/** Takes a share from 0 to 1: percent(0.641, "en", 1) is "64.1%". */
+export function percent(share: number, locale: Locale = "en", decimals = 0): string {
+  return `${number(share * 100, locale, decimals)}%`;
+}
+
+/** range(720, 1080, euro) is "€720 to €1,080". */
+export function range(
+  low: number,
+  high: number,
+  format: (value: number, locale: Locale) => string,
+  locale: Locale = "en",
+): string {
+  const join = locale === "en" ? " to " : " – ";
+  return `${format(low, locale)}${join}${format(high, locale)}`;
+}

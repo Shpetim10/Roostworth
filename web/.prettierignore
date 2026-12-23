@@ -1,0 +1,4 @@
+.next
+components/ui
+lib/api-types.ts
+package-lock.json

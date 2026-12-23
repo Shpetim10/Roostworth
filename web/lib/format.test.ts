@@ -1,0 +1,34 @@
+import { describe, expect, test } from "vitest";
+
+import { euro, percent, range } from "./format";
+
+describe("euro", () => {
+  test("English", () => {
+    expect(euro(5700)).toBe("€5,700");
+    expect(euro(5673.15, "en", 2)).toBe("€5,673.15");
+    expect(euro(-250)).toBe("-€250");
+    expect(euro(-0.2)).toBe("€0");
+  });
+
+  test("Albanian", () => {
+    expect(euro(5700, "sq")).toBe("5.700\u00a0€");
+    expect(euro(5673.15, "sq", 2)).toBe("5.673,15\u00a0€");
+    expect(euro(-250, "sq")).toBe("-250\u00a0€");
+  });
+});
+
+describe("percent", () => {
+  test("takes a share from 0 to 1", () => {
+    expect(percent(0.52)).toBe("52%");
+    expect(percent(0.641, "en", 1)).toBe("64.1%");
+    expect(percent(0.641, "sq", 1)).toBe("64,1%");
+  });
+});
+
+describe("range", () => {
+  test("English and Albanian", () => {
+    expect(range(720, 1080, euro)).toBe("€720 to €1,080");
+    expect(range(720, 1080, euro, "sq")).toBe("720\u00a0€ – 1.080\u00a0€");
+    expect(range(0.4, 0.6, percent)).toBe("40% to 60%");
+  });
+});
