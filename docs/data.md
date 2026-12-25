@@ -41,14 +41,49 @@ One row per source and flat, built by `python -m ml.load`. Count flats by `flat_
 | ttm_available_days | AirROI | Nights open for booking | days | No | All | 12 months |
 | ttm_total_days | AirROI | Days covered | days | No | All | 12 months |
 
+## data/raw/calendar.parquet
+
+One row per source, flat and month, built by `python -m ml.load` after the listings. It holds the columns that all six calendar files share. The Kaggle file also has `country`, `state` and `city`, which are left out.
+
+| Source | Months |
+| --- | --- |
+| Kaggle | February 2025 to January 2026 |
+| City files | December 2025 to November 2026 |
+
+December 2025 and January 2026 are in both. A flat found in both has two rows for each of these months, one per source. They often disagree, above all on money. Nothing is averaged or merged.
+
+A month that a source does not have has no row. It is not a month without bookings, which has a row with `reserved_days` 0. Empty values stay empty.
+
+The meanings below are read from the column names and values. **Task 7 still has to check them, and every unit of money.**
+
+| Column | Source | Meaning | Unit | Allowed as model input |
+| --- | --- | --- | --- | --- |
+| flat_id | Made by us | The same id as in the listings table | text | No |
+| source | Made by us | `id` of the source in `data/sources.json` | text | No |
+| month | AirROI `date` | First day of the month | date | No |
+| reserved_days | AirROI | Days booked | days | No, target |
+| vacant_days | AirROI | Days not booked. With `reserved_days` it adds up to the days of the month | days | No |
+| occupancy | AirROI | Share of days booked | 0 to 1 | No, target |
+| revenue | AirROI | Money earned | money, probably US dollars | No, never |
+| booked_rate_avg | AirROI | Average price of a booked night. Empty without bookings | money, probably US dollars | No, target |
+| rate_avg | AirROI | Average nightly price. Which nights it covers is not known | money, probably US dollars | No, target |
+| native_revenue | AirROI | `revenue` in another currency | money, currency not checked yet | No, never |
+| native_booked_rate_avg | AirROI | `booked_rate_avg` in another currency | money, currency not checked yet | No, target |
+| native_rate_avg | AirROI | `rate_avg` in another currency | money, currency not checked yet | No, target |
+| booking_lead_time_avg | AirROI | How long before arrival guests book. Often empty | probably days | No, unknown for a new flat |
+| length_of_stay_avg | AirROI | Length of a stay. Often empty | probably nights | No, unknown for a new flat |
+| min_nights_avg | AirROI | Shortest stay allowed. Sometimes empty | probably nights | No, `min_nights` of the listings is the input |
+
 ## Other files
 
-- `data/raw/manifest.json`: per source, the snapshot month, the rows written and the SHA-256 of the downloaded listings file.
+- `data/raw/manifest.json`: per source, the snapshot month, the rows written and the SHA-256 of the downloaded listings file. Under `calendar`: the rows written, the rows without a listing, the first and last month and the SHA-256 of the calendar file.
 - `downloads/id_map.parquet`: the link between `listing_id` and `flat_id`. It stays out of Git. Without it, a new run gives every flat a new id, so copy it along with the other downloads.
 
 ## Rows left out
 
 The Kaggle listings file has 569 rows that are not listings. A line break inside a title cut a record in two, and the second piece has title text in the id column and its other values in the wrong columns. They are dropped. The first piece of each cut record (504 flats) keeps its id, country and city, and every other value is empty.
+
+No calendar row is left out: each one matches a listing of its own source. 167 Kaggle listings have no calendar.
 
 ## Sources
 

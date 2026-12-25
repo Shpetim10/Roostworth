@@ -20,6 +20,7 @@ import pyarrow.parquet as pq
 
 SOURCES = Path("data/sources.json")
 LISTINGS = Path("data/raw/listings.parquet")
+CALENDAR = Path("data/raw/calendar.parquet")
 MANIFEST = Path("data/raw/manifest.json")
 ID_MAP = Path("downloads/id_map.parquet")
 
@@ -59,18 +60,50 @@ SCHEMA = pa.schema(
     [("flat_id", pa.string()), ("source", pa.string()), ("is_tirana", pa.bool_()), *COLUMNS.items()]
 )
 
+# The columns all calendar files share, besides listing_id and date. No other column of a calendar is ever
+# read, and every source must have all of them. Task 7 still has to check what they mean and their units.
+CALENDAR_COLUMNS = {
+    "vacant_days": pa.int32(),
+    "reserved_days": pa.int32(),
+    "occupancy": pa.float64(),
+    "revenue": pa.float64(),
+    "rate_avg": pa.float64(),
+    "booked_rate_avg": pa.float64(),
+    "booking_lead_time_avg": pa.int32(),
+    "length_of_stay_avg": pa.int32(),
+    "min_nights_avg": pa.int32(),
+    "native_booked_rate_avg": pa.float64(),
+    "native_rate_avg": pa.float64(),
+    "native_revenue": pa.float64(),
+}
+CALENDAR_SCHEMA = pa.schema(
+    [("flat_id", pa.string()), ("source", pa.string()), ("month", pa.date32()), *CALENDAR_COLUMNS.items()]
+)
+
 TIRANA_LATITUDE = (41.27, 41.38)
 TIRANA_LONGITUDE = (19.72, 19.90)
+
+
+def source_file(root: Path, source: dict, kind: str) -> Path:
+    """The one file of a source that holds its listings or its calendar."""
+    files = sorted((root / source["folder"]).glob(source[kind]))
+    if len(files) != 1:
+        raise FileNotFoundError(f"{source['id']}: expected one {kind} file, found {len(files)}")
+    return files[0]
+
+
+def as_text(ids: pa.ChunkedArray, path: Path) -> pa.ChunkedArray:
+    """listing_id as text. A float would already have lost digits, so it is refused."""
+    if not (pa.types.is_integer(ids.type) or pa.types.is_string(ids.type)):
+        raise ValueError(f"{path}: listing_id is stored as {ids.type}, so digits may be lost")
+    return ids.cast(pa.string())
 
 
 def read_source(path: Path) -> tuple[pa.Table, dict]:
     """The listings of one file: listing_id as text and the allowed columns, one row per listing."""
     names = pq.read_schema(path).names
     table = pq.read_table(path, columns=[name for name in ("listing_id", *COLUMNS) if name in names])
-    ids = table["listing_id"]
-    if not (pa.types.is_integer(ids.type) or pa.types.is_string(ids.type)):
-        raise ValueError(f"{path}: listing_id is stored as {ids.type}, so digits may be lost")
-    ids = ids.cast(pa.string())
+    ids = as_text(table["listing_id"], path)
 
     # A line break inside a title can cut a record in two. The second piece then holds title text where the
     # id should be, and its values sit in the wrong columns. It is not a listing, and it may not be kept.
@@ -140,10 +173,8 @@ def build_listings(root: Path = Path(".")) -> dict[str, dict]:
     sources = json.loads((root / SOURCES).read_text(encoding="utf-8"))
     tables, stats, manifest = {}, {}, []
     for source in sources:
-        files = sorted((root / source["folder"]).glob(source["listings"]))
-        if len(files) != 1:
-            raise FileNotFoundError(f"{source['id']}: expected one listings file, found {len(files)}")
-        table, stats[source["id"]] = read_source(files[0])
+        path = source_file(root, source, "listings")
+        table, stats[source["id"]] = read_source(path)
         for name in ("country", "city"):
             if source[name] is not None:  # a value in the file itself is kept
                 position = table.schema.get_field_index(name)
@@ -154,7 +185,7 @@ def build_listings(root: Path = Path(".")) -> dict[str, dict]:
                 "source": source["id"],
                 "snapshot_date": source["last_month"],
                 "rows": tables[source["id"]].num_rows,
-                "sha256": hashlib.sha256(files[0].read_bytes()).hexdigest(),
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             }
         )
 
@@ -179,6 +210,80 @@ def build_listings(root: Path = Path(".")) -> dict[str, dict]:
     return stats
 
 
+def read_calendar(path: Path) -> pa.Table:
+    """The months of one file: listing_id as text, month as its first day and the shared columns."""
+    wanted = ["listing_id", "date", *CALENDAR_COLUMNS]
+    missing = sorted(set(wanted) - set(pq.read_schema(path).names))
+    if missing:
+        raise ValueError(f"{path}: the calendar lacks {', '.join(missing)}")
+    table = pq.read_table(path, columns=wanted)
+    dates = table["date"].cast(pa.date32())
+    if dates.null_count:
+        raise ValueError(f"{path}: {dates.null_count} rows have no date")
+    columns = {
+        "listing_id": as_text(table["listing_id"], path),
+        "month": pc.floor_temporal(dates, unit="month"),
+    }
+    for name, kind in CALENDAR_COLUMNS.items():
+        columns[name] = table[name].cast(kind)  # an empty value stays empty
+    return pa.table(columns)
+
+
+def build_calendar(root: Path = Path(".")) -> dict[str, dict]:
+    """Write the calendar table and add it to the manifest. Needs the listings table and the id map.
+
+    A month of a listing that is not in the same source of the listings table is counted and not saved.
+    Returns the counts of each source.
+    """
+    sources = json.loads((root / SOURCES).read_text(encoding="utf-8"))
+    manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
+    entries = {entry["source"]: entry for entry in manifest}
+    saved = pq.read_table(root / ID_MAP)
+    lookup = dict(zip(saved["listing_id"].to_pylist(), saved["flat_id"].to_pylist(), strict=True))
+    listings = pq.read_table(root / LISTINGS, columns=["source", "flat_id"])
+
+    parts, stats = [], {}
+    for source in sources:
+        path = source_file(root, source, "calendar")
+        table = read_calendar(path)
+        flats = pa.array([lookup.get(value) for value in table["listing_id"].to_pylist()], pa.string())
+        own = listings.filter(pc.equal(listings["source"], source["id"]))["flat_id"]
+        matched = pc.and_(pc.is_valid(flats), pc.is_in(flats, value_set=own.combine_chunks()))
+        columns = {
+            "flat_id": flats,
+            "source": pa.array([source["id"]] * table.num_rows, pa.string()),
+            **{name: table[name] for name in ("month", *CALENDAR_COLUMNS)},
+        }
+        part = pa.table(columns, schema=CALENDAR_SCHEMA).filter(matched)
+
+        # Nothing is removed here. Which of two rows is right is for a person to decide.
+        repeated = part.select(["flat_id", "month"]).to_pandas()
+        repeated = repeated[repeated.duplicated(keep=False)].sort_values(["flat_id", "month"])
+        if len(repeated):
+            examples = "; ".join(f"{row.flat_id} {row.month}" for row in repeated.head(6).itertuples())
+            raise ValueError(f"{path}: {len(repeated)} rows share a flat and month, for example {examples}")
+
+        parts.append(part)
+        stats[source["id"]] = {
+            "calendar_rows_in_file": table.num_rows,
+            "calendar_rows_without_listing": table.num_rows - part.num_rows,
+        }
+        months = pc.min_max(part["month"]).as_py()
+        entries[source["id"]]["calendar"] = {
+            "rows": part.num_rows,
+            "rows_without_listing": table.num_rows - part.num_rows,
+            "first_month": months["min"] and months["min"].strftime("%Y-%m"),
+            "last_month": months["max"] and months["max"].strftime("%Y-%m"),
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        }
+
+    order = [("source", "ascending"), ("flat_id", "ascending"), ("month", "ascending")]
+    pq.write_table(pa.concat_tables(parts).sort_by(order), root / CALENDAR)
+    (root / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return stats
+
+
 if __name__ == "__main__":
-    for source_id, counts in build_listings().items():
-        print(source_id, counts)
+    listing_counts, calendar_counts = build_listings(), build_calendar()
+    for source_id, counts in listing_counts.items():
+        print(source_id, counts | calendar_counts[source_id])

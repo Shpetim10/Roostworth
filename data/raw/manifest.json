@@ -3,36 +3,78 @@
     "source": "airroi-kaggle-europe",
     "snapshot_date": "2026-01",
     "rows": 95329,
-    "sha256": "dd1ca7c8e575ad59ac126016210243ff93d43334509d407d5cb922ffcfaba2d1"
+    "sha256": "dd1ca7c8e575ad59ac126016210243ff93d43334509d407d5cb922ffcfaba2d1",
+    "calendar": {
+      "rows": 1115174,
+      "rows_without_listing": 0,
+      "first_month": "2025-02",
+      "last_month": "2026-01",
+      "sha256": "ab0d0aecbb0855456ffe01528aa3086d562feaafd9cc16bc76f707adba2a42ba"
+    }
   },
   {
     "source": "airroi-tirana",
     "snapshot_date": "2026-11",
     "rows": 100,
-    "sha256": "27cee69875ea1943f4b4257a6efc5596c9530474fd2b27255c8bef73586b396d"
+    "sha256": "27cee69875ea1943f4b4257a6efc5596c9530474fd2b27255c8bef73586b396d",
+    "calendar": {
+      "rows": 1179,
+      "rows_without_listing": 0,
+      "first_month": "2025-12",
+      "last_month": "2026-11",
+      "sha256": "684cc63d59f0e4b4be494fd33b6a9fc599cb6c80c387ed4485d08d02f512502f"
+    }
   },
   {
     "source": "airroi-belgrade",
     "snapshot_date": "2026-11",
     "rows": 100,
-    "sha256": "212425e948cdb26a4ed7768817ae1882c7c404695a661d4502c9334c66ba89b3"
+    "sha256": "212425e948cdb26a4ed7768817ae1882c7c404695a661d4502c9334c66ba89b3",
+    "calendar": {
+      "rows": 1146,
+      "rows_without_listing": 0,
+      "first_month": "2025-12",
+      "last_month": "2026-11",
+      "sha256": "53daf25d6ea6126e33066fae4b88715cc507eb11b275773483d7a17ffb5e1130"
+    }
   },
   {
     "source": "airroi-novi-sad",
     "snapshot_date": "2026-11",
     "rows": 100,
-    "sha256": "f7c45288ff491e45819b7cb8929d1f73f0c24f77d52c297559285a4dbf16a094"
+    "sha256": "f7c45288ff491e45819b7cb8929d1f73f0c24f77d52c297559285a4dbf16a094",
+    "calendar": {
+      "rows": 1177,
+      "rows_without_listing": 0,
+      "first_month": "2025-12",
+      "last_month": "2026-11",
+      "sha256": "28af1c36cdd5404a0e05685a495d4f6773963a2c921c8f61a6e3e2e25fb3836d"
+    }
   },
   {
     "source": "airroi-sofia",
     "snapshot_date": "2026-11",
     "rows": 100,
-    "sha256": "4ed19283a3d0d647737830968c97ef75f82366819d4d965b8e40471c1b95020e"
+    "sha256": "4ed19283a3d0d647737830968c97ef75f82366819d4d965b8e40471c1b95020e",
+    "calendar": {
+      "rows": 1187,
+      "rows_without_listing": 0,
+      "first_month": "2025-12",
+      "last_month": "2026-11",
+      "sha256": "c271679b81e78717c04c9168ec24d8cb26cbe257decea17a3d3bb69a4768d9a0"
+    }
   },
   {
     "source": "airroi-skopje",
     "snapshot_date": "2026-11",
     "rows": 100,
-    "sha256": "e78b646022b7121e03773000f6c3b85fd75aafb63916c3990e7dd4ed7a3295bc"
+    "sha256": "e78b646022b7121e03773000f6c3b85fd75aafb63916c3990e7dd4ed7a3295bc",
+    "calendar": {
+      "rows": 1200,
+      "rows_without_listing": 0,
+      "first_month": "2025-12",
+      "last_month": "2026-11",
+      "sha256": "050e2afb3cb274139636a769a8d10019e7696afa43221b5e3db244ba4220412c"
+    }
   }
 ]
