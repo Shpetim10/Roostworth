@@ -6,6 +6,10 @@
 # original downloads contain host names
 downloads/
 
+# built by ml.load, shared by hand
+data/raw/listings.parquet
+data/raw/calendar.parquet
+
 # python
 .venv/
 __pycache__/
