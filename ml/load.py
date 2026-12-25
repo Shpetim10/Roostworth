@@ -14,9 +14,12 @@ import json
 import secrets
 from pathlib import Path
 
+import geopandas as gpd
+import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
+import shapely
 
 SOURCES = Path("data/sources.json")
 LISTINGS = Path("data/raw/listings.parquet")
@@ -82,6 +85,66 @@ CALENDAR_SCHEMA = pa.schema(
 
 TIRANA_LATITUDE = (41.27, 41.38)
 TIRANA_LONGITUDE = (19.72, 19.90)
+
+# The map. Layer and class names are those of Geofabrik's GeoPackage.
+MAP_FILE = "downloads/osm/*.gpkg"
+PLACES = Path("data/map/places.parquet")
+MAP_LAYERS = Path("web/public/map")
+DEGREES = "EPSG:4326"
+METRES = "EPSG:32634"  # everything is measured and simplified in this
+MARGIN_METRES = 1000
+SIMPLIFY_METRES = 3
+SAME_PLACE_METRES = 10
+COPY_METRES = 1
+MAP_BYTES = 3_000_000
+
+PLACE_LAYERS = ("gis_osm_pois_free", "gis_osm_pois_a_free", "gis_osm_transport_free")
+PLACE_TYPES = {
+    "cafe": "cafe",
+    "restaurant": "restaurant",
+    "bar": "bar or nightclub",
+    "pub": "bar or nightclub",
+    "nightclub": "bar or nightclub",
+    "biergarten": "bar or nightclub",
+    "bus_stop": "bus stop",
+    "park": "park",
+    "attraction": "tourist sight",
+    "museum": "tourist sight",
+    "monument": "tourist sight",
+    "castle": "tourist sight",
+    "ruins": "tourist sight",
+    "archaeological": "tourist sight",
+    "viewpoint": "tourist sight",
+    "zoo": "tourist sight",
+    "theme_park": "tourist sight",
+}
+PLACE_SCHEMA = pa.schema([("type", pa.string()), ("latitude", pa.float64()), ("longitude", pa.float64())])
+
+# Per GeoJSON file, the layers it is made of and the classes taken from each. None takes every class.
+GEOJSON_LAYERS = {
+    "roads": {"gis_osm_roads_free": None},
+    "water": {"gis_osm_water_a_free": None, "gis_osm_waterways_free": None},
+    "parks": {"gis_osm_landuse_a_free": ("park",)},
+}
+# The road types that may be dropped to keep a file small, smallest first.
+ROAD_DROP_ORDER = (
+    "track_grade5",
+    "track_grade4",
+    "track_grade3",
+    "track_grade2",
+    "track_grade1",
+    "track",
+    "path",
+    "bridleway",
+    "steps",
+    "footway",
+    "cycleway",
+    "service",
+    "pedestrian",
+    "living_street",
+    "residential",
+    "unclassified",
+)
 
 
 def source_file(root: Path, source: dict, kind: str) -> Path:
@@ -283,7 +346,161 @@ def build_calendar(root: Path = Path(".")) -> dict[str, dict]:
     return stats
 
 
+def map_box(root: Path) -> shapely.Polygon:
+    """The box around all Tirana flats plus the margin, in metres."""
+    flats = pq.read_table(
+        root / LISTINGS, columns=["latitude", "longitude"], filters=[("is_tirana", "==", True)]
+    )
+    points = gpd.points_from_xy(flats["longitude"].to_numpy(), flats["latitude"].to_numpy(), crs=DEGREES)
+    west, south, east, north = points.to_crs(METRES).total_bounds
+    return shapely.box(
+        west - MARGIN_METRES, south - MARGIN_METRES, east + MARGIN_METRES, north + MARGIN_METRES
+    )
+
+
+def read_layer(path: Path, layer: str, bounds: tuple) -> gpd.GeoDataFrame:
+    """The part of one map layer that touches the bounds, given in degrees. Returned in metres."""
+    table = gpd.read_file(path, layer=layer, bbox=bounds, columns=["osm_id", "fclass", "name"])
+    table = table.to_crs(METRES)
+    return table.set_geometry(table.geometry.make_valid())
+
+
+def unique_places(places: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """One row per place. A place stored twice, as points or areas, is kept once.
+
+    Two rows of one type are the same place if they have the same name and are close, or if one is a point
+    inside the other's area and one of them has no name. Rows without a name must otherwise be copies.
+    """
+    names = places["name"].fillna("").str.casefold().str.strip()
+    places = places.assign(name=names, area=places.geom_type.str.endswith("Polygon"), unnamed=names == "")
+    # The row that stays is an area before a point, and a named one before an unnamed one.
+    places = places.sort_values(["area", "unnamed", "osm_id"], ascending=[False, True, True])
+    kinds, names, areas = (places[column].to_numpy() for column in ("type", "name", "area"))
+    shapes = places.geometry.to_numpy()
+
+    def same(i: int, j: int) -> bool:
+        if kinds[i] != kinds[j]:
+            return False
+        if names[i] and names[i] == names[j]:
+            return True
+        if areas[i] and areas[j]:
+            return shapes[i].equals(shapes[j])
+        if areas[i] or areas[j]:
+            return (not names[i] or not names[j]) and shapes[i].intersects(shapes[j])
+        return names[i] == names[j] and shapes[i].distance(shapes[j]) <= COPY_METRES
+
+    close = places.sindex.query(places.geometry, predicate="dwithin", distance=SAME_PLACE_METRES)
+    dropped = set()
+    for i, j in sorted(zip(*close.tolist(), strict=True)):
+        if i < j and i not in dropped and j not in dropped and same(i, j):
+            dropped.add(j)
+    return places.iloc[[row for row in range(len(places)) if row not in dropped]]
+
+
+def build_places(path: Path, box: shapely.Polygon, bounds: tuple) -> pa.Table:
+    """The places inside the box, one point for each."""
+    found = pd.concat([read_layer(path, layer, bounds) for layer in PLACE_LAYERS], ignore_index=True)
+    found = found[found["fclass"].isin(PLACE_TYPES)]
+    places = unique_places(found.assign(type=found["fclass"].map(PLACE_TYPES)))
+    points = places.geometry.representative_point()  # always inside an area, unlike its centre
+
+    # Animal enclosures are mapped as attractions of their own. They are parts of the zoo, not sights.
+    zoos = places.geometry[(places["fclass"] == "zoo") & places["area"]].union_all()
+    in_zoo = (places["type"] == "tourist sight") & (places["fclass"] != "zoo") & points.within(zoos)
+
+    keep = points.intersects(box) & ~in_zoo
+    positions = points[keep].to_crs(DEGREES)
+    table = pa.table(
+        {
+            "type": places["type"][keep].to_list(),
+            "latitude": positions.y.round(6).to_list(),
+            "longitude": positions.x.round(6).to_list(),
+        },
+        schema=PLACE_SCHEMA,
+    )
+    return table.sort_by([(name, "ascending") for name in PLACE_SCHEMA.names])
+
+
+def map_features(path: Path, layers: dict, box: shapely.Polygon, bounds: tuple) -> list[tuple]:
+    """The shapes of one GeoJSON file as (type, shape) in degrees, cut to the box and simplified.
+
+    All lines of one type become one shape, which keeps the file small. Areas stay apart, because areas
+    that touch would make an invalid shape together.
+    """
+    features = []
+    for layer, classes in layers.items():
+        table = read_layer(path, layer, bounds)
+        if classes:
+            table = table[table["fclass"].isin(classes)]
+        table = gpd.clip(table, box, keep_geom_type=True).sort_values("osm_id")
+        shapes = table.geometry.simplify(SIMPLIFY_METRES).to_crs(DEGREES)
+        # Six decimals are about 10 cm. set_precision keeps shapes valid, round drops the float noise.
+        shapes = shapely.transform(shapely.set_precision(shapes.to_numpy(), 1e-6), lambda xy: xy.round(6))
+        for kind in sorted(table["fclass"].unique()):
+            of_kind = shapes[(table["fclass"] == kind).to_numpy()]
+            of_kind = of_kind[~shapely.is_empty(of_kind)]
+            parts = shapely.get_parts(of_kind)
+            if len(parts) and parts[0].geom_type == "LineString":
+                features.append((kind, shapely.multilinestrings(parts)))
+            else:
+                features.extend((kind, shape) for shape in of_kind)
+    return features
+
+
+def geojson(features: list[tuple]) -> str:
+    collection = {
+        "type": "FeatureCollection",
+        "features": [
+            {"type": "Feature", "properties": {"type": kind}, "geometry": shapely.geometry.mapping(shape)}
+            for kind, shape in features
+        ],
+    }
+    return json.dumps(collection, separators=(",", ":")) + "\n"
+
+
+def fit(features: list[tuple], name: str) -> tuple[str, list[str]]:
+    """The GeoJSON text under the size limit, and the road types dropped to get there."""
+    text, dropped = geojson(features), []
+    for kind in ROAD_DROP_ORDER:
+        if len(text) < MAP_BYTES:
+            break
+        if any(found == kind for found, _ in features):
+            features = [feature for feature in features if feature[0] != kind]
+            text, dropped = geojson(features), [*dropped, kind]
+    if len(text) >= MAP_BYTES:
+        raise ValueError(f"{name}.geojson has {len(text)} bytes and nothing left to drop")
+    return text, dropped
+
+
+def build_map(root: Path = Path(".")) -> dict:
+    """Write the places and the three map layers. Needs the listings table. Returns what was written."""
+    files = sorted(root.glob(MAP_FILE))
+    if len(files) != 1:
+        raise FileNotFoundError(f"expected one {MAP_FILE}, found {len(files)}")
+    box = map_box(root)
+    bounds = tuple(gpd.GeoSeries([box], crs=METRES).to_crs(DEGREES).total_bounds.tolist())
+
+    places = build_places(files[0], box, bounds)
+    (root / PLACES).parent.mkdir(parents=True, exist_ok=True)
+    pq.write_table(places, root / PLACES)
+
+    (root / MAP_LAYERS).mkdir(parents=True, exist_ok=True)
+    sizes, dropped = {}, []
+    for name, layers in GEOJSON_LAYERS.items():
+        text, removed = fit(map_features(files[0], layers, box, bounds), name)
+        (root / MAP_LAYERS / f"{name}.geojson").write_text(text, encoding="utf-8")
+        sizes[name] = len(text)
+        dropped += removed
+
+    counts = {kind: 0 for kind in dict.fromkeys(PLACE_TYPES.values())}
+    for kind in places["type"].to_pylist():
+        counts[kind] += 1
+    return {"box": bounds, "places": counts, "bytes": sizes, "dropped_roads": dropped}
+
+
 if __name__ == "__main__":
     listing_counts, calendar_counts = build_listings(), build_calendar()
     for source_id, counts in listing_counts.items():
         print(source_id, counts | calendar_counts[source_id])
+    for name, value in build_map().items():
+        print(name, value)
