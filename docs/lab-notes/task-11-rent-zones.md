@@ -11,6 +11,9 @@ The matching was a one-off script outside the repository, because the task names
   file. This was used for Zogu i Zi, 21 Dhjetori, Ish Dogana, Ish Parku, Liqeni Artificial and Qendër.
 - "Inside Tirana" for a street is the administrative area "Tiranë" in the file. It only matters for Rruga e
   Elbasanit, which leaves it by 1.6 km.
+- Rruga e Kavajës is the one exception to "middle of the street". That point is 58 m from 21 Dhjetori (770 against
+  660 euros per month), and task 13 takes the nearest zone. The centre is now the middle of the part between
+  Skanderbeg Square and 21 Dhjetori. Agreed with the team.
 
 ## What the first try got wrong
 
@@ -33,7 +36,5 @@ The first version left four zones empty and marked nine as low. A second look fo
 ## To check
 
 - Kashar and Liqeni Artificial first (task 12).
-- Rruga e Kavajës (770 euros per month) and 21 Dhjetori (660) are 58 m apart, and task 13 takes the nearest
-  zone. A person must decide whether to move the street's centre. `docs/zone-check.md` has a position.
 - The "only lat and lng changed" test holds a checksum of the other columns. If a rent or a name is changed on
   purpose, the checksum must be changed with it.

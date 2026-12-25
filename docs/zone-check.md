@@ -12,7 +12,7 @@ Positions come from `downloads/osm/albania.gpkg` (OpenStreetMap data of 22 Decem
 ## How the positions were found
 
 - **Spelling:** ë and e, ç and c, "Rruga e" and "Rruga", "Ish" and capital letters are treated as the same.
-- **Street:** the centre of its main carriageway inside the administrative area "Tiranë", moved onto the street. Footways, steps and service roads are left out.
+- **Street:** the centre of its main carriageway inside the administrative area "Tiranë", moved onto the street. Footways, steps and service roads are left out. One exception: Rruga e Kavajës, see the table.
 - **Neighbourhood:** the file has no place point for almost all of them. The position is the middle (median) of the bus stops and named places that carry the name, after leaving out far-off ones.
 - **Local names:** where the file uses another name, public sources (news, OpenStreetMap, property listings) show which place is meant. The position itself always comes from the file.
 - **High:** the street or place itself, or several pieces of evidence that agree.
@@ -22,7 +22,6 @@ Positions come from `downloads/osm/albania.gpkg` (OpenStreetMap data of 22 Decem
 ## Flags
 
 - **Outside the box** (latitude 41.27 to 41.38, longitude 19.72 to 19.90): Kashar.
-- **Less than 150 m apart, and it matters:** Rruga e Kavajës (770 euros per month) and 21 Dhjetori (660), 58 m. The middle of the street falls almost on the 21 Dhjetori crossing, so which rent a flat there gets is close to chance. Possible fix, not applied: the middle of the part between Skanderbeg Square and 21 Dhjetori, [41.32761, 19.80963](https://www.openstreetmap.org/?mlat=41.32761&mlon=19.80963#map=17/41.32761/19.80963).
 - **Less than 150 m apart:** Komuna e Parisit and Stadiumi Dinamo, 148 m. Both have a rent of 720 euros per month, so the nearest-zone rent is the same either way.
 - **Same centre:** none.
 - **Close, above the limit:** Ish Blloku and Sheshi Willson, 180 m. Their rents differ (770 and 730 euros per month), so check both.
@@ -55,7 +54,7 @@ Positions come from `downloads/osm/albania.gpkg` (OpenStreetMap data of 22 Decem
 | Ish Stacioni i Trenit | Between the two bus stops "Stacioni i Trenit" at the end of Bulevardi Zogu I | high | [map](https://www.openstreetmap.org/?mlat=41.33588&mlon=19.81590#map=17/41.33588/19.81590) |
 | Rruga e Barrikadave | Middle of the street "Rruga e Barrikadave" | high | [map](https://www.openstreetmap.org/?mlat=41.33377&mlon=19.81895#map=17/41.33377/19.81895) |
 | Myslym Shyri | Middle of the street "Rruga Myslym Shyri" | high | [map](https://www.openstreetmap.org/?mlat=41.32446&mlon=19.80973#map=17/41.32446/19.80973) |
-| Rruga e Kavajës | Middle of the street "Rruga e Kavajës" | high | [map](https://www.openstreetmap.org/?mlat=41.32551&mlon=19.80285#map=17/41.32551/19.80285) |
+| Rruga e Kavajës | Middle of the part between Skanderbeg Square and the 21 Dhjetori crossing. **Exception to the street rule:** the middle of the whole street is 58 m from 21 Dhjetori, whose rent is 110 euros per month lower, so flats there would get one of the two rents by chance | high | [map](https://www.openstreetmap.org/?mlat=41.32761&mlon=19.80963#map=17/41.32761/19.80963) |
 | Rruga e Durrësit | Middle of the street "Rruga e Durrësit" (1.4 km carry this name) | high | [map](https://www.openstreetmap.org/?mlat=41.33112&mlon=19.80987#map=17/41.33112/19.80987) |
 | Rruga e Elbasanit | Middle of the street "Rruga e Elbasanit", cut at the edge of the administrative area "Tiranë" | high | [map](https://www.openstreetmap.org/?mlat=41.31335&mlon=19.83464#map=17/41.31335/19.83464) |
 | Rruga e Dibrës | Middle of the street "Rruga e Dibrës". "Rruga Kongresi i Dibrës" and "Rruga Kuvendi i Dibrës" are other streets | high | [map](https://www.openstreetmap.org/?mlat=41.34066&mlon=19.83043#map=17/41.34066/19.83043) |
