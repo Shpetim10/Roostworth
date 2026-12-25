@@ -22,3 +22,7 @@
 | 24 Dec 2026 | No web scraping | Airbnb's terms forbid it, and it cannot show past bookings |
 | 24 Dec 2026 | Amounts stay in US dollars until the data rules are applied. The app shows euros | AirROI measures in dollars |
 | 24 Dec 2026 | If the full Tirana data arrives, it replaces the sample through `data/sources.json`. After the final test the data does not change | The swap needs no new code |
+| 25 Dec 2026 | A flat's row and its 12 months come from one source, never joined. Tirana: Kaggle where it has 12 months, otherwise the city file. Other cities for training: Kaggle. Replaces "keep the newest version" in task 9 | Kaggle and the city files disagree on the months they share, above all on money. Kaggle covers the same months as the training data |
+| 25 Dec 2026 | The price to predict is calendar revenue of the 12 months divided by booked nights, not `ttm_avg_rate` | `ttm_avg_rate` very likely includes nights nobody booked, so price times nights misses revenue |
+| 25 Dec 2026 | Nights are booked nights as a share of all days, not `ttm_adjusted_occupancy`. Flats blocked for much of the year are filtered out, with the limit chosen in task 8 | Blocked days are most likely counted as vacant, and the calendar cannot separate them |
+| 25 Dec 2026 | Yearly income is the sum of calendar revenue, not `ttm_revenue` | The two differ. The calendar sum agrees with the price and the nights |

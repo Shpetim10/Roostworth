@@ -267,7 +267,7 @@ One clean table, zone rents on the map, and half of Tirana locked away.
 **Who:** You  
 **Needs:** 7
 
-Read `docs/units.md`. Choose the rate and nights columns, the dollar-to-euro rate, and how to bring older prices to the level of November 2026. If your sample is better than the market, decide how to say so in the app.
+Read `docs/units.md`. The rate and nights columns are already in `docs/decisions.md`. Choose the limit for blocked nights, the dollar-to-euro rate, and how to bring older prices to the level of November 2026. If your sample is better than the market, decide how to say so in the app.
 
 **Done when:** All four choices are in `docs/decisions.md`, and the euro rate is in `data/reference/currency.json`.
 
@@ -279,8 +279,8 @@ Read `docs/units.md`. Choose the rate and nights columns, the dollar-to-euro rat
 ```text
 Build ml/contract.py with pandera, following docs/decisions.md. Write data/processed/flats.parquet with one row per flat:
 flat_id, source, city, country, is_tirana, lat, lng, listing_type, bedrooms, guests, beds, baths, amenities, min_nights, instant_book, professional_management, cleaning_fee_usd, rate_usd, nights_share (0 to 1), income_usd, blocked_days, num_reviews, avg_stay.
-A flat in two sources counts once. Keep the newest version. Bring older Tirana prices to November 2026 with the agreed factor, and record it.
-Filters, each counted in data/processed/filters.json: entire homes, 12 calendar months, no missing target. Tirana: 5 to 500 euros. Flats around Tirana but outside the city box are dropped, so that they do not hide in the other cities. Other cities: at least 100 flats, without the cheapest and dearest 1%.
+A flat in two sources counts once. Take the source that docs/decisions.md names. Bring older Tirana prices to November 2026 with the agreed factor, and record it.
+Filters, each counted in data/processed/filters.json: entire homes, 12 calendar months, no missing target, blocked nights within the limit in docs/decisions.md. Tirana: 5 to 500 euros. Flats around Tirana but outside the city box are dropped, so that they do not hide in the other cities. Other cities: at least 100 flats, without the cheapest and dearest 1%.
 Also write downloads/check_20.csv: 20 random Tirana flats, their Airbnb address and our values. It must stay out of Git.
 Tests: good rows pass. A wrong unit, a repeated flat and a share above 1 fail.
 ```

@@ -31,14 +31,14 @@ One row per source and flat, built by `python -m ml.load`. Count flats by `flat_
 | num_reviews | AirROI | Number of reviews | reviews | No, never | All | Snapshot |
 | ttm_revenue | AirROI | Revenue | US dollars | No, never | All | 12 months |
 | ttm_revenue_native | AirROI | Revenue | `currency` | No, never | All | 12 months |
-| ttm_avg_rate | AirROI | Average nightly rate | US dollars | No, target | All | 12 months |
-| ttm_avg_rate_native | AirROI | Average nightly rate | `currency` | No, target | All | 12 months |
-| ttm_occupancy | AirROI | Share of nights booked | 0 to 1 | No, target | All | 12 months |
-| ttm_adjusted_occupancy | AirROI | Share booked, adjusted for blocked nights | 0 to 1 | No, target | All | 12 months |
+| ttm_avg_rate | AirROI | Average of the monthly `rate_avg`, weighted by days. Very likely includes nights nobody booked | US dollars | No, and not the target | All | 12 months |
+| ttm_avg_rate_native | AirROI | `ttm_avg_rate` in another currency | `currency` | No, and not the target | All | 12 months |
+| ttm_occupancy | AirROI | Share of nights booked | 0 to 1 | No | All | 12 months |
+| ttm_adjusted_occupancy | AirROI | Share booked, adjusted for blocked nights | 0 to 1 | No | All | 12 months |
 | ttm_avg_length_of_stay | AirROI | Average length of a stay | nights | No, unknown for a new flat | City files | 12 months |
 | ttm_reserved_days | AirROI | Nights booked | days | No | All | 12 months |
 | ttm_blocked_days | AirROI | Nights blocked by the host | days | No | All | 12 months |
-| ttm_available_days | AirROI | Nights open for booking | days | No | All | 12 months |
+| ttm_available_days | AirROI | Days not booked, blocked days most likely included | days | No | All | 12 months |
 | ttm_total_days | AirROI | Days covered | days | No | All | 12 months |
 
 ## data/raw/calendar.parquet
@@ -54,6 +54,8 @@ December 2025 and January 2026 are in both. A flat found in both has two rows fo
 
 A month that a source does not have has no row. It is not a month without bookings, which has a row with `reserved_days` 0. Empty values stay empty.
 
+The price to predict is `revenue` of the 12 months divided by `reserved_days`, and the nights are `reserved_days` as a share of all days (see `docs/decisions.md`).
+
 The meanings below are read from the column names and values. **Task 7 still has to check them, and every unit of money.**
 
 | Column | Source | Meaning | Unit | Allowed as model input |
@@ -62,14 +64,14 @@ The meanings below are read from the column names and values. **Task 7 still has
 | source | Made by us | `id` of the source in `data/sources.json` | text | No |
 | month | AirROI `date` | First day of the month | date | No |
 | reserved_days | AirROI | Days booked | days | No, target |
-| vacant_days | AirROI | Days not booked. With `reserved_days` it adds up to the days of the month | days | No |
+| vacant_days | AirROI | Days not booked, blocked days most likely included. With `reserved_days` it adds up to the days of the month | days | No |
 | occupancy | AirROI | Share of days booked | 0 to 1 | No, target |
-| revenue | AirROI | Money earned | money, probably US dollars | No, never |
-| booked_rate_avg | AirROI | Average price of a booked night. Empty without bookings | money, probably US dollars | No, target |
-| rate_avg | AirROI | Average nightly price. Which nights it covers is not known | money, probably US dollars | No, target |
+| revenue | AirROI | Money earned | money, probably US dollars | No, never. Used to work out the price to predict |
+| booked_rate_avg | AirROI | Average price of a booked night. Empty without bookings | money, probably US dollars | No |
+| rate_avg | AirROI | Average nightly price, very likely over all days, booked or not | money, probably US dollars | No |
 | native_revenue | AirROI | `revenue` in another currency | money, currency not checked yet | No, never |
-| native_booked_rate_avg | AirROI | `booked_rate_avg` in another currency | money, currency not checked yet | No, target |
-| native_rate_avg | AirROI | `rate_avg` in another currency | money, currency not checked yet | No, target |
+| native_booked_rate_avg | AirROI | `booked_rate_avg` in another currency | money, currency not checked yet | No |
+| native_rate_avg | AirROI | `rate_avg` in another currency | money, currency not checked yet | No |
 | booking_lead_time_avg | AirROI | How long before arrival guests book. Often empty | probably days | No, unknown for a new flat |
 | length_of_stay_avg | AirROI | Length of a stay. Often empty | probably nights | No, unknown for a new flat |
 | min_nights_avg | AirROI | Shortest stay allowed. Sometimes empty | probably nights | No, `min_nights` of the listings is the input |
