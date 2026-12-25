@@ -1,55 +1,55 @@
 ﻿zone,median_rent_eur,cluster,cluster_base_eur,lat,lng,month,source,source_url
-Mine Peza,870,A,805,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Rruga e Barrikadave,850,A,805,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Ish Ekspozita,820,A,805,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Myslym Shyri,810,A,805,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Kopshti Botanik,800,A,805,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Liqeni Artificial,790,A,805,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Ish Blloku,770,A,805,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Rruga e Kavajës,770,A,805,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Kopshti Zoologjik,750,B,720,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Farkë,750,B,720,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Sheshi Willson,730,B,720,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Liqeni i Thatë,720,B,720,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Komuna e Parisit,720,B,720,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Ish Fusha e Aviacionit,720,B,720,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Qendër,720,B,720,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Rruga e Durrësit,720,B,720,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Stadiumi Dinamo,720,B,720,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Mine Peza,870,A,805,41.33287,19.80888,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Rruga e Barrikadave,850,A,805,41.33377,19.81895,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Ish Ekspozita,820,A,805,41.32311,19.81145,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Myslym Shyri,810,A,805,41.32446,19.80973,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Kopshti Botanik,800,A,805,41.30978,19.80571,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Liqeni Artificial,790,A,805,41.30964,19.82139,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Ish Blloku,770,A,805,41.32013,19.81551,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Rruga e Kavajës,770,A,805,41.32551,19.80285,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Kopshti Zoologjik,750,B,720,41.30727,19.80945,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Farkë,750,B,720,41.29957,19.85591,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Sheshi Willson,730,B,720,41.31866,19.81461,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Liqeni i Thatë,720,B,720,41.30533,19.81537,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Komuna e Parisit,720,B,720,41.31883,19.80846,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Ish Fusha e Aviacionit,720,B,720,41.32993,19.79766,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Qendër,720,B,720,41.32815,19.81844,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Rruga e Durrësit,720,B,720,41.33112,19.80987,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Stadiumi Dinamo,720,B,720,41.31876,19.81022,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
 Zogu i Zi,720,B,720,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Rruga e Elbasanit,710,B,720,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Bulevardi i Ri,700,B,720,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Kodra e Diellit,700,B,720,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Selvia,700,B,720,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Rruga e Dibrës,680,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Pazari i Ri,660,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Rruga e Elbasanit,710,B,720,41.31335,19.83464,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Bulevardi i Ri,700,B,720,41.34332,19.81419,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Kodra e Diellit,700,B,720,41.30712,19.79849,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Selvia,700,B,720,41.33276,19.82278,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Rruga e Dibrës,680,C,660,41.34066,19.83043,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Pazari i Ri,660,C,660,41.32984,19.82434,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
 21 Dhjetori,660,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Bulevardi Zogu I,660,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Don Bosko,660,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Bulevardi Zogu I,660,C,660,41.33300,19.81721,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Don Bosko,660,C,660,41.33609,19.80599,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
 Ish Dogana,660,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
 Ish Parku,660,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Ish-Frigoriferi,660,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Laprakë,660,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Ish Stacioni i Trenit,660,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Tregu Elektrik,660,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Xhamllik,660,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Vasil Shanto,650,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Burgu,650,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Sauk,610,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Brryli,610,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Misto Mame,600,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Ish-Frigoriferi,660,C,660,41.34070,19.81740,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Laprakë,660,C,660,41.33841,19.79341,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Ish Stacioni i Trenit,660,C,660,41.33588,19.81590,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Tregu Elektrik,660,C,660,41.32579,19.83303,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Xhamllik,660,C,660,41.33581,19.83804,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Vasil Shanto,650,C,660,41.32115,19.80519,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Burgu,650,C,660,41.33657,19.81206,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Sauk,610,C,660,41.29968,19.84594,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Brryli,610,C,660,41.33101,19.83440,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Misto Mame,600,C,660,41.31894,19.78142,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
 Periferi,600,C,660,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Porcelan,570,D,550,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-5 Maji,550,D,550,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Ali Demi,550,D,550,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Astir,550,D,550,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Fresku,550,D,550,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Kashar,550,D,550,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Kinostudio,550,D,550,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Oxhaku,550,D,550,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Qyteti Studenti,550,D,550,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Rruga Bardhyl,550,D,550,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Selitë,550,D,550,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Yzberisht,520,D,550,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Kodra e Priftit,500,D,550,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
-Shkozë,440,E,440,,,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Porcelan,570,D,550,41.34330,19.84680,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+5 Maji,550,D,550,41.34280,19.82525,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Ali Demi,550,D,550,41.32778,19.83207,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Astir,550,D,550,41.33628,19.77939,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Fresku,550,D,550,41.34619,19.85574,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Kashar,550,D,550,41.35202,19.71917,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Kinostudio,550,D,550,41.34697,19.84631,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Oxhaku,550,D,550,41.34073,19.84219,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Qyteti Studenti,550,D,550,41.31993,19.83455,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Rruga Bardhyl,550,D,550,41.33687,19.83135,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Selitë,550,D,550,41.31758,19.79713,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Yzberisht,520,D,550,41.32649,19.77297,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Kodra e Priftit,500,D,550,41.33933,19.85232,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
+Shkozë,440,E,440,41.33435,19.85755,2026-11,Pragu.al via JavaNews.al,https://javanews.al/gjysma-e-apartamenteve-me-qira-ne-tirane-jane-me-te-shtrenjta-se-660-euro-muaj-cmimet-per-56-zona/
