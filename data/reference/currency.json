@@ -1,5 +1,8 @@
 {
-  "usd_per_eur": null,
-  "date": null,
-  "source": null
+  "eur_per_usd": 0.8667,
+  "direction": "euros for 1 US dollar: euros = dollars x eur_per_usd",
+  "date": "2025-12-01 to 2026-11-30",
+  "method": "1 divided by 1.1538, the average of the 255 daily ECB rates in dollars per euro",
+  "source": "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?startPeriod=2025-12-01&endPeriod=2026-11-30&format=csvdata",
+  "read_on": "2026-12-25"
 }
