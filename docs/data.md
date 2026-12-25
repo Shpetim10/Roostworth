@@ -81,6 +81,41 @@ The meanings below are read from the column names and values. **Task 7 still has
 - `data/raw/manifest.json`: per source, the snapshot month, the rows written and the SHA-256 of the downloaded listings file. Under `calendar`: the rows written, the rows without a listing, the first and last month and the SHA-256 of the calendar file.
 - `downloads/id_map.parquet`: the link between `listing_id` and `flat_id`. It stays out of Git. Without it, a new run gives every flat a new id, so copy it along with the other downloads.
 
+## Map of Tirana
+
+Built by `python -m ml.load` from OpenStreetMap, after the listings.
+
+- Source: the Geofabrik GeoPackage of Albania, `albania-latest-free.gpkg.zip`, unpacked into `downloads/osm/`
+- Date: OpenStreetMap data as of 22 December 2026
+- Credit and licence: © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/)
+- Area: the box around all flats with `is_tirana`, plus 1 km on each side. With the listings of 25 December 2026 that is about longitude 19.772 to 19.862 and latitude 41.289 to 41.355
+- Measured and simplified in metres (EPSG:32634), saved in longitude and latitude (EPSG:4326)
+
+### data/map/places.parquet
+
+One row per place. No names are saved. Places near a flat are not counted yet.
+
+| Column | Meaning | Unit |
+| --- | --- | --- |
+| type | One of the six types below | text |
+| latitude | North-south position. For an area, a point inside it | degrees |
+| longitude | East-west position. For an area, a point inside it | degrees |
+
+| type | OpenStreetMap classes (`fclass`) |
+| --- | --- |
+| cafe | `cafe` |
+| restaurant | `restaurant`. `fast_food` is left out |
+| bar or nightclub | `bar`, `pub`, `nightclub`, `biergarten` |
+| bus stop | `bus_stop`. `bus_station` is left out |
+| park | `park` |
+| tourist sight | `attraction`, `museum`, `monument`, `castle`, `ruins`, `archaeological`, `viewpoint`, `zoo`, `theme_park`. `memorial` and `artwork` are left out |
+
+Two entries of one type are one place if they have the same name and are within 10 m, or if one is a point inside the other's area and one of them has no name. Attractions inside the zoo are part of the zoo.
+
+### web/public/map/
+
+`roads.geojson`, `water.geojson` and `parks.geojson`, each under 3 MB. The only property is `type`, the OpenStreetMap class. All roads of one type are one feature, and so are all waterways of one type. Shapes are cut to the box and simplified by 3 m. If a file were too large, the smallest road types would be dropped first. None is dropped now.
+
 ## Rows left out
 
 The Kaggle listings file has 569 rows that are not listings. A line break inside a title cut a record in two, and the second piece has title text in the id column and its other values in the wrong columns. They are dropped. The first piece of each cut record (504 flats) keeps its id, country and city, and every other value is empty.
