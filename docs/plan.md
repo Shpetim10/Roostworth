@@ -279,7 +279,7 @@ Read `docs/units.md`. The rate and nights columns are already in `docs/decisions
 ```text
 Build ml/contract.py with pandera, following docs/decisions.md. Write data/processed/flats.parquet with one row per flat:
 flat_id, source, city, country, is_tirana, lat, lng, listing_type, bedrooms, guests, beds, baths, amenities, min_nights, instant_book, professional_management, cleaning_fee_usd, rate_usd, nights_share (0 to 1), income_usd, blocked_days, num_reviews, avg_stay.
-A flat in two sources counts once. Take the source that docs/decisions.md names. Bring older Tirana prices to November 2026 with the agreed factor, and record it.
+A flat in two sources counts once. Take the source that docs/decisions.md names. Save prices and income in dollars without the factor for older Tirana prices. Task 14 applies it.
 Filters, each counted in data/processed/filters.json: entire homes, 12 calendar months, no missing target, blocked nights within the limit in docs/decisions.md. Tirana: 5 to 500 euros. Flats around Tirana but outside the city box are dropped, so that they do not hide in the other cities. Other cities: at least 100 flats, without the cheapest and dearest 1%.
 Also write downloads/check_20.csv: 20 random Tirana flats, their Airbnb address and our values. It must stay out of Git.
 Tests: good rows pass. A wrong unit, a repeated flat and a share above 1 fail.
@@ -339,6 +339,7 @@ Tests: a pin in Ish Blloku has a zone_rent_level of 1.17. No banned input from C
 Build ml/split.py. Divide the Tirana flats into two halves, tuning and test, whole H3 cells at a time.
 Both halves need flats from the centre, the middle and the edge. Try 1,000 random divisions with seed 42 and take the most balanced one by distance zone and bedrooms. Never look at prices or nights while choosing. Save the cells in data/processed/test_cells.json.
 load_other_cities() returns everything outside Tirana. load_tuning() returns the tuning half. load_test() raises an error unless FINAL_TEST=1 is set.
+After the split, measure the factor for older Tirana prices on the tuning half only, as docs/decisions.md describes, and record it. Apply it to the price and income of the Kaggle rows in both halves.
 Tests: no cell and no flat is in both halves. No Tirana flat is in load_other_cities(). load_test() fails without the variable.
 Print how many flats of each distance zone and bedroom count are in each half.
 ```

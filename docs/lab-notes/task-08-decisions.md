@@ -12,6 +12,9 @@ The five decisions are in `docs/decisions.md`, the euro rate in `data/reference/
 ## Still open
 
 - Whether prices are before or after discounts, Airbnb's fee and taxes. The app must not claim either.
-- `nights_share` in `data/reference/market_report.json` is a share of open nights. Ours is a share of all days, so the two must not be compared.
 - `docs/data.md` still calls the money units and `ttm_avg_rate` unchecked.
-- Tasks 9 and 14 in `docs/plan.md` still have the old order for the factor.
+
+## Also changed
+
+- `docs/plan.md`: task 9 saves prices without the factor, task 14 measures and applies it.
+- `data/reference/market_report.json`: a note that `nights_share` is a share of open nights. Ours is a share of all days, so the two must not be compared.
