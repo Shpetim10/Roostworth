@@ -1,6 +1,6 @@
-"""Build the price and nights models with one shared pipeline builder. The nights model takes the
-price and the price ratio. It is tested with the ratio set to 1, because a new flat has no real price yet.
+"""Build every candidate model, Ridge, Random Forest and HistGradientBoosting, with one shared pipeline
+builder, so that all get the same preparation.
 
-Input: the training flats.
-Output: fitted pipelines saved in models/.
+Input: a model name, its settings and the list of inputs.
+Output: an unfitted pipeline.
 """

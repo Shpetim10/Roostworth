@@ -8,5 +8,5 @@ const TITLE = "Guess the price";
 export const metadata: Metadata = { title: TITLE };
 
 export default function GuessPage() {
-  return <EmptyScreen title={TITLE} text="A real flat to guess arrives here" phase={7} icon={Icon} />;
+  return <EmptyScreen title={TITLE} text="A real flat to guess arrives here" icon={Icon} />;
 }

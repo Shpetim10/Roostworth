@@ -50,6 +50,23 @@ npm test
 npm run build
 ```
 
+## Data and method
+
+AirROI's free download holds only a small sample of the flats in Tirana, too few to train on alone. So the models learn in two steps:
+
+1. Learn price and nights booked from other European cities, without Tirana.
+2. Adapt to Tirana with one half of our Tirana flats. The other half is kept for one final test.
+
+The original files go into `downloads/`. `data/sources.json` lists them.
+
+| Folder | Files |
+| --- | --- |
+| `downloads/kaggle/` | `listings.parquet` and `past_rates.parquet` from the [AirROI Europe dataset on Kaggle](https://www.kaggle.com/datasets/jasonairroi/airbnb-market-data-europe), licence CC BY-NC 4.0 |
+| `downloads/airroi/tirana/`, `belgrade/`, `novi-sad/`, `sofia/`, `skopje/` | Listings Data and Past Calendar Rates (Parquet) of that city from the [AirROI data portal](https://www.airroi.com/data-portal/markets) |
+| `downloads/osm/` | `albania-latest-free.gpkg.zip` from Geofabrik |
+
+The originals contain host names. They are never committed: Git ignores `downloads/`.
+
 ## Folders
 
 | Folder | What is in it |

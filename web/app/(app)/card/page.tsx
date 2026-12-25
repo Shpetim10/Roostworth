@@ -8,5 +8,5 @@ const TITLE = "Decision Card";
 export const metadata: Metadata = { title: TITLE };
 
 export default function CardPage() {
-  return <EmptyScreen title={TITLE} text="One page to share arrives here" phase={7} icon={Icon} />;
+  return <EmptyScreen title={TITLE} text="One page to share arrives here" icon={Icon} />;
 }

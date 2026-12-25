@@ -8,5 +8,5 @@ const TITLE = "What would this flat earn?";
 export const metadata: Metadata = { title: TITLE };
 
 export default function SimulatePage() {
-  return <EmptyScreen title={TITLE} text="Price, nights and profit arrive here" phase={5} icon={Icon} />;
+  return <EmptyScreen title={TITLE} text="Price, nights and profit arrive here" icon={Icon} />;
 }

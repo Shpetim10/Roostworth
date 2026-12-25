@@ -8,5 +8,5 @@ const TITLE = "Where would this flat earn most?";
 export const metadata: Metadata = { title: TITLE };
 
 export default function MapPage() {
-  return <EmptyScreen title={TITLE} text="The map of Tirana arrives here" phase={5} icon={Icon} />;
+  return <EmptyScreen title={TITLE} text="The map of Tirana arrives here" icon={Icon} />;
 }

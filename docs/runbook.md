@@ -2,16 +2,20 @@
 
 ## The app does not start
 
-To write in phase 9.
+To write before the demo.
 
 ## The API does not answer
 
-To write in phase 9.
+To write before the demo.
 
 ## The summary is missing
 
-To write in phase 9.
+To write before the demo.
 
 ## Demo day
 
-To write in phase 9.
+To write before the demo.
+
+## Replacing the sample with the full data
+
+To write before the demo.

@@ -8,5 +8,5 @@ const TITLE = "How accurate is it?";
 export const metadata: Metadata = { title: TITLE };
 
 export default function ModelPage() {
-  return <EmptyScreen title={TITLE} text="Test results arrive here" phase={7} icon={Icon} />;
+  return <EmptyScreen title={TITLE} text="Test results arrive here" icon={Icon} />;
 }

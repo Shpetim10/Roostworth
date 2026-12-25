@@ -4,7 +4,7 @@ import sys
 
 
 def main() -> None:
-    sys.exit("Not built yet. See phase 3 in docs/plan.md.")
+    sys.exit("Not built yet. See docs/plan.md.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,56 @@
+[
+  {
+    "id": "airroi-kaggle-europe",
+    "folder": "downloads/kaggle",
+    "listings": "listings.parquet",
+    "calendar": "past_rates.parquet",
+    "last_month": "2026-01",
+    "url": "https://www.kaggle.com/datasets/jasonairroi/airbnb-market-data-europe",
+    "licence": "CC BY-NC 4.0"
+  },
+  {
+    "id": "airroi-tirana",
+    "folder": "downloads/airroi/tirana",
+    "listings": "*listing*.parquet",
+    "calendar": "*past*.parquet",
+    "last_month": "2026-11",
+    "url": "https://www.airroi.com/data-portal/markets/tirana-albania",
+    "licence": "CC BY-NC 4.0"
+  },
+  {
+    "id": "airroi-belgrade",
+    "folder": "downloads/airroi/belgrade",
+    "listings": "*listing*.parquet",
+    "calendar": "*past*.parquet",
+    "last_month": "2026-11",
+    "url": "https://www.airroi.com/data-portal/markets/belgrade-serbia",
+    "licence": "CC BY-NC 4.0"
+  },
+  {
+    "id": "airroi-novi-sad",
+    "folder": "downloads/airroi/novi-sad",
+    "listings": "*listing*.parquet",
+    "calendar": "*past*.parquet",
+    "last_month": "2026-11",
+    "url": "https://www.airroi.com/data-portal/markets/novi-sad-serbia",
+    "licence": "CC BY-NC 4.0"
+  },
+  {
+    "id": "airroi-sofia",
+    "folder": "downloads/airroi/sofia",
+    "listings": "*listing*.parquet",
+    "calendar": "*past*.parquet",
+    "last_month": "2026-11",
+    "url": "https://www.airroi.com/data-portal/markets/sofia-bulgaria",
+    "licence": "CC BY-NC 4.0"
+  },
+  {
+    "id": "airroi-skopje",
+    "folder": "downloads/airroi/skopje",
+    "listings": "*listing*.parquet",
+    "calendar": "*past*.parquet",
+    "last_month": "2026-11",
+    "url": "https://www.airroi.com/data-portal/markets",
+    "licence": "CC BY-NC 4.0"
+  }
+]
