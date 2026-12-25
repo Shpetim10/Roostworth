@@ -1,6 +1,8 @@
 [
   {
     "id": "airroi-kaggle-europe",
+    "country": null,
+    "city": null,
     "folder": "downloads/kaggle",
     "listings": "listings.parquet",
     "calendar": "past_rates.parquet",
@@ -10,6 +12,8 @@
   },
   {
     "id": "airroi-tirana",
+    "country": "Albania",
+    "city": "Tirana",
     "folder": "downloads/airroi/tirana",
     "listings": "*listing*.parquet",
     "calendar": "*past*.parquet",
@@ -19,6 +23,8 @@
   },
   {
     "id": "airroi-belgrade",
+    "country": "Serbia",
+    "city": "Belgrade",
     "folder": "downloads/airroi/belgrade",
     "listings": "*listing*.parquet",
     "calendar": "*past*.parquet",
@@ -28,6 +34,8 @@
   },
   {
     "id": "airroi-novi-sad",
+    "country": "Serbia",
+    "city": "Novi Sad",
     "folder": "downloads/airroi/novi-sad",
     "listings": "*listing*.parquet",
     "calendar": "*past*.parquet",
@@ -37,6 +45,8 @@
   },
   {
     "id": "airroi-sofia",
+    "country": "Bulgaria",
+    "city": "Sofia",
     "folder": "downloads/airroi/sofia",
     "listings": "*listing*.parquet",
     "calendar": "*past*.parquet",
@@ -46,6 +56,8 @@
   },
   {
     "id": "airroi-skopje",
+    "country": "North Macedonia",
+    "city": "Skopje",
     "folder": "downloads/airroi/skopje",
     "listings": "*listing*.parquet",
     "calendar": "*past*.parquet",

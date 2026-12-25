@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-KEYS = {"id", "folder", "listings", "calendar", "last_month", "url", "licence"}
+KEYS = {"id", "country", "city", "folder", "listings", "calendar", "last_month", "url", "licence"}
 
 
 def test_sources_are_complete():

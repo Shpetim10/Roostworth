@@ -1,0 +1,38 @@
+[
+  {
+    "source": "airroi-kaggle-europe",
+    "snapshot_date": "2026-01",
+    "rows": 95329,
+    "sha256": "dd1ca7c8e575ad59ac126016210243ff93d43334509d407d5cb922ffcfaba2d1"
+  },
+  {
+    "source": "airroi-tirana",
+    "snapshot_date": "2026-11",
+    "rows": 100,
+    "sha256": "27cee69875ea1943f4b4257a6efc5596c9530474fd2b27255c8bef73586b396d"
+  },
+  {
+    "source": "airroi-belgrade",
+    "snapshot_date": "2026-11",
+    "rows": 100,
+    "sha256": "212425e948cdb26a4ed7768817ae1882c7c404695a661d4502c9334c66ba89b3"
+  },
+  {
+    "source": "airroi-novi-sad",
+    "snapshot_date": "2026-11",
+    "rows": 100,
+    "sha256": "f7c45288ff491e45819b7cb8929d1f73f0c24f77d52c297559285a4dbf16a094"
+  },
+  {
+    "source": "airroi-sofia",
+    "snapshot_date": "2026-11",
+    "rows": 100,
+    "sha256": "4ed19283a3d0d647737830968c97ef75f82366819d4d965b8e40471c1b95020e"
+  },
+  {
+    "source": "airroi-skopje",
+    "snapshot_date": "2026-11",
+    "rows": 100,
+    "sha256": "e78b646022b7121e03773000f6c3b85fd75aafb63916c3990e7dd4ed7a3295bc"
+  }
+]
