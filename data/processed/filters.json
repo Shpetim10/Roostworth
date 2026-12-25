@@ -1,0 +1,91 @@
+{
+  "tirana": [
+    {
+      "filter": "rows_read",
+      "dropped": 0,
+      "left": 399
+    },
+    {
+      "filter": "one_row_per_flat",
+      "dropped": 88,
+      "left": 311
+    },
+    {
+      "filter": "not_an_entire_home",
+      "dropped": 37,
+      "left": 274
+    },
+    {
+      "filter": "fewer_than_12_months",
+      "dropped": 3,
+      "left": 271
+    },
+    {
+      "filter": "missing_rate_or_nights",
+      "dropped": 0,
+      "left": 271
+    },
+    {
+      "filter": "blocked_more_than_180_days",
+      "dropped": 14,
+      "left": 257
+    },
+    {
+      "filter": "rate_outside_5_to_500_euros",
+      "dropped": 0,
+      "left": 257
+    }
+  ],
+  "other_cities": [
+    {
+      "filter": "rows_read",
+      "dropped": 0,
+      "left": 95430
+    },
+    {
+      "filter": "one_row_per_flat",
+      "dropped": 276,
+      "left": 95154
+    },
+    {
+      "filter": "only_in_a_city_file",
+      "dropped": 124,
+      "left": 95030
+    },
+    {
+      "filter": "not_an_entire_home",
+      "dropped": 13603,
+      "left": 81427
+    },
+    {
+      "filter": "fewer_than_12_months",
+      "dropped": 4431,
+      "left": 76996
+    },
+    {
+      "filter": "missing_rate_or_nights",
+      "dropped": 0,
+      "left": 76996
+    },
+    {
+      "filter": "blocked_more_than_180_days",
+      "dropped": 6155,
+      "left": 70841
+    },
+    {
+      "filter": "within_10_km_of_the_tirana_box",
+      "dropped": 0,
+      "left": 70841
+    },
+    {
+      "filter": "cheapest_and_dearest_1_percent",
+      "dropped": 1774,
+      "left": 69067
+    },
+    {
+      "filter": "city_with_fewer_than_100_flats",
+      "dropped": 878,
+      "left": 68189
+    }
+  ]
+}
