@@ -10,6 +10,9 @@ downloads/
 data/raw/listings.parquet
 data/raw/calendar.parquet
 
+# built by ml.contract from the two tables above
+data/processed/flats.parquet
+
 # python
 .venv/
 __pycache__/
