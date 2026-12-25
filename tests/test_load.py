@@ -57,6 +57,7 @@ def write_sample(root, first=None, second=None):
     ]
     second = second or [typed_row(LONG_ID, INSIDE), typed_row(900, INSIDE)]
     sources = []
+    places = {"one": (None, None), "two": ("Made Up Land", "Made Up Town")}
     for name, rows in (("one", first), ("two", second)):
         folder = root / "downloads" / name
         folder.mkdir(parents=True)
@@ -64,6 +65,8 @@ def write_sample(root, first=None, second=None):
         sources.append(
             {
                 "id": name,
+                "country": places[name][0],
+                "city": places[name][1],
                 "folder": f"downloads/{name}",
                 "listings": "*listing*.parquet",
                 "last_month": "2026-01",
@@ -121,7 +124,13 @@ def test_missing_values_stay_missing(built):
     _, _, table = built
     by_source = {row["source"]: row for row in table.to_pylist()}
     assert by_source["one"]["exact_location"] is None
-    assert by_source["two"]["city"] is None
+    assert by_source["one"]["country"] is None
+
+
+def test_city_and_country_come_from_the_source_when_the_file_has_none(built):
+    _, _, table = built
+    places = {(row["source"], row["country"], row["city"]) for row in table.to_pylist()}
+    assert places == {("one", None, "Somewhere"), ("two", "Made Up Land", "Made Up Town")}
 
 
 def test_running_twice_gives_the_same_files(built):

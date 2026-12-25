@@ -1,6 +1,7 @@
 """Read every source in data/sources.json and write shared tables without personal columns. Keep only the
 allowed columns, mark Tirana flats by position, and replace listing ids with our own flat_id. The same
-listing in two sources gets the same flat_id. Also cut places, roads, water and parks around Tirana from
+listing in two sources gets the same flat_id. A file of one city does not name it, so data/sources.json
+does. Also cut places, roads, water and parks around Tirana from
 OpenStreetMap.
 
 Input: the original files in downloads/, including the map in downloads/osm/.
@@ -142,7 +143,12 @@ def build_listings(root: Path = Path(".")) -> dict[str, dict]:
         files = sorted((root / source["folder"]).glob(source["listings"]))
         if len(files) != 1:
             raise FileNotFoundError(f"{source['id']}: expected one listings file, found {len(files)}")
-        tables[source["id"]], stats[source["id"]] = read_source(files[0])
+        table, stats[source["id"]] = read_source(files[0])
+        for name in ("country", "city"):
+            if source[name] is not None:  # a value in the file itself is kept
+                position = table.schema.get_field_index(name)
+                table = table.set_column(position, name, pc.fill_null(table[name], source[name]))
+        tables[source["id"]] = table
         manifest.append(
             {
                 "source": source["id"],

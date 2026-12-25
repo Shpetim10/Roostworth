@@ -2,7 +2,7 @@
 
 ## data/raw/listings.parquet
 
-One row per source and flat, built by `python -m ml.load`. Count flats by `flat_id`, not by rows: a flat found in two sources has two rows. Nothing is filled in, converted or filtered yet, so an empty value was empty or absent in the source.
+One row per source and flat, built by `python -m ml.load`. Count flats by `flat_id`, not by rows: a flat found in two sources has two rows. Nothing is converted or filtered yet. The only values filled in are `country` and `city` of the city files. Any other empty value was empty or absent in the source.
 
 "Kaggle" is `airroi-kaggle-europe`. "City files" are the five AirROI city sources. Period "12 months" means the 12 months before the snapshot: up to January 2026 for Kaggle, up to November 2026 for the city files (snapshot month per source in `data/raw/manifest.json`). Task 7 still has to check what the money and nights columns mean.
 
@@ -13,8 +13,8 @@ One row per source and flat, built by `python -m ml.load`. Count flats by `flat_
 | is_tirana | Made by us | Position is inside latitude 41.27 to 41.38 and longitude 19.72 to 19.90. False without a position | yes/no | No, used to split the data | All | |
 | listing_type | AirROI | Kind of property, as Airbnb names it | text | Yes | All | Snapshot |
 | room_type | AirROI | entire_home, private_room, hotel_room or shared_room | text | No, used to filter | All | Snapshot |
-| country | AirROI | Country name | text | No, grouping only | Kaggle | Snapshot |
-| city | AirROI | City name. Spelling is not reliable for finding Tirana | text | No, grouping only | Kaggle | Snapshot |
+| country | AirROI, or `data/sources.json` | Country name | text | No, grouping only | All | Snapshot |
+| city | AirROI, or `data/sources.json` | City name, or the market of a city file. Not used to find Tirana | text | No, grouping only | All | Snapshot |
 | latitude | AirROI | North-south position | degrees | Only through distances, zones and places | All | Snapshot |
 | longitude | AirROI | East-west position | degrees | Only through distances, zones and places | All | Snapshot |
 | guests | AirROI | Most guests allowed | people | Yes | All | Snapshot |

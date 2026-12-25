@@ -22,7 +22,7 @@
 ## Missing columns
 
 - Kaggle: `exact_location`, `ttm_avg_length_of_stay`.
-- City files: `country`, `city`. Task 9 lists both, and task 20 groups by city, so task 9 has to decide where they come from.
+- City files: `country`, `city`. Each file is one city, so both are set in `data/sources.json` (spelled as in Kaggle) and filled in by `ml/load.py`. Task 9 lists both and task 20 groups by city.
 
 ## Tried and learned
 
