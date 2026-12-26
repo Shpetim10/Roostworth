@@ -22,7 +22,7 @@ Task 4 in docs/plan.md is stuck. Read the task and its notes in docs/lab-notes/.
 
 ## Rules for Claude
 
-1. Read `CLAUDE.md`, `docs/decisions.md` and the files the task names. Create a branch named after the task, such as `task-04-listings`.
+1. Read `CLAUDE.md`, `docs/decisions.md` and the files the task names. Create a branch with a short name for the topic, such as `listings`, without the task number.
 2. Build only what the task says. If another file must change, say why.
 3. If the data or the code contradicts the task, stop and show the evidence. Do not guess.
 4. Write tests with the code. Never weaken, skip or delete a test to make it pass.
