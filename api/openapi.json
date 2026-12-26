@@ -25,14 +25,36 @@
     },
     "/predict": {
       "post": {
-        "summary": "Endpoint",
+        "summary": "Price, nights and income of one flat",
         "operationId": "endpoint_predict_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlatAtPin"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PredictAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             }
           },
@@ -51,14 +73,36 @@
     },
     "/predict-grid": {
       "post": {
-        "summary": "Endpoint",
+        "summary": "The same flat in every hexagon",
         "operationId": "endpoint_predict_grid_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GridRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/GridAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             }
           },
@@ -77,14 +121,36 @@
     },
     "/season": {
       "post": {
-        "summary": "Endpoint",
+        "summary": "The twelve months of one flat",
         "operationId": "endpoint_season_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlatAtPin"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             }
           },
@@ -103,14 +169,36 @@
     },
     "/segment": {
       "post": {
-        "summary": "Endpoint",
+        "summary": "The group a flat competes with",
         "operationId": "endpoint_segment_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             }
           },
@@ -129,14 +217,36 @@
     },
     "/similar": {
       "post": {
-        "summary": "Endpoint",
+        "summary": "The most similar real flats",
         "operationId": "endpoint_similar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlatAtPin"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SimilarAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             }
           },
@@ -155,14 +265,36 @@
     },
     "/rent-estimate": {
       "post": {
-        "summary": "Endpoint",
+        "summary": "Long-term rent of one flat",
         "operationId": "endpoint_rent_estimate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RentAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             }
           },
@@ -181,14 +313,36 @@
     },
     "/explain": {
       "post": {
-        "summary": "Endpoint",
+        "summary": "Finished numbers in plain words",
         "operationId": "endpoint_explain_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             }
           },
@@ -207,14 +361,16 @@
     },
     "/quiz": {
       "get": {
-        "summary": "Endpoint",
+        "summary": "One real flat to guess",
         "operationId": "endpoint_quiz_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/QuizAnswer"
+                }
               }
             }
           },
@@ -238,11 +394,13 @@
         "properties": {
           "code": {
             "type": "string",
-            "title": "Code"
+            "title": "Code",
+            "description": "invalid_input, no_estimate or not_built, for the app to act on"
           },
           "message": {
             "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "description": "What went wrong, in one sentence"
           },
           "field": {
             "anyOf": [
@@ -253,22 +411,634 @@
                 "type": "null"
               }
             ],
-            "title": "Field"
+            "title": "Field",
+            "description": "The field that caused it, such as flat.guests"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "code",
           "message",
           "field"
         ],
-        "title": "ApiError"
+        "title": "ApiError",
+        "description": "What every endpoint sends when it has no answer."
+      },
+      "AreaFacts": {
+        "properties": {
+          "cell": {
+            "type": "string",
+            "pattern": "^88[0-9a-f]{13}$",
+            "title": "Cell",
+            "description": "H3 cell at resolution 8"
+          },
+          "distance_zone": {
+            "type": "string",
+            "enum": [
+              "centre",
+              "middle",
+              "edge"
+            ],
+            "title": "Distance Zone",
+            "description": "Centre: under 1 km from Skanderbeg Square. Middle: up to 1.5 km. Edge: beyond"
+          },
+          "zone_rent_level": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Zone Rent Level",
+            "description": "Rent of the nearest rent zone divided by the middle of all zones. 1 is ordinary"
+          },
+          "evidence": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Evidence",
+            "description": "Real flats within 1 km"
+          },
+          "uncertain": {
+            "type": "boolean",
+            "title": "Uncertain",
+            "description": "True if few real flats are near"
+          },
+          "typical_error": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Typical Error",
+            "description": "Average price error in this distance zone, as a share of the real price"
+          },
+          "typical_error_city": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Typical Error City",
+            "description": "The same average over all zones, to tell whether this zone is worse than usual"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cell",
+          "distance_zone",
+          "zone_rent_level",
+          "evidence",
+          "uncertain",
+          "typical_error",
+          "typical_error_city"
+        ],
+        "title": "AreaFacts",
+        "description": "What we know about one hexagon."
+      },
+      "ExplainAnswer": {
+        "properties": {
+          "example": {
+            "type": "boolean",
+            "title": "Example",
+            "description": "True while the numbers are made up"
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Version",
+            "description": "Version of the saved models"
+          },
+          "data_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Date",
+            "description": "Last day covered by the data"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Text",
+            "description": "The summary"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "llm",
+              "template"
+            ],
+            "title": "Source",
+            "description": "Written by AI, or our standard text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "example",
+          "model_version",
+          "data_date",
+          "text",
+          "source"
+        ],
+        "title": "ExplainAnswer",
+        "description": "The finished numbers in three or four sentences."
+      },
+      "ExplainRequest": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "sq"
+            ],
+            "title": "Language",
+            "description": "English or Albanian"
+          },
+          "bedrooms": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Bedrooms",
+            "description": "Bedrooms. 0 is a studio"
+          },
+          "distance_zone": {
+            "type": "string",
+            "enum": [
+              "centre",
+              "middle",
+              "edge"
+            ],
+            "title": "Distance Zone",
+            "description": "Where the flat stands"
+          },
+          "uncertain": {
+            "type": "boolean",
+            "title": "Uncertain",
+            "description": "True if few real flats are near"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Price per night in euros"
+          },
+          "nights": {
+            "$ref": "#/components/schemas/ShareRange",
+            "description": "Share of nights booked"
+          },
+          "income": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Airbnb income per year in euros"
+          },
+          "summer_income": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summer Income",
+            "description": "Likely income of June to August, in euros"
+          },
+          "winter_income": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winter Income",
+            "description": "Likely income of December to February, in euros"
+          },
+          "airbnb_profit": {
+            "$ref": "#/components/schemas/ProfitRange",
+            "description": "Airbnb profit per year in euros"
+          },
+          "monthly_rent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Rent",
+            "description": "Long-term rent per month in euros. Null without a rent"
+          },
+          "rent_profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rent Profit",
+            "description": "Profit per year with a tenant, in euros"
+          },
+          "profit_difference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Difference",
+            "description": "airbnb_profit.likely minus rent_profit, in euros per year"
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "airbnb",
+                  "tenant",
+                  "about_equal"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner",
+            "description": "The better option, decided by the app"
+          },
+          "break_even_nights": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even Nights",
+            "description": "Share of nights from which Airbnb wins. Above 1 means never"
+          },
+          "airbnb_payback_years": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Airbnb Payback Years",
+            "description": "Years until Airbnb has paid the flat. Null without a purchase price or a profit"
+          },
+          "rent_payback_years": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rent Payback Years",
+            "description": "The same with a tenant"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "language",
+          "bedrooms",
+          "distance_zone",
+          "uncertain",
+          "rate",
+          "nights",
+          "income",
+          "summer_income",
+          "winter_income",
+          "airbnb_profit",
+          "monthly_rent",
+          "rent_profit",
+          "profit_difference",
+          "winner",
+          "break_even_nights",
+          "airbnb_payback_years",
+          "rent_payback_years"
+        ],
+        "title": "ExplainRequest",
+        "description": "Finished numbers only. No pin, address, name, free text, purchase price or costs."
+      },
+      "Flat": {
+        "properties": {
+          "bedrooms": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Bedrooms",
+            "description": "Bedrooms. 0 is a studio"
+          },
+          "guests": {
+            "type": "integer",
+            "maximum": 16.0,
+            "minimum": 1.0,
+            "title": "Guests",
+            "description": "Most guests allowed"
+          },
+          "beds": {
+            "type": "integer",
+            "maximum": 16.0,
+            "minimum": 1.0,
+            "title": "Beds",
+            "description": "Beds"
+          },
+          "baths": {
+            "type": "number",
+            "multipleOf": 0.5,
+            "maximum": 6.0,
+            "minimum": 0.5,
+            "title": "Baths",
+            "description": "Bathrooms, in steps of 0.5"
+          },
+          "amenities": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "wifi",
+                "air_conditioning",
+                "heating",
+                "tv",
+                "kitchen",
+                "washer",
+                "dryer",
+                "dishwasher",
+                "microwave",
+                "oven",
+                "coffee_maker",
+                "hair_dryer",
+                "iron",
+                "dedicated_workspace",
+                "elevator",
+                "private_entrance",
+                "patio_or_balcony",
+                "backyard",
+                "bbq_grill",
+                "pool",
+                "gym",
+                "bathtub",
+                "indoor_fireplace",
+                "free_parking_on_premises",
+                "paid_parking_on_premises",
+                "free_street_parking",
+                "crib",
+                "high_chair",
+                "pets_allowed",
+                "long_term_stays_allowed"
+              ]
+            },
+            "type": "array",
+            "title": "Amenities",
+            "description": "What the flat has. Anything not listed counts as missing"
+          },
+          "min_nights": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Nights",
+            "description": "Shortest stay allowed, in nights"
+          },
+          "professional_management": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Professional Management",
+            "description": "Run by a professional manager"
+          },
+          "cleaning_fee": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleaning Fee",
+            "description": "Cleaning fee per stay, in euros"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bedrooms",
+          "guests",
+          "beds",
+          "baths",
+          "amenities",
+          "min_nights",
+          "professional_management",
+          "cleaning_fee"
+        ],
+        "title": "Flat",
+        "description": "What an owner knows about a flat."
+      },
+      "FlatAtPin": {
+        "properties": {
+          "flat": {
+            "$ref": "#/components/schemas/Flat",
+            "description": "The flat"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Where it stands"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "flat",
+          "pin"
+        ],
+        "title": "FlatAtPin",
+        "description": "A flat and where it stands."
+      },
+      "GridAnswer": {
+        "properties": {
+          "example": {
+            "type": "boolean",
+            "title": "Example",
+            "description": "True while the numbers are made up"
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Version",
+            "description": "Version of the saved models"
+          },
+          "data_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Date",
+            "description": "Last day covered by the data"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/GridCell"
+            },
+            "type": "array",
+            "title": "Cells",
+            "description": "Every hexagon of the city"
+          },
+          "flats": {
+            "items": {
+              "$ref": "#/components/schemas/RoundedPin"
+            },
+            "type": "array",
+            "title": "Flats",
+            "description": "All our real Tirana flats, for the dots"
+          },
+          "learned_from": {
+            "$ref": "#/components/schemas/LearnedFrom",
+            "description": "Counts for the line under the map"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "example",
+          "model_version",
+          "data_date",
+          "cells",
+          "flats",
+          "learned_from"
+        ],
+        "title": "GridAnswer",
+        "description": "The map."
+      },
+      "GridCell": {
+        "properties": {
+          "rate": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Price per booked night in euros, without cleaning fee"
+          },
+          "nights": {
+            "$ref": "#/components/schemas/ShareRange",
+            "description": "Share of all nights of the year that are booked"
+          },
+          "income": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Income per year in euros, before costs and tax"
+          },
+          "cell": {
+            "type": "string",
+            "pattern": "^88[0-9a-f]{13}$",
+            "title": "Cell",
+            "description": "H3 cell at resolution 8"
+          },
+          "distance_zone": {
+            "type": "string",
+            "enum": [
+              "centre",
+              "middle",
+              "edge"
+            ],
+            "title": "Distance Zone",
+            "description": "Centre: under 1 km from Skanderbeg Square. Middle: up to 1.5 km. Edge: beyond"
+          },
+          "zone_rent_level": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Zone Rent Level",
+            "description": "Rent of the nearest rent zone divided by the middle of all zones. 1 is ordinary"
+          },
+          "evidence": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Evidence",
+            "description": "Real flats within 1 km"
+          },
+          "uncertain": {
+            "type": "boolean",
+            "title": "Uncertain",
+            "description": "True if few real flats are near"
+          },
+          "typical_error": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Typical Error",
+            "description": "Average price error in this distance zone, as a share of the real price"
+          },
+          "typical_error_city": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Typical Error City",
+            "description": "The same average over all zones, to tell whether this zone is worse than usual"
+          },
+          "typical_rent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical Rent",
+            "description": "Long-term rent in euros per month. Null if there is no estimate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rate",
+          "nights",
+          "income",
+          "cell",
+          "distance_zone",
+          "zone_rent_level",
+          "evidence",
+          "uncertain",
+          "typical_error",
+          "typical_error_city",
+          "typical_rent"
+        ],
+        "title": "GridCell",
+        "description": "The described flat, if it stood in this hexagon."
+      },
+      "GridRequest": {
+        "properties": {
+          "flat": {
+            "$ref": "#/components/schemas/Flat",
+            "description": "The flat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "flat"
+        ],
+        "title": "GridRequest",
+        "description": "One flat, to be placed in every hexagon."
       },
       "Health": {
         "properties": {
           "status": {
             "type": "string",
-            "title": "Status"
+            "title": "Status",
+            "description": "ok while the service runs"
           },
           "model_version": {
             "anyOf": [
@@ -279,27 +1049,1336 @@
                 "type": "null"
               }
             ],
-            "title": "Model Version"
+            "title": "Model Version",
+            "description": "Version of the saved models. Null before they are loaded"
           },
           "data_date": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "format": "date"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Data Date"
+            "title": "Data Date",
+            "description": "Last day covered by the data. Null before they are loaded"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "status",
           "model_version",
           "data_date"
         ],
-        "title": "Health"
+        "title": "Health",
+        "description": "Is the service running, and with which models?"
+      },
+      "LearnedFrom": {
+        "additionalProperties": false,
+        "description": "How many real flats the models learned from.",
+        "properties": {
+          "tirana_flats": {
+            "description": "Tirana flats the models learned from. The test half is left out",
+            "minimum": 0,
+            "title": "Tirana Flats",
+            "type": "integer"
+          },
+          "other_city_flats": {
+            "description": "Flats in other cities",
+            "minimum": 0,
+            "title": "Other City Flats",
+            "type": "integer"
+          },
+          "other_cities": {
+            "description": "Other cities",
+            "minimum": 0,
+            "title": "Other Cities",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tirana_flats",
+          "other_city_flats",
+          "other_cities"
+        ],
+        "title": "LearnedFrom",
+        "type": "object"
+      },
+      "Month": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Month",
+            "description": "1 is January"
+          },
+          "nights": {
+            "$ref": "#/components/schemas/ShareRange",
+            "description": "Share of the nights of this month that are booked"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Price per booked night in euros"
+          },
+          "income": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Income of the month in euros"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "month",
+          "nights",
+          "rate",
+          "income"
+        ],
+        "title": "Month",
+        "description": "One calendar month."
+      },
+      "Pin": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "maximum": 41.38,
+            "minimum": 41.27,
+            "title": "Lat",
+            "description": "Latitude in degrees"
+          },
+          "lng": {
+            "type": "number",
+            "maximum": 19.9,
+            "minimum": 19.72,
+            "title": "Lng",
+            "description": "Longitude in degrees"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "title": "Pin",
+        "description": "A position inside the area that counts as Tirana."
+      },
+      "PredictAnswer": {
+        "properties": {
+          "rate": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Price per booked night in euros, without cleaning fee"
+          },
+          "nights": {
+            "$ref": "#/components/schemas/ShareRange",
+            "description": "Share of all nights of the year that are booked"
+          },
+          "income": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Income per year in euros, before costs and tax"
+          },
+          "example": {
+            "type": "boolean",
+            "title": "Example",
+            "description": "True while the numbers are made up"
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Version",
+            "description": "Version of the saved models"
+          },
+          "data_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Date",
+            "description": "Last day covered by the data"
+          },
+          "baseline_rate": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Baseline Rate",
+            "description": "Price per night of the simple rule: the middle price of flats with as many bedrooms in the same distance zone"
+          },
+          "base_rate": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Base Rate",
+            "description": "Price per night of a typical Tirana flat, where the reasons start"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "type": "array",
+            "maxItems": 9,
+            "title": "Reasons",
+            "description": "Steps that lead from base_rate to rate.likely, eight and everything else"
+          },
+          "upgrades": {
+            "items": {
+              "$ref": "#/components/schemas/Upgrade"
+            },
+            "type": "array",
+            "title": "Upgrades",
+            "description": "One entry per amenity the flat lacks"
+          },
+          "area": {
+            "$ref": "#/components/schemas/AreaFacts",
+            "description": "The hexagon around the pin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rate",
+          "nights",
+          "income",
+          "example",
+          "model_version",
+          "data_date",
+          "baseline_rate",
+          "base_rate",
+          "reasons",
+          "upgrades",
+          "area"
+        ],
+        "title": "PredictAnswer",
+        "description": "The prediction for one flat."
+      },
+      "ProfitRange": {
+        "properties": {
+          "low": {
+            "type": "number",
+            "title": "Low",
+            "description": "Low end"
+          },
+          "likely": {
+            "type": "number",
+            "title": "Likely",
+            "description": "Most likely value"
+          },
+          "high": {
+            "type": "number",
+            "title": "High",
+            "description": "High end"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low",
+          "likely",
+          "high"
+        ],
+        "title": "ProfitRange",
+        "description": "A yearly profit in euros. It can be a loss, so below zero."
+      },
+      "QuizAnswer": {
+        "properties": {
+          "example": {
+            "type": "boolean",
+            "title": "Example",
+            "description": "True while the numbers are made up"
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Version",
+            "description": "Version of the saved models"
+          },
+          "data_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Date",
+            "description": "Last day covered by the data"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Number",
+            "description": "Number of this flat in the quiz, so that none comes up twice"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Total",
+            "description": "Flats in the quiz"
+          },
+          "flat": {
+            "$ref": "#/components/schemas/Flat",
+            "description": "The flat"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/RoundedPin",
+            "description": "Rounded position"
+          },
+          "real_rate": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Real Rate",
+            "description": "Real price per booked night, in euros"
+          },
+          "predicted_rate": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Price per night the model predicts, in euros"
+          },
+          "baseline_rate": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Baseline Rate",
+            "description": "Price per night of the simple rule, in euros"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "example",
+          "model_version",
+          "data_date",
+          "number",
+          "total",
+          "flat",
+          "pin",
+          "real_rate",
+          "predicted_rate",
+          "baseline_rate"
+        ],
+        "title": "QuizAnswer",
+        "description": "One real flat of the test half, to guess its price."
+      },
+      "Range": {
+        "additionalProperties": false,
+        "description": "An amount in euros. If a model predicts it, about 8 of 10 real values should fall inside.",
+        "properties": {
+          "low": {
+            "description": "Low end",
+            "minimum": 0,
+            "title": "Low",
+            "type": "number"
+          },
+          "likely": {
+            "description": "Most likely value",
+            "minimum": 0,
+            "title": "Likely",
+            "type": "number"
+          },
+          "high": {
+            "description": "High end",
+            "minimum": 0,
+            "title": "High",
+            "type": "number"
+          }
+        },
+        "required": [
+          "low",
+          "likely",
+          "high"
+        ],
+        "title": "Range",
+        "type": "object"
+      },
+      "Reason": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Label",
+            "description": "What the step is about, such as location"
+          },
+          "euros": {
+            "type": "number",
+            "title": "Euros",
+            "description": "Euros per night it adds, or takes away if below zero"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "euros"
+        ],
+        "title": "Reason",
+        "description": "One step from the typical Tirana price to the price of this flat."
+      },
+      "RentAnswer": {
+        "properties": {
+          "example": {
+            "type": "boolean",
+            "title": "Example",
+            "description": "True while the numbers are made up"
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Version",
+            "description": "Version of the saved models"
+          },
+          "data_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Date",
+            "description": "Last day covered by the data"
+          },
+          "rent": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Rent in euros per month"
+          },
+          "cluster": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E"
+            ],
+            "title": "Cluster",
+            "description": "Group of rent zones the pin belongs to, A is the dearest"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/RentStep"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Steps",
+            "description": "From the starting rent of the cluster to rent.likely"
+          },
+          "other_clusters": {
+            "items": {
+              "$ref": "#/components/schemas/RentCluster"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Other Clusters",
+            "description": "The same flat elsewhere"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "example",
+          "model_version",
+          "data_date",
+          "rent",
+          "cluster",
+          "steps",
+          "other_clusters"
+        ],
+        "title": "RentAnswer",
+        "description": "A long-term rent from a formula on published asking rents. No model learned it."
+      },
+      "RentCluster": {
+        "properties": {
+          "cluster": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E"
+            ],
+            "title": "Cluster",
+            "description": "Group of rent zones, A is the dearest"
+          },
+          "zones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Zones",
+            "description": "Names of its zones"
+          },
+          "rent": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Rent in euros per month"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cluster",
+          "zones",
+          "rent"
+        ],
+        "title": "RentCluster",
+        "description": "The same flat in another part of Tirana."
+      },
+      "RentRequest": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "studio",
+              "1+1",
+              "2+1",
+              "3+1",
+              "4+1 or larger"
+            ],
+            "title": "Type",
+            "description": "2+1 is two bedrooms and a living room. The largest has no estimate"
+          },
+          "m2": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 500.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "M2",
+            "description": "Size in square metres"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Where it stands"
+          },
+          "features": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "unfurnished",
+                "newly_renovated",
+                "needs_work",
+                "extra_bathroom",
+                "one_bathroom_fewer",
+                "under_5_years_old",
+                "built_before_1990s",
+                "no_elevator_floor_3_4",
+                "no_elevator_floor_5_up",
+                "own_parking",
+                "no_air_conditioning",
+                "large_terrace",
+                "good_view",
+                "sunny_most_of_day",
+                "hardly_any_sun"
+              ]
+            },
+            "type": "array",
+            "title": "Features",
+            "description": "What makes the rent higher or lower"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "m2",
+          "pin",
+          "features"
+        ],
+        "title": "RentRequest",
+        "description": "A flat to rent out for the long term."
+      },
+      "RentStep": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Label",
+            "description": "What the step is about"
+          },
+          "factor": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Factor",
+            "description": "What the rent is multiplied by. 1 in the first step"
+          },
+          "rent": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Rent",
+            "description": "Rent after this step, in euros per month"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "factor",
+          "rent"
+        ],
+        "title": "RentStep",
+        "description": "One line of the calculation."
+      },
+      "RoundedPin": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "maximum": 41.38,
+            "minimum": 41.27,
+            "title": "Lat",
+            "description": "Latitude, 3 decimals"
+          },
+          "lng": {
+            "type": "number",
+            "maximum": 19.9,
+            "minimum": 19.72,
+            "title": "Lng",
+            "description": "Longitude, 3 decimals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "title": "RoundedPin",
+        "description": "The position of a real flat, rounded to about 100 m, so that it does not point at one door."
+      },
+      "SeasonAnswer": {
+        "properties": {
+          "example": {
+            "type": "boolean",
+            "title": "Example",
+            "description": "True while the numbers are made up"
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Version",
+            "description": "Version of the saved models"
+          },
+          "data_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Date",
+            "description": "Last day covered by the data"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/Month"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 12,
+            "title": "Months",
+            "description": "January to December"
+          },
+          "winter_income": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Income of December, January and February, in euros"
+          },
+          "summer_income": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Income of June, July and August, in euros"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "example",
+          "model_version",
+          "data_date",
+          "months",
+          "winter_income",
+          "summer_income"
+        ],
+        "title": "SeasonAnswer",
+        "description": "The year of one flat. The likely incomes of the months add up to income.likely of /predict."
+      },
+      "SegmentAnswer": {
+        "properties": {
+          "example": {
+            "type": "boolean",
+            "title": "Example",
+            "description": "True while the numbers are made up"
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Version",
+            "description": "Version of the saved models"
+          },
+          "data_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Date",
+            "description": "Last day covered by the data"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name",
+            "description": "Name of the group"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Size",
+            "description": "Flats in the group, in Tirana and similar cities"
+          },
+          "typical_rate": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Typical Rate",
+            "description": "Middle price per night of its Tirana flats, in euros"
+          },
+          "typical_stay": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical Stay",
+            "description": "Middle length of a stay, in nights. Null if no flat of the group has one"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Description",
+            "description": "What sets the group apart, in one sentence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "example",
+          "model_version",
+          "data_date",
+          "name",
+          "size",
+          "typical_rate",
+          "typical_stay",
+          "description"
+        ],
+        "title": "SegmentAnswer",
+        "description": "The group of flats this flat competes with."
+      },
+      "SegmentRequest": {
+        "properties": {
+          "flat": {
+            "$ref": "#/components/schemas/Flat",
+            "description": "The flat"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Where it stands"
+          },
+          "rate": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Rate",
+            "description": "rate.likely from /predict, in euros"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "flat",
+          "pin",
+          "rate"
+        ],
+        "title": "SegmentRequest",
+        "description": "A flat with the price that /predict gave it."
+      },
+      "ShareRange": {
+        "properties": {
+          "low": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Low",
+            "description": "Low end, 0 to 1"
+          },
+          "likely": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Likely",
+            "description": "Most likely value, 0 to 1"
+          },
+          "high": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "High",
+            "description": "High end, 0 to 1"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low",
+          "likely",
+          "high"
+        ],
+        "title": "ShareRange",
+        "description": "A predicted share of nights. About 8 of 10 real values should fall inside."
+      },
+      "SimilarAnswer": {
+        "properties": {
+          "example": {
+            "type": "boolean",
+            "title": "Example",
+            "description": "True while the numbers are made up"
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Version",
+            "description": "Version of the saved models"
+          },
+          "data_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Date",
+            "description": "Last day covered by the data"
+          },
+          "flats": {
+            "items": {
+              "$ref": "#/components/schemas/SimilarFlat"
+            },
+            "type": "array",
+            "maxItems": 15,
+            "minItems": 15,
+            "title": "Flats",
+            "description": "Most similar first"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "example",
+          "model_version",
+          "data_date",
+          "flats"
+        ],
+        "title": "SimilarAnswer",
+        "description": "The most similar real flats, only from the half the models may learn from."
+      },
+      "SimilarFlat": {
+        "properties": {
+          "position": {
+            "$ref": "#/components/schemas/RoundedPin",
+            "description": "Rounded position"
+          },
+          "bedrooms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bedrooms",
+            "description": "Bedrooms. 0 is a studio. Null if the source has none"
+          },
+          "guests": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guests",
+            "description": "Most guests allowed. Null if the source has none"
+          },
+          "rate": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Rate",
+            "description": "Real price per booked night, in euros"
+          },
+          "nights": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Nights",
+            "description": "Real share of nights booked"
+          },
+          "distance": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Distance",
+            "description": "Kilometres from the pin, in a straight line"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "bedrooms",
+          "guests",
+          "rate",
+          "nights",
+          "distance"
+        ],
+        "title": "SimilarFlat",
+        "description": "A real flat with its real price and nights."
+      },
+      "Upgrade": {
+        "properties": {
+          "amenity": {
+            "type": "string",
+            "enum": [
+              "wifi",
+              "air_conditioning",
+              "heating",
+              "tv",
+              "kitchen",
+              "washer",
+              "dryer",
+              "dishwasher",
+              "microwave",
+              "oven",
+              "coffee_maker",
+              "hair_dryer",
+              "iron",
+              "dedicated_workspace",
+              "elevator",
+              "private_entrance",
+              "patio_or_balcony",
+              "backyard",
+              "bbq_grill",
+              "pool",
+              "gym",
+              "bathtub",
+              "indoor_fireplace",
+              "free_parking_on_premises",
+              "paid_parking_on_premises",
+              "free_street_parking",
+              "crib",
+              "high_chair",
+              "pets_allowed",
+              "long_term_stays_allowed"
+            ],
+            "title": "Amenity",
+            "description": "The missing amenity"
+          },
+          "rate_gain": {
+            "type": "number",
+            "title": "Rate Gain",
+            "description": "Change in price per night, in euros. Can be below zero"
+          },
+          "income_gain": {
+            "type": "number",
+            "title": "Income Gain",
+            "description": "Change in yearly income, in euros. Can be below zero"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amenity",
+          "rate_gain",
+          "income_gain"
+        ],
+        "title": "Upgrade",
+        "description": "Something the flat lacks. A difference between similar flats, not proof that buying it pays."
+      },
+      "Coverage": {
+        "additionalProperties": false,
+        "description": "Share of real values inside the predicted range. The aim is 0.8.",
+        "properties": {
+          "rate": {
+            "$ref": "#/components/schemas/Estimate",
+            "description": "Price per night"
+          },
+          "nights": {
+            "$ref": "#/components/schemas/Estimate",
+            "description": "Nights booked"
+          },
+          "income": {
+            "$ref": "#/components/schemas/Estimate",
+            "description": "Income per year"
+          }
+        },
+        "required": [
+          "rate",
+          "nights",
+          "income"
+        ],
+        "title": "Coverage",
+        "type": "object"
+      },
+      "Estimate": {
+        "additionalProperties": false,
+        "description": "A test result with its 95% interval, from drawing whole hexagons again.",
+        "properties": {
+          "value": {
+            "description": "The result",
+            "title": "Value",
+            "type": "number"
+          },
+          "low": {
+            "description": "Low end of the 95% interval",
+            "title": "Low",
+            "type": "number"
+          },
+          "high": {
+            "description": "High end of the 95% interval",
+            "title": "High",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "low",
+          "high"
+        ],
+        "title": "Estimate",
+        "type": "object"
+      },
+      "Measures": {
+        "additionalProperties": false,
+        "description": "Average errors, up or down, with every flat counting the same. For a gain: how much smaller.",
+        "properties": {
+          "rate_eur": {
+            "$ref": "#/components/schemas/Estimate",
+            "description": "Price per night, in euros"
+          },
+          "rate_share": {
+            "$ref": "#/components/schemas/Estimate",
+            "description": "Price per night, as a share of the real price"
+          },
+          "nights": {
+            "$ref": "#/components/schemas/Estimate",
+            "description": "Nights booked, as a share of the year. 0.2 is 20 points"
+          },
+          "income_eur": {
+            "$ref": "#/components/schemas/Estimate",
+            "description": "Income per year, in euros"
+          }
+        },
+        "required": [
+          "rate_eur",
+          "rate_share",
+          "nights",
+          "income_eur"
+        ],
+        "title": "Measures",
+        "type": "object"
+      },
+      "PlainErrors": {
+        "additionalProperties": false,
+        "description": "Average errors without intervals.",
+        "properties": {
+          "rate_eur": {
+            "description": "Price per night, in euros",
+            "minimum": 0,
+            "title": "Rate Eur",
+            "type": "number"
+          },
+          "rate_share": {
+            "description": "Price per night, as a share of the real price",
+            "minimum": 0,
+            "title": "Rate Share",
+            "type": "number"
+          },
+          "nights": {
+            "description": "Nights booked, as a share of the year",
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Nights",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rate_eur",
+          "rate_share",
+          "nights"
+        ],
+        "title": "PlainErrors",
+        "type": "object"
+      },
+      "SuspiciousCalendars": {
+        "additionalProperties": false,
+        "description": "Does the score change without flats whose booked nights may be blocked ones? On the tuning half.",
+        "properties": {
+          "flats": {
+            "description": "Flats scored",
+            "minimum": 0,
+            "title": "Flats",
+            "type": "integer"
+          },
+          "flagged": {
+            "description": "Of these, flats with a suspicious calendar",
+            "minimum": 0,
+            "title": "Flagged",
+            "type": "integer"
+          },
+          "all_flats": {
+            "$ref": "#/components/schemas/PlainErrors",
+            "description": "Errors with every flat"
+          },
+          "without_flagged": {
+            "$ref": "#/components/schemas/PlainErrors",
+            "description": "Errors without the flagged flats"
+          }
+        },
+        "required": [
+          "flats",
+          "flagged",
+          "all_flats",
+          "without_flagged"
+        ],
+        "title": "SuspiciousCalendars",
+        "type": "object"
+      },
+      "VersionResult": {
+        "additionalProperties": false,
+        "description": "One of the four versions on the same test flats.",
+        "properties": {
+          "version": {
+            "description": "Which version",
+            "enum": [
+              "baseline",
+              "tirana_only",
+              "other_cities",
+              "other_cities_tuned"
+            ],
+            "title": "Version",
+            "type": "string"
+          },
+          "errors": {
+            "$ref": "#/components/schemas/Measures",
+            "description": "Its errors"
+          }
+        },
+        "required": [
+          "version",
+          "errors"
+        ],
+        "title": "VersionResult",
+        "type": "object"
+      },
+      "WorstFlat": {
+        "additionalProperties": false,
+        "description": "One flat the shipped version got badly wrong. No id and no position.",
+        "properties": {
+          "bedrooms": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bedrooms. 0 is a studio. Null if the source has none",
+            "title": "Bedrooms"
+          },
+          "guests": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Most guests allowed. Null if the source has none",
+            "title": "Guests"
+          },
+          "distance_zone": {
+            "description": "Where it stands",
+            "enum": [
+              "centre",
+              "middle",
+              "edge"
+            ],
+            "title": "Distance Zone",
+            "type": "string"
+          },
+          "real_rate": {
+            "description": "Real price per night, in euros",
+            "minimum": 0,
+            "title": "Real Rate",
+            "type": "number"
+          },
+          "predicted_rate": {
+            "$ref": "#/components/schemas/Range",
+            "description": "Predicted price per night, in euros"
+          },
+          "baseline_rate": {
+            "description": "Price per night of the simple rule, in euros",
+            "minimum": 0,
+            "title": "Baseline Rate",
+            "type": "number"
+          }
+        },
+        "required": [
+          "bedrooms",
+          "guests",
+          "distance_zone",
+          "real_rate",
+          "predicted_rate",
+          "baseline_rate"
+        ],
+        "title": "WorstFlat",
+        "type": "object"
+      },
+      "ZoneResult": {
+        "additionalProperties": false,
+        "description": "Errors of the shipped version in one distance zone.",
+        "properties": {
+          "distance_zone": {
+            "description": "Which zone",
+            "enum": [
+              "centre",
+              "middle",
+              "edge"
+            ],
+            "title": "Distance Zone",
+            "type": "string"
+          },
+          "flats": {
+            "description": "Test flats in it",
+            "minimum": 0,
+            "title": "Flats",
+            "type": "integer"
+          },
+          "errors": {
+            "$ref": "#/components/schemas/Measures",
+            "description": "Its errors"
+          }
+        },
+        "required": [
+          "distance_zone",
+          "flats",
+          "errors"
+        ],
+        "title": "ZoneResult",
+        "type": "object"
+      },
+      "ModelReport": {
+        "additionalProperties": false,
+        "description": "The result of the final test, read by the Accuracy page from models/model_report.json.",
+        "properties": {
+          "example": {
+            "description": "True while the numbers are made up",
+            "title": "Example",
+            "type": "boolean"
+          },
+          "model_version": {
+            "description": "Version of the saved models",
+            "minLength": 1,
+            "title": "Model Version",
+            "type": "string"
+          },
+          "data_date": {
+            "description": "Last day covered by the data",
+            "format": "date",
+            "title": "Data Date",
+            "type": "string"
+          },
+          "shipped": {
+            "description": "The version the app uses, chosen before the test",
+            "enum": [
+              "baseline",
+              "tirana_only",
+              "other_cities",
+              "other_cities_tuned"
+            ],
+            "title": "Shipped",
+            "type": "string"
+          },
+          "versions": {
+            "description": "Each version once",
+            "items": {
+              "$ref": "#/components/schemas/VersionResult"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Versions",
+            "type": "array"
+          },
+          "gain_over_baseline": {
+            "$ref": "#/components/schemas/Measures",
+            "description": "Errors of the baseline minus the shipped version"
+          },
+          "gain_over_tirana_only": {
+            "$ref": "#/components/schemas/Measures",
+            "description": "Errors of Tirana only minus the shipped version"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage",
+            "description": "How often the ranges of the shipped version hold"
+          },
+          "zones": {
+            "description": "Each distance zone once",
+            "items": {
+              "$ref": "#/components/schemas/ZoneResult"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Zones",
+            "type": "array"
+          },
+          "worst_flats": {
+            "description": "Largest price errors first, in the same order as docs/failures.md",
+            "items": {
+              "$ref": "#/components/schemas/WorstFlat"
+            },
+            "maxItems": 10,
+            "minItems": 10,
+            "title": "Worst Flats",
+            "type": "array"
+          },
+          "suspicious_calendars": {
+            "$ref": "#/components/schemas/SuspiciousCalendars",
+            "description": "Result with and without flagged flats"
+          },
+          "learned_from": {
+            "$ref": "#/components/schemas/LearnedFrom",
+            "description": "Flats and cities the shipped models learned from"
+          },
+          "test_flats": {
+            "description": "Tirana flats in the final test",
+            "minimum": 0,
+            "title": "Test Flats",
+            "type": "integer"
+          },
+          "limits": {
+            "description": "What the numbers cannot tell, one sentence each",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Limits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "example",
+          "model_version",
+          "data_date",
+          "shipped",
+          "versions",
+          "gain_over_baseline",
+          "gain_over_tirana_only",
+          "coverage",
+          "zones",
+          "worst_flats",
+          "suspicious_calendars",
+          "learned_from",
+          "test_flats",
+          "limits"
+        ],
+        "title": "ModelReport",
+        "type": "object"
       }
     }
   }
