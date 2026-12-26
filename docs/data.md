@@ -145,3 +145,12 @@ No calendar row is left out: each one matches a listing of its own source. 167 K
 - [AirROI Europe dataset on Kaggle](https://www.kaggle.com/datasets/jasonairroi/airbnb-market-data-europe), licence CC BY-NC 4.0
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, licence ODbL
 - Pragu.al through JavaNews.al
+
+## The two halves of Tirana
+
+Built by `python -m ml.split`. Both files are in Git.
+
+- `data/processed/test_cells.json`: the H3 cells of the test half. Every other Tirana cell belongs to the tuning half.
+- `data/processed/price_factor.json`: the factor for older Tirana prices, and the number of tuning flats it was measured on.
+
+`rate_usd` and `income_usd` in `features.parquet` are without the factor. Read flats through `load_other_cities()` and `load_tuning()` in `ml/split.py`, which apply it, and never from the file. `load_test()` is locked.
