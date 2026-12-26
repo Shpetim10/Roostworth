@@ -1,4 +1,4 @@
-import { BookOpen, Calculator, PencilLine, Sparkles } from "lucide-react";
+import { BookOpen, Calculator, House, PencilLine, Sparkles } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 
@@ -7,6 +7,7 @@ const SOURCES = {
   predicted: { text: "Model predicted", icon: Sparkles },
   calculated: { text: "App calculated", icon: Calculator },
   reference: { text: "Reference estimate", icon: BookOpen },
+  real: { text: "Real listings", icon: House },
 } as const;
 
 export type Source = keyof typeof SOURCES;

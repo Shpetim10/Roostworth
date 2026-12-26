@@ -91,8 +91,9 @@ Euros = Annotated[float, Field(ge=0)]
 Share = Annotated[float, Field(ge=0, le=1)]
 Count = Annotated[int, Field(ge=0)]
 Cell = Annotated[str, Field(pattern="^88[0-9a-f]{13}$")]
-Latitude = Annotated[float, Field(ge=41.27, le=41.38)]
-Longitude = Annotated[float, Field(ge=19.72, le=19.90)]
+# The area of the drawn map. Beyond it we have no places to count, so a prediction would be wrong.
+Latitude = Annotated[float, Field(ge=41.290, le=41.354)]
+Longitude = Annotated[float, Field(ge=19.773, le=19.861)]
 
 
 class Schema(BaseModel):
@@ -113,12 +114,14 @@ class Flat(Schema):
         description="What the flat has. Anything not listed counts as missing"
     )
     min_nights: int | None = Field(ge=1, le=30, description="Shortest stay allowed, in nights")
-    professional_management: bool | None = Field(description="Run by a professional manager")
+    professional_management: bool | None = Field(
+        description="Run by a professional manager. The form does not ask, so the app sends null"
+    )
     cleaning_fee: float | None = Field(ge=0, le=200, description="Cleaning fee per stay, in euros")
 
 
 class Pin(Schema):
-    """A position inside the area that counts as Tirana."""
+    """A position on the drawn map of Tirana."""
 
     lat: Latitude = Field(description="Latitude in degrees")
     lng: Longitude = Field(description="Longitude in degrees")
@@ -280,9 +283,11 @@ class GridCell(AreaFacts, Earnings):
 class GridAnswer(Answer):
     """The map."""
 
-    cells: list[GridCell] = Field(description="Every hexagon of the city")
+    cells: list[GridCell] = Field(description="Every hexagon with its centre on the drawn map")
     flats: list[RoundedPin] = Field(description="All our real Tirana flats, for the dots")
-    learned_from: LearnedFrom = Field(description="Counts for the line under the map")
+    learned_from: LearnedFrom = Field(
+        description="Counts for the line under the map, next to the number of dots"
+    )
 
 
 # POST /season
@@ -505,7 +510,7 @@ class ZoneResult(Schema):
 
 
 class WorstFlat(Schema):
-    """One flat the shipped version got badly wrong. No id and no position."""
+    """One flat the shipped version got badly wrong, in percent of its real price. No id and no position."""
 
     bedrooms: Count | None = Field(description="Bedrooms. 0 is a studio. Null if the source has none")
     guests: Count | None = Field(description="Most guests allowed. Null if the source has none")
@@ -544,7 +549,7 @@ class ModelReport(Answer):
     worst_flats: list[WorstFlat] = Field(
         min_length=10,
         max_length=10,
-        description="Largest price errors first, in the same order as docs/failures.md",
+        description="Largest price errors in percent first, in the same order as docs/failures.md",
     )
     suspicious_calendars: SuspiciousCalendars = Field(description="Result with and without flagged flats")
     learned_from: LearnedFrom = Field(description="Flats and cities the shipped models learned from")

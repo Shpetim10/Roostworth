@@ -15,7 +15,7 @@ Read `docs/decisions.md` and `docs/plan.md` before proposing anything new. Befor
 - Data sources are listed in `data/sources.json`. Do not write file names or cities into the code.
 - Do not scrape websites.
 - Money is calculated only in `web/lib/finance.ts`. Rent estimates come only from the API.
-- Every number on screen has a unit, a range if it is predicted, and one source label: You entered, Model predicted, App calculated, Reference estimate.
+- Every number on screen has a unit, a range if it is predicted, and one source label: You entered, Model predicted, App calculated, Reference estimate, Real listings. Only upgrades and the steps that explain a price need no range.
 - Use shadcn/ui as installed. Use theme variables in components, never hex colours.
 - Everything except the LLM summary must work with the wifi off. No fonts, scripts or map tiles from the internet.
 - Never write "guaranteed", "you will earn" or an invented figure in the interface.

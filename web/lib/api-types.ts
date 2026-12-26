@@ -375,7 +375,7 @@ export interface components {
             min_nights: number | null;
             /**
              * Professional Management
-             * @description Run by a professional manager
+             * @description Run by a professional manager. The form does not ask, so the app sends null
              */
             professional_management: boolean | null;
             /**
@@ -417,7 +417,7 @@ export interface components {
             data_date: string;
             /**
              * Cells
-             * @description Every hexagon of the city
+             * @description Every hexagon with its centre on the drawn map
              */
             cells: components["schemas"]["GridCell"][];
             /**
@@ -425,7 +425,7 @@ export interface components {
              * @description All our real Tirana flats, for the dots
              */
             flats: components["schemas"]["RoundedPin"][];
-            /** @description Counts for the line under the map */
+            /** @description Counts for the line under the map, next to the number of dots */
             learned_from: components["schemas"]["LearnedFrom"];
         };
         /**
@@ -550,7 +550,7 @@ export interface components {
         };
         /**
          * Pin
-         * @description A position inside the area that counts as Tirana.
+         * @description A position on the drawn map of Tirana.
          */
         Pin: {
             /**
@@ -1140,7 +1140,7 @@ export interface components {
         };
         /**
          * WorstFlat
-         * @description One flat the shipped version got badly wrong. No id and no position.
+         * @description One flat the shipped version got badly wrong, in percent of its real price. No id and no position.
          */
         WorstFlat: {
             /**
@@ -1236,7 +1236,7 @@ export interface components {
             zones: components["schemas"]["ZoneResult"][];
             /**
              * Worst Flats
-             * @description Largest price errors first, in the same order as docs/failures.md
+             * @description Largest price errors in percent first, in the same order as docs/failures.md
              */
             worst_flats: components["schemas"]["WorstFlat"][];
             /** @description Result with and without flagged flats */

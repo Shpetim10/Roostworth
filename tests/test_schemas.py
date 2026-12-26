@@ -3,13 +3,14 @@
 import json
 from pathlib import Path
 
+import geopandas as gpd
 import h3
 import pytest
 from pydantic import ValidationError
 
 from api import schemas
 from api.main import app
-from ml import features, load
+from ml import features
 
 FLAT = {
     "bedrooms": 2,
@@ -67,12 +68,13 @@ def test_lists_match_the_reference_tables():
     assert set().union(*schemas.OPPOSITES) <= set(rent["features"])
 
 
-def test_tirana_is_the_same_area_as_in_the_data():
-    limits = {}
-    for name in ("lat", "lng"):
-        field = schemas.Pin.model_json_schema()["properties"][name]
-        limits[name] = (field["minimum"], field["maximum"])
-    assert limits == {"lat": load.TIRANA_LATITUDE, "lng": load.TIRANA_LONGITUDE}
+def test_pins_stay_on_the_drawn_map():
+    """If this fails after new data, the map has moved: change the limits in the contract too."""
+    west, south, east, north = gpd.read_file("web/public/map/roads.geojson").total_bounds
+    for name, drawn in {"lat": (south, north), "lng": (west, east)}.items():
+        limits = schemas.Pin.model_json_schema()["properties"][name]
+        assert drawn[0] <= limits["minimum"] <= drawn[0] + 0.002
+        assert drawn[1] - 0.002 <= limits["maximum"] <= drawn[1]
 
 
 def test_every_field_is_described_and_always_sent():
@@ -109,10 +111,12 @@ def test_flat_refuses(change):
         schemas.Flat(**{**FLAT, **change})
 
 
-def test_pin_outside_tirana_is_refused():
+@pytest.mark.parametrize("place", [{"lat": 41.3231, "lng": 19.4565}, {"lat": 41.37, "lng": 19.82}])
+def test_pin_outside_the_map_is_refused(place):
+    """Durrës, and a place in the Tirana box but north of the map."""
     schemas.Pin(**PIN)
     with pytest.raises(ValidationError):
-        schemas.Pin(lat=41.3231, lng=19.4565)  # Durrës
+        schemas.Pin(**place)
 
 
 def test_positions_of_real_flats_are_rounded():

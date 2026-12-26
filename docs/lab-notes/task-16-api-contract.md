@@ -1,11 +1,11 @@
 # Task 16: write the API contract (26 December 2026)
 
-`api/schemas.py` holds every request and answer, `docs/contract.md` explains them and lists the open questions. `npm run types` writes `api/openapi.json` and `web/lib/api-types.ts`.
+`api/schemas.py` holds every request and answer, `docs/contract.md` explains them. Its open questions were settled the same day. `npm run types` writes `api/openapi.json` and `web/lib/api-types.ts`.
 
 ## Choices
 
 - **`listing_type` is not in the flat,** although the task names it. `docs/decisions.md` (task 13) leaves it out, and `instant_book` too.
-- **The lists are written out in the contract,** not read from `ml/feature_list.json` or `rent_adjustments.json`. A frozen contract should not change because another file does. Tests fail if they drift apart. The same goes for the limits of the Tirana box.
+- **The lists are written out in the contract,** not read from `ml/feature_list.json` or `rent_adjustments.json`. A frozen contract should not change because another file does. Tests fail if they drift apart. The same goes for the limits of a pin, which follow the drawn map. New data can move the map, and then the limits must change too.
 - **The rules between numbers are checked in the schema:** low, likely and high in order, income = price x nights x 365 (within 1 euro), reasons add up to the price (within 1 cent), January to December. An answer that breaks one is an error, not a wrong figure on screen. So the service must not round before it answers.
 - **Every field must be sent, also when it is empty.** Then the generated types are the same for sending and receiving, and a forgotten field is noticed.
 - **An estimate in the report may lie outside its own 95% interval.** That can happen when cells are drawn again, so only low and high are checked.
