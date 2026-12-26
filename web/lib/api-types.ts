@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Endpoint */
+        /** Price, nights and income of one flat */
         post: operations["endpoint_predict_post"];
         delete?: never;
         options?: never;
@@ -47,7 +47,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Endpoint */
+        /** The same flat in every hexagon */
         post: operations["endpoint_predict_grid_post"];
         delete?: never;
         options?: never;
@@ -64,7 +64,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Endpoint */
+        /** The twelve months of one flat */
         post: operations["endpoint_season_post"];
         delete?: never;
         options?: never;
@@ -81,7 +81,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Endpoint */
+        /** The group a flat competes with */
         post: operations["endpoint_segment_post"];
         delete?: never;
         options?: never;
@@ -98,7 +98,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Endpoint */
+        /** The most similar real flats */
         post: operations["endpoint_similar_post"];
         delete?: never;
         options?: never;
@@ -115,7 +115,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Endpoint */
+        /** Long-term rent of one flat */
         post: operations["endpoint_rent_estimate_post"];
         delete?: never;
         options?: never;
@@ -132,7 +132,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Endpoint */
+        /** Finished numbers in plain words */
         post: operations["endpoint_explain_post"];
         delete?: never;
         options?: never;
@@ -147,7 +147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Endpoint */
+        /** One real flat to guess */
         get: operations["endpoint_quiz_get"];
         put?: never;
         post?: never;
@@ -161,23 +161,1098 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** ApiError */
+        /**
+         * ApiError
+         * @description What every endpoint sends when it has no answer.
+         */
         ApiError: {
-            /** Code */
+            /**
+             * Code
+             * @description invalid_input, no_estimate or not_built, for the app to act on
+             */
             code: string;
-            /** Message */
+            /**
+             * Message
+             * @description What went wrong, in one sentence
+             */
             message: string;
-            /** Field */
+            /**
+             * Field
+             * @description The field that caused it, such as flat.guests
+             */
             field: string | null;
         };
-        /** Health */
+        /**
+         * AreaFacts
+         * @description What we know about one hexagon.
+         */
+        AreaFacts: {
+            /**
+             * Cell
+             * @description H3 cell at resolution 8
+             */
+            cell: string;
+            /**
+             * Distance Zone
+             * @description Centre: under 1 km from Skanderbeg Square. Middle: up to 1.5 km. Edge: beyond
+             * @enum {string}
+             */
+            distance_zone: "centre" | "middle" | "edge";
+            /**
+             * Zone Rent Level
+             * @description Rent of the nearest rent zone divided by the middle of all zones. 1 is ordinary
+             */
+            zone_rent_level: number;
+            /**
+             * Evidence
+             * @description Real flats within 1 km
+             */
+            evidence: number;
+            /**
+             * Uncertain
+             * @description True if few real flats are near
+             */
+            uncertain: boolean;
+            /**
+             * Typical Error
+             * @description Average price error in this distance zone, as a share of the real price
+             */
+            typical_error: number;
+            /**
+             * Typical Error City
+             * @description The same average over all zones, to tell whether this zone is worse than usual
+             */
+            typical_error_city: number;
+        };
+        /**
+         * ExplainAnswer
+         * @description The finished numbers in three or four sentences.
+         */
+        ExplainAnswer: {
+            /**
+             * Example
+             * @description True while the numbers are made up
+             */
+            example: boolean;
+            /**
+             * Model Version
+             * @description Version of the saved models
+             */
+            model_version: string;
+            /**
+             * Data Date
+             * Format: date
+             * @description Last day covered by the data
+             */
+            data_date: string;
+            /**
+             * Text
+             * @description The summary
+             */
+            text: string;
+            /**
+             * Source
+             * @description Written by AI, or our standard text
+             * @enum {string}
+             */
+            source: "llm" | "template";
+        };
+        /**
+         * ExplainRequest
+         * @description Finished numbers only. No pin, address, name, free text, purchase price or costs.
+         */
+        ExplainRequest: {
+            /**
+             * Language
+             * @description English or Albanian
+             * @enum {string}
+             */
+            language: "en" | "sq";
+            /**
+             * Bedrooms
+             * @description Bedrooms. 0 is a studio
+             */
+            bedrooms: number;
+            /**
+             * Distance Zone
+             * @description Where the flat stands
+             * @enum {string}
+             */
+            distance_zone: "centre" | "middle" | "edge";
+            /**
+             * Uncertain
+             * @description True if few real flats are near
+             */
+            uncertain: boolean;
+            /** @description Price per night in euros */
+            rate: components["schemas"]["Range"];
+            /** @description Share of nights booked */
+            nights: components["schemas"]["ShareRange"];
+            /** @description Airbnb income per year in euros */
+            income: components["schemas"]["Range"];
+            /**
+             * Summer Income
+             * @description Likely income of June to August, in euros
+             */
+            summer_income: number | null;
+            /**
+             * Winter Income
+             * @description Likely income of December to February, in euros
+             */
+            winter_income: number | null;
+            /** @description Airbnb profit per year in euros */
+            airbnb_profit: components["schemas"]["ProfitRange"];
+            /**
+             * Monthly Rent
+             * @description Long-term rent per month in euros. Null without a rent
+             */
+            monthly_rent: number | null;
+            /**
+             * Rent Profit
+             * @description Profit per year with a tenant, in euros
+             */
+            rent_profit: number | null;
+            /**
+             * Profit Difference
+             * @description airbnb_profit.likely minus rent_profit, in euros per year
+             */
+            profit_difference: number | null;
+            /**
+             * Winner
+             * @description The better option, decided by the app
+             */
+            winner: ("airbnb" | "tenant" | "about_equal") | null;
+            /**
+             * Break Even Nights
+             * @description Share of nights from which Airbnb wins. Above 1 means never
+             */
+            break_even_nights: number | null;
+            /**
+             * Airbnb Payback Years
+             * @description Years until Airbnb has paid the flat. Null without a purchase price or a profit
+             */
+            airbnb_payback_years: number | null;
+            /**
+             * Rent Payback Years
+             * @description The same with a tenant
+             */
+            rent_payback_years: number | null;
+        };
+        /**
+         * Flat
+         * @description What an owner knows about a flat.
+         */
+        Flat: {
+            /**
+             * Bedrooms
+             * @description Bedrooms. 0 is a studio
+             */
+            bedrooms: number;
+            /**
+             * Guests
+             * @description Most guests allowed
+             */
+            guests: number;
+            /**
+             * Beds
+             * @description Beds
+             */
+            beds: number;
+            /**
+             * Baths
+             * @description Bathrooms, in steps of 0.5
+             */
+            baths: number;
+            /**
+             * Amenities
+             * @description What the flat has. Anything not listed counts as missing
+             */
+            amenities: ("wifi" | "air_conditioning" | "heating" | "tv" | "kitchen" | "washer" | "dryer" | "dishwasher" | "microwave" | "oven" | "coffee_maker" | "hair_dryer" | "iron" | "dedicated_workspace" | "elevator" | "private_entrance" | "patio_or_balcony" | "backyard" | "bbq_grill" | "pool" | "gym" | "bathtub" | "indoor_fireplace" | "free_parking_on_premises" | "paid_parking_on_premises" | "free_street_parking" | "crib" | "high_chair" | "pets_allowed" | "long_term_stays_allowed")[];
+            /**
+             * Min Nights
+             * @description Shortest stay allowed, in nights
+             */
+            min_nights: number | null;
+            /**
+             * Professional Management
+             * @description Run by a professional manager
+             */
+            professional_management: boolean | null;
+            /**
+             * Cleaning Fee
+             * @description Cleaning fee per stay, in euros
+             */
+            cleaning_fee: number | null;
+        };
+        /**
+         * FlatAtPin
+         * @description A flat and where it stands.
+         */
+        FlatAtPin: {
+            /** @description The flat */
+            flat: components["schemas"]["Flat"];
+            /** @description Where it stands */
+            pin: components["schemas"]["Pin"];
+        };
+        /**
+         * GridAnswer
+         * @description The map.
+         */
+        GridAnswer: {
+            /**
+             * Example
+             * @description True while the numbers are made up
+             */
+            example: boolean;
+            /**
+             * Model Version
+             * @description Version of the saved models
+             */
+            model_version: string;
+            /**
+             * Data Date
+             * Format: date
+             * @description Last day covered by the data
+             */
+            data_date: string;
+            /**
+             * Cells
+             * @description Every hexagon of the city
+             */
+            cells: components["schemas"]["GridCell"][];
+            /**
+             * Flats
+             * @description All our real Tirana flats, for the dots
+             */
+            flats: components["schemas"]["RoundedPin"][];
+            /** @description Counts for the line under the map */
+            learned_from: components["schemas"]["LearnedFrom"];
+        };
+        /**
+         * GridCell
+         * @description The described flat, if it stood in this hexagon.
+         */
+        GridCell: {
+            /** @description Price per booked night in euros, without cleaning fee */
+            rate: components["schemas"]["Range"];
+            /** @description Share of all nights of the year that are booked */
+            nights: components["schemas"]["ShareRange"];
+            /** @description Income per year in euros, before costs and tax */
+            income: components["schemas"]["Range"];
+            /**
+             * Cell
+             * @description H3 cell at resolution 8
+             */
+            cell: string;
+            /**
+             * Distance Zone
+             * @description Centre: under 1 km from Skanderbeg Square. Middle: up to 1.5 km. Edge: beyond
+             * @enum {string}
+             */
+            distance_zone: "centre" | "middle" | "edge";
+            /**
+             * Zone Rent Level
+             * @description Rent of the nearest rent zone divided by the middle of all zones. 1 is ordinary
+             */
+            zone_rent_level: number;
+            /**
+             * Evidence
+             * @description Real flats within 1 km
+             */
+            evidence: number;
+            /**
+             * Uncertain
+             * @description True if few real flats are near
+             */
+            uncertain: boolean;
+            /**
+             * Typical Error
+             * @description Average price error in this distance zone, as a share of the real price
+             */
+            typical_error: number;
+            /**
+             * Typical Error City
+             * @description The same average over all zones, to tell whether this zone is worse than usual
+             */
+            typical_error_city: number;
+            /**
+             * Typical Rent
+             * @description Long-term rent in euros per month. Null if there is no estimate
+             */
+            typical_rent: number | null;
+        };
+        /**
+         * GridRequest
+         * @description One flat, to be placed in every hexagon.
+         */
+        GridRequest: {
+            /** @description The flat */
+            flat: components["schemas"]["Flat"];
+        };
+        /**
+         * Health
+         * @description Is the service running, and with which models?
+         */
         Health: {
-            /** Status */
+            /**
+             * Status
+             * @description ok while the service runs
+             */
             status: string;
-            /** Model Version */
+            /**
+             * Model Version
+             * @description Version of the saved models. Null before they are loaded
+             */
             model_version: string | null;
-            /** Data Date */
+            /**
+             * Data Date
+             * @description Last day covered by the data. Null before they are loaded
+             */
             data_date: string | null;
+        };
+        /**
+         * LearnedFrom
+         * @description How many real flats the models learned from.
+         */
+        LearnedFrom: {
+            /**
+             * Tirana Flats
+             * @description Tirana flats the models learned from. The test half is left out
+             */
+            tirana_flats: number;
+            /**
+             * Other City Flats
+             * @description Flats in other cities
+             */
+            other_city_flats: number;
+            /**
+             * Other Cities
+             * @description Other cities
+             */
+            other_cities: number;
+        };
+        /**
+         * Month
+         * @description One calendar month.
+         */
+        Month: {
+            /**
+             * Month
+             * @description 1 is January
+             */
+            month: number;
+            /** @description Share of the nights of this month that are booked */
+            nights: components["schemas"]["ShareRange"];
+            /** @description Price per booked night in euros */
+            rate: components["schemas"]["Range"];
+            /** @description Income of the month in euros */
+            income: components["schemas"]["Range"];
+        };
+        /**
+         * Pin
+         * @description A position inside the area that counts as Tirana.
+         */
+        Pin: {
+            /**
+             * Lat
+             * @description Latitude in degrees
+             */
+            lat: number;
+            /**
+             * Lng
+             * @description Longitude in degrees
+             */
+            lng: number;
+        };
+        /**
+         * PredictAnswer
+         * @description The prediction for one flat.
+         */
+        PredictAnswer: {
+            /** @description Price per booked night in euros, without cleaning fee */
+            rate: components["schemas"]["Range"];
+            /** @description Share of all nights of the year that are booked */
+            nights: components["schemas"]["ShareRange"];
+            /** @description Income per year in euros, before costs and tax */
+            income: components["schemas"]["Range"];
+            /**
+             * Example
+             * @description True while the numbers are made up
+             */
+            example: boolean;
+            /**
+             * Model Version
+             * @description Version of the saved models
+             */
+            model_version: string;
+            /**
+             * Data Date
+             * Format: date
+             * @description Last day covered by the data
+             */
+            data_date: string;
+            /**
+             * Baseline Rate
+             * @description Price per night of the simple rule: the middle price of flats with as many bedrooms in the same distance zone
+             */
+            baseline_rate: number;
+            /**
+             * Base Rate
+             * @description Price per night of a typical Tirana flat, where the reasons start
+             */
+            base_rate: number;
+            /**
+             * Reasons
+             * @description Steps that lead from base_rate to rate.likely, eight and everything else
+             */
+            reasons: components["schemas"]["Reason"][];
+            /**
+             * Upgrades
+             * @description One entry per amenity the flat lacks
+             */
+            upgrades: components["schemas"]["Upgrade"][];
+            /** @description The hexagon around the pin */
+            area: components["schemas"]["AreaFacts"];
+        };
+        /**
+         * ProfitRange
+         * @description A yearly profit in euros. It can be a loss, so below zero.
+         */
+        ProfitRange: {
+            /**
+             * Low
+             * @description Low end
+             */
+            low: number;
+            /**
+             * Likely
+             * @description Most likely value
+             */
+            likely: number;
+            /**
+             * High
+             * @description High end
+             */
+            high: number;
+        };
+        /**
+         * QuizAnswer
+         * @description One real flat of the test half, to guess its price.
+         */
+        QuizAnswer: {
+            /**
+             * Example
+             * @description True while the numbers are made up
+             */
+            example: boolean;
+            /**
+             * Model Version
+             * @description Version of the saved models
+             */
+            model_version: string;
+            /**
+             * Data Date
+             * Format: date
+             * @description Last day covered by the data
+             */
+            data_date: string;
+            /**
+             * Number
+             * @description Number of this flat in the quiz, so that none comes up twice
+             */
+            number: number;
+            /**
+             * Total
+             * @description Flats in the quiz
+             */
+            total: number;
+            /** @description The flat */
+            flat: components["schemas"]["Flat"];
+            /** @description Rounded position */
+            pin: components["schemas"]["RoundedPin"];
+            /**
+             * Real Rate
+             * @description Real price per booked night, in euros
+             */
+            real_rate: number;
+            /** @description Price per night the model predicts, in euros */
+            predicted_rate: components["schemas"]["Range"];
+            /**
+             * Baseline Rate
+             * @description Price per night of the simple rule, in euros
+             */
+            baseline_rate: number;
+        };
+        /**
+         * Range
+         * @description An amount in euros. If a model predicts it, about 8 of 10 real values should fall inside.
+         */
+        Range: {
+            /**
+             * Low
+             * @description Low end
+             */
+            low: number;
+            /**
+             * Likely
+             * @description Most likely value
+             */
+            likely: number;
+            /**
+             * High
+             * @description High end
+             */
+            high: number;
+        };
+        /**
+         * Reason
+         * @description One step from the typical Tirana price to the price of this flat.
+         */
+        Reason: {
+            /**
+             * Label
+             * @description What the step is about, such as location
+             */
+            label: string;
+            /**
+             * Euros
+             * @description Euros per night it adds, or takes away if below zero
+             */
+            euros: number;
+        };
+        /**
+         * RentAnswer
+         * @description A long-term rent from a formula on published asking rents. No model learned it.
+         */
+        RentAnswer: {
+            /**
+             * Example
+             * @description True while the numbers are made up
+             */
+            example: boolean;
+            /**
+             * Model Version
+             * @description Version of the saved models
+             */
+            model_version: string;
+            /**
+             * Data Date
+             * Format: date
+             * @description Last day covered by the data
+             */
+            data_date: string;
+            /** @description Rent in euros per month */
+            rent: components["schemas"]["Range"];
+            /**
+             * Cluster
+             * @description Group of rent zones the pin belongs to, A is the dearest
+             * @enum {string}
+             */
+            cluster: "A" | "B" | "C" | "D" | "E";
+            /**
+             * Steps
+             * @description From the starting rent of the cluster to rent.likely
+             */
+            steps: components["schemas"]["RentStep"][];
+            /**
+             * Other Clusters
+             * @description The same flat elsewhere
+             */
+            other_clusters: components["schemas"]["RentCluster"][];
+        };
+        /**
+         * RentCluster
+         * @description The same flat in another part of Tirana.
+         */
+        RentCluster: {
+            /**
+             * Cluster
+             * @description Group of rent zones, A is the dearest
+             * @enum {string}
+             */
+            cluster: "A" | "B" | "C" | "D" | "E";
+            /**
+             * Zones
+             * @description Names of its zones
+             */
+            zones: string[];
+            /** @description Rent in euros per month */
+            rent: components["schemas"]["Range"];
+        };
+        /**
+         * RentRequest
+         * @description A flat to rent out for the long term.
+         */
+        RentRequest: {
+            /**
+             * Type
+             * @description 2+1 is two bedrooms and a living room. The largest has no estimate
+             * @enum {string}
+             */
+            type: "studio" | "1+1" | "2+1" | "3+1" | "4+1 or larger";
+            /**
+             * M2
+             * @description Size in square metres
+             */
+            m2: number | null;
+            /** @description Where it stands */
+            pin: components["schemas"]["Pin"];
+            /**
+             * Features
+             * @description What makes the rent higher or lower
+             */
+            features: ("unfurnished" | "newly_renovated" | "needs_work" | "extra_bathroom" | "one_bathroom_fewer" | "under_5_years_old" | "built_before_1990s" | "no_elevator_floor_3_4" | "no_elevator_floor_5_up" | "own_parking" | "no_air_conditioning" | "large_terrace" | "good_view" | "sunny_most_of_day" | "hardly_any_sun")[];
+        };
+        /**
+         * RentStep
+         * @description One line of the calculation.
+         */
+        RentStep: {
+            /**
+             * Label
+             * @description What the step is about
+             */
+            label: string;
+            /**
+             * Factor
+             * @description What the rent is multiplied by. 1 in the first step
+             */
+            factor: number;
+            /**
+             * Rent
+             * @description Rent after this step, in euros per month
+             */
+            rent: number;
+        };
+        /**
+         * RoundedPin
+         * @description The position of a real flat, rounded to about 100 m, so that it does not point at one door.
+         */
+        RoundedPin: {
+            /**
+             * Lat
+             * @description Latitude, 3 decimals
+             */
+            lat: number;
+            /**
+             * Lng
+             * @description Longitude, 3 decimals
+             */
+            lng: number;
+        };
+        /**
+         * SeasonAnswer
+         * @description The year of one flat. The likely incomes of the months add up to income.likely of /predict.
+         */
+        SeasonAnswer: {
+            /**
+             * Example
+             * @description True while the numbers are made up
+             */
+            example: boolean;
+            /**
+             * Model Version
+             * @description Version of the saved models
+             */
+            model_version: string;
+            /**
+             * Data Date
+             * Format: date
+             * @description Last day covered by the data
+             */
+            data_date: string;
+            /**
+             * Months
+             * @description January to December
+             */
+            months: components["schemas"]["Month"][];
+            /** @description Income of December, January and February, in euros */
+            winter_income: components["schemas"]["Range"];
+            /** @description Income of June, July and August, in euros */
+            summer_income: components["schemas"]["Range"];
+        };
+        /**
+         * SegmentAnswer
+         * @description The group of flats this flat competes with.
+         */
+        SegmentAnswer: {
+            /**
+             * Example
+             * @description True while the numbers are made up
+             */
+            example: boolean;
+            /**
+             * Model Version
+             * @description Version of the saved models
+             */
+            model_version: string;
+            /**
+             * Data Date
+             * Format: date
+             * @description Last day covered by the data
+             */
+            data_date: string;
+            /**
+             * Name
+             * @description Name of the group
+             */
+            name: string;
+            /**
+             * Size
+             * @description Flats in the group, in Tirana and similar cities
+             */
+            size: number;
+            /**
+             * Typical Rate
+             * @description Middle price per night of its Tirana flats, in euros
+             */
+            typical_rate: number;
+            /**
+             * Typical Stay
+             * @description Middle length of a stay, in nights. Null if no flat of the group has one
+             */
+            typical_stay: number | null;
+            /**
+             * Description
+             * @description What sets the group apart, in one sentence
+             */
+            description: string;
+        };
+        /**
+         * SegmentRequest
+         * @description A flat with the price that /predict gave it.
+         */
+        SegmentRequest: {
+            /** @description The flat */
+            flat: components["schemas"]["Flat"];
+            /** @description Where it stands */
+            pin: components["schemas"]["Pin"];
+            /**
+             * Rate
+             * @description rate.likely from /predict, in euros
+             */
+            rate: number;
+        };
+        /**
+         * ShareRange
+         * @description A predicted share of nights. About 8 of 10 real values should fall inside.
+         */
+        ShareRange: {
+            /**
+             * Low
+             * @description Low end, 0 to 1
+             */
+            low: number;
+            /**
+             * Likely
+             * @description Most likely value, 0 to 1
+             */
+            likely: number;
+            /**
+             * High
+             * @description High end, 0 to 1
+             */
+            high: number;
+        };
+        /**
+         * SimilarAnswer
+         * @description The most similar real flats, only from the half the models may learn from.
+         */
+        SimilarAnswer: {
+            /**
+             * Example
+             * @description True while the numbers are made up
+             */
+            example: boolean;
+            /**
+             * Model Version
+             * @description Version of the saved models
+             */
+            model_version: string;
+            /**
+             * Data Date
+             * Format: date
+             * @description Last day covered by the data
+             */
+            data_date: string;
+            /**
+             * Flats
+             * @description Most similar first
+             */
+            flats: components["schemas"]["SimilarFlat"][];
+        };
+        /**
+         * SimilarFlat
+         * @description A real flat with its real price and nights.
+         */
+        SimilarFlat: {
+            /** @description Rounded position */
+            position: components["schemas"]["RoundedPin"];
+            /**
+             * Bedrooms
+             * @description Bedrooms. 0 is a studio. Null if the source has none
+             */
+            bedrooms: number | null;
+            /**
+             * Guests
+             * @description Most guests allowed. Null if the source has none
+             */
+            guests: number | null;
+            /**
+             * Rate
+             * @description Real price per booked night, in euros
+             */
+            rate: number;
+            /**
+             * Nights
+             * @description Real share of nights booked
+             */
+            nights: number;
+            /**
+             * Distance
+             * @description Kilometres from the pin, in a straight line
+             */
+            distance: number;
+        };
+        /**
+         * Upgrade
+         * @description Something the flat lacks. A difference between similar flats, not proof that buying it pays.
+         */
+        Upgrade: {
+            /**
+             * Amenity
+             * @description The missing amenity
+             * @enum {string}
+             */
+            amenity: "wifi" | "air_conditioning" | "heating" | "tv" | "kitchen" | "washer" | "dryer" | "dishwasher" | "microwave" | "oven" | "coffee_maker" | "hair_dryer" | "iron" | "dedicated_workspace" | "elevator" | "private_entrance" | "patio_or_balcony" | "backyard" | "bbq_grill" | "pool" | "gym" | "bathtub" | "indoor_fireplace" | "free_parking_on_premises" | "paid_parking_on_premises" | "free_street_parking" | "crib" | "high_chair" | "pets_allowed" | "long_term_stays_allowed";
+            /**
+             * Rate Gain
+             * @description Change in price per night, in euros. Can be below zero
+             */
+            rate_gain: number;
+            /**
+             * Income Gain
+             * @description Change in yearly income, in euros. Can be below zero
+             */
+            income_gain: number;
+        };
+        /**
+         * Coverage
+         * @description Share of real values inside the predicted range. The aim is 0.8.
+         */
+        Coverage: {
+            /** @description Price per night */
+            rate: components["schemas"]["Estimate"];
+            /** @description Nights booked */
+            nights: components["schemas"]["Estimate"];
+            /** @description Income per year */
+            income: components["schemas"]["Estimate"];
+        };
+        /**
+         * Estimate
+         * @description A test result with its 95% interval, from drawing whole hexagons again.
+         */
+        Estimate: {
+            /**
+             * Value
+             * @description The result
+             */
+            value: number;
+            /**
+             * Low
+             * @description Low end of the 95% interval
+             */
+            low: number;
+            /**
+             * High
+             * @description High end of the 95% interval
+             */
+            high: number;
+        };
+        /**
+         * Measures
+         * @description Average errors, up or down, with every flat counting the same. For a gain: how much smaller.
+         */
+        Measures: {
+            /** @description Price per night, in euros */
+            rate_eur: components["schemas"]["Estimate"];
+            /** @description Price per night, as a share of the real price */
+            rate_share: components["schemas"]["Estimate"];
+            /** @description Nights booked, as a share of the year. 0.2 is 20 points */
+            nights: components["schemas"]["Estimate"];
+            /** @description Income per year, in euros */
+            income_eur: components["schemas"]["Estimate"];
+        };
+        /**
+         * PlainErrors
+         * @description Average errors without intervals.
+         */
+        PlainErrors: {
+            /**
+             * Rate Eur
+             * @description Price per night, in euros
+             */
+            rate_eur: number;
+            /**
+             * Rate Share
+             * @description Price per night, as a share of the real price
+             */
+            rate_share: number;
+            /**
+             * Nights
+             * @description Nights booked, as a share of the year
+             */
+            nights: number;
+        };
+        /**
+         * SuspiciousCalendars
+         * @description Does the score change without flats whose booked nights may be blocked ones? On the tuning half.
+         */
+        SuspiciousCalendars: {
+            /**
+             * Flats
+             * @description Flats scored
+             */
+            flats: number;
+            /**
+             * Flagged
+             * @description Of these, flats with a suspicious calendar
+             */
+            flagged: number;
+            /** @description Errors with every flat */
+            all_flats: components["schemas"]["PlainErrors"];
+            /** @description Errors without the flagged flats */
+            without_flagged: components["schemas"]["PlainErrors"];
+        };
+        /**
+         * VersionResult
+         * @description One of the four versions on the same test flats.
+         */
+        VersionResult: {
+            /**
+             * Version
+             * @description Which version
+             * @enum {string}
+             */
+            version: "baseline" | "tirana_only" | "other_cities" | "other_cities_tuned";
+            /** @description Its errors */
+            errors: components["schemas"]["Measures"];
+        };
+        /**
+         * WorstFlat
+         * @description One flat the shipped version got badly wrong. No id and no position.
+         */
+        WorstFlat: {
+            /**
+             * Bedrooms
+             * @description Bedrooms. 0 is a studio. Null if the source has none
+             */
+            bedrooms: number | null;
+            /**
+             * Guests
+             * @description Most guests allowed. Null if the source has none
+             */
+            guests: number | null;
+            /**
+             * Distance Zone
+             * @description Where it stands
+             * @enum {string}
+             */
+            distance_zone: "centre" | "middle" | "edge";
+            /**
+             * Real Rate
+             * @description Real price per night, in euros
+             */
+            real_rate: number;
+            /** @description Predicted price per night, in euros */
+            predicted_rate: components["schemas"]["Range"];
+            /**
+             * Baseline Rate
+             * @description Price per night of the simple rule, in euros
+             */
+            baseline_rate: number;
+        };
+        /**
+         * ZoneResult
+         * @description Errors of the shipped version in one distance zone.
+         */
+        ZoneResult: {
+            /**
+             * Distance Zone
+             * @description Which zone
+             * @enum {string}
+             */
+            distance_zone: "centre" | "middle" | "edge";
+            /**
+             * Flats
+             * @description Test flats in it
+             */
+            flats: number;
+            /** @description Its errors */
+            errors: components["schemas"]["Measures"];
+        };
+        /**
+         * ModelReport
+         * @description The result of the final test, read by the Accuracy page from models/model_report.json.
+         */
+        ModelReport: {
+            /**
+             * Example
+             * @description True while the numbers are made up
+             */
+            example: boolean;
+            /**
+             * Model Version
+             * @description Version of the saved models
+             */
+            model_version: string;
+            /**
+             * Data Date
+             * Format: date
+             * @description Last day covered by the data
+             */
+            data_date: string;
+            /**
+             * Shipped
+             * @description The version the app uses, chosen before the test
+             * @enum {string}
+             */
+            shipped: "baseline" | "tirana_only" | "other_cities" | "other_cities_tuned";
+            /**
+             * Versions
+             * @description Each version once
+             */
+            versions: components["schemas"]["VersionResult"][];
+            /** @description Errors of the baseline minus the shipped version */
+            gain_over_baseline: components["schemas"]["Measures"];
+            /** @description Errors of Tirana only minus the shipped version */
+            gain_over_tirana_only: components["schemas"]["Measures"];
+            /** @description How often the ranges of the shipped version hold */
+            coverage: components["schemas"]["Coverage"];
+            /**
+             * Zones
+             * @description Each distance zone once
+             */
+            zones: components["schemas"]["ZoneResult"][];
+            /**
+             * Worst Flats
+             * @description Largest price errors first, in the same order as docs/failures.md
+             */
+            worst_flats: components["schemas"]["WorstFlat"][];
+            /** @description Result with and without flagged flats */
+            suspicious_calendars: components["schemas"]["SuspiciousCalendars"];
+            /** @description Flats and cities the shipped models learned from */
+            learned_from: components["schemas"]["LearnedFrom"];
+            /**
+             * Test Flats
+             * @description Tirana flats in the final test
+             */
+            test_flats: number;
+            /**
+             * Limits
+             * @description What the numbers cannot tell, one sentence each
+             */
+            limits: string[];
         };
     };
     responses: never;
@@ -215,7 +1290,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlatAtPin"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -223,7 +1302,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PredictAnswer"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Not Implemented */
@@ -244,7 +1332,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GridRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -252,7 +1344,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["GridAnswer"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Not Implemented */
@@ -273,7 +1374,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlatAtPin"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -281,7 +1386,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SeasonAnswer"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Not Implemented */
@@ -302,7 +1416,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -310,7 +1428,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SegmentAnswer"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Not Implemented */
@@ -331,7 +1458,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlatAtPin"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -339,7 +1470,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SimilarAnswer"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Not Implemented */
@@ -360,7 +1500,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RentRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -368,7 +1512,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RentAnswer"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Not Implemented */
@@ -389,7 +1542,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -397,7 +1554,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ExplainAnswer"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Not Implemented */
@@ -426,7 +1592,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["QuizAnswer"];
                 };
             };
             /** @description Not Implemented */
