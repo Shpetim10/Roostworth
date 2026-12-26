@@ -81,6 +81,22 @@ The meanings below are read from the column names and values. **Task 7 still has
 - `data/raw/manifest.json`: per source, the snapshot month, the rows written and the SHA-256 of the downloaded listings file. Under `calendar`: the rows written, the rows without a listing, the first and last month and the SHA-256 of the calendar file.
 - `downloads/id_map.parquet`: the link between `listing_id` and `flat_id`. It stays out of Git. Without it, a new run gives every flat a new id, so copy it along with the other downloads.
 
+## data/processed/features.parquet
+
+One row per flat of `flats.parquet`, with the model inputs, built by `python -m ml.features`. It stays out of Git. `ml/feature_list.json` names the inputs. The other columns (id, source, country, city, position, H3 cell, price, nights and income) are never inputs. A value nobody knows is empty.
+
+| Input | Meaning | Unit | Cities |
+| --- | --- | --- | --- |
+| bedrooms, guests, beds, baths, min_nights | As in the listings | count | All |
+| professional_management | Run by a professional manager | 1 or 0 | All |
+| cleaning_fee_usd | Cleaning fee per stay | US dollars | All |
+| amenity_... | The flat lists this amenity (30 of them) | 1 or 0 | All |
+| distance_km | Straight line to the centre: Skanderbeg Square in Tirana, the median position of the flats elsewhere | km | All |
+| distance_relative | `distance_km` divided by the median `distance_km` of the city | none | All |
+| places_... | Places of this type within 500 m in a straight line | count | Tirana |
+| distance_zone | centre under 1.5 km, middle up to 3.5 km, edge beyond | text | Tirana |
+| zone_rent_level | Rent of the nearest zone in `rent_zones.csv`, divided by 660 euros, the median of all zones | none | Tirana |
+
 ## Map of Tirana
 
 Built by `python -m ml.load` from OpenStreetMap, after the listings.
@@ -93,7 +109,7 @@ Built by `python -m ml.load` from OpenStreetMap, after the listings.
 
 ### data/map/places.parquet
 
-One row per place. No names are saved. Places near a flat are not counted yet.
+One row per place. No names are saved.
 
 | Column | Meaning | Unit |
 | --- | --- | --- |
