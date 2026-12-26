@@ -1,0 +1,38 @@
+{
+  "price": {
+    "europe": {
+      "best": "hist_gradient_boosting",
+      "settings": {
+        "ridge": {
+          "alpha": 1000
+        },
+        "random_forest": {
+          "min_samples_leaf": 2,
+          "max_features": 0.2
+        },
+        "hist_gradient_boosting": {
+          "max_iter": 600,
+          "max_leaf_nodes": 15,
+          "min_samples_leaf": 100
+        }
+      }
+    },
+    "similar": {
+      "best": "random_forest",
+      "settings": {
+        "ridge": {
+          "alpha": 1000
+        },
+        "random_forest": {
+          "min_samples_leaf": 2,
+          "max_features": 0.2
+        },
+        "hist_gradient_boosting": {
+          "max_iter": 100,
+          "max_leaf_nodes": 7,
+          "min_samples_leaf": 20
+        }
+      }
+    }
+  }
+}

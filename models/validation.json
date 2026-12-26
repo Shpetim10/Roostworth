@@ -6,5 +6,54 @@
     "rate_error_eur": 17.03,
     "rate_error_percent": 25.3,
     "nights_error_points": 20.5
+  },
+  "price_other_cities": {
+    "folds": 5,
+    "europe": {
+      "flats": 68183,
+      "cities": 361,
+      "always_the_typical_price": {
+        "error_percent": 35.78,
+        "error_percent_similar_cities": 28.9
+      },
+      "models": {
+        "ridge": {
+          "error_percent": 28.34,
+          "error_percent_similar_cities": 22.26
+        },
+        "random_forest": {
+          "error_percent": 27.48,
+          "error_percent_similar_cities": 21.45
+        },
+        "hist_gradient_boosting": {
+          "error_percent": 27.16,
+          "error_percent_similar_cities": 21.63
+        }
+      },
+      "best": "hist_gradient_boosting"
+    },
+    "similar": {
+      "flats": 1376,
+      "cities": 6,
+      "always_the_typical_price": {
+        "error_percent": 28.9,
+        "error_percent_similar_cities": 28.9
+      },
+      "models": {
+        "ridge": {
+          "error_percent": 24.18,
+          "error_percent_similar_cities": 24.18
+        },
+        "random_forest": {
+          "error_percent": 23.24,
+          "error_percent_similar_cities": 23.24
+        },
+        "hist_gradient_boosting": {
+          "error_percent": 23.46,
+          "error_percent_similar_cities": 23.46
+        }
+      },
+      "best": "random_forest"
+    }
   }
 }
