@@ -51,3 +51,4 @@
 | 26 Dec 2026 | Task 16, summary: the request to the AI service keeps profit and payback years, so the purchase price can be worked out from it. Price and costs themselves are not sent | Task 70 tells the user that money figures go to an AI service |
 | 26 Dec 2026 | Task 16, the ten worst flats (tasks 62 to 65) are the worst in percent of the real price | In euros it would mostly be the dearest flats |
 | 26 Dec 2026 | Task 16, the flat form (task 22) does not ask for a professional manager. The app sends the field empty | No tuning flat in Tirana is known to have one, so we cannot check its effect here |
+| 26 Dec 2026 | Task 17: the contract in `api/schemas.py` is frozen, with its limits: at most 16 beds, 6 baths, 30 minimum nights and a cleaning fee of 200 euros. Removing or changing a field needs both of us | Both read `docs/contract.md` and agreed. Models and app can now be built at the same time |

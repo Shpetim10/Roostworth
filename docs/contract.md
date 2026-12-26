@@ -2,7 +2,7 @@
 
 The app sends a flat, the prediction service answers with numbers. This page says which numbers, screen by screen. The exact fields and limits are in `api/schemas.py`.
 
-**Status: draft.** The questions below are settled. Task 17 freezes it once you both agree. After that, removing or changing a field needs both of you.
+**Status: frozen on 26 December 2026.** Removing or changing a field needs both of you. Adding one does not.
 
 ## Rules for every answer
 
@@ -41,7 +41,7 @@ The Decision Card uses the same answers as the Simulator. All profits are calcul
 
 ## Added, because a later screen needs it
 
-Task 16 does not name these fields. Please check them first.
+Task 16 does not name these fields.
 
 | Field | Needed by |
 | --- | --- |
