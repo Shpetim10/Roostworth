@@ -11,7 +11,7 @@ One row per source and flat, built by `python -m ml.load`. Count flats by `flat_
 | flat_id | Made by us | Our random id of a flat, the same in every source | text | No | All | |
 | source | Made by us | `id` of the source in `data/sources.json` | text | No | All | |
 | is_tirana | Made by us | Position is inside latitude 41.27 to 41.38 and longitude 19.72 to 19.90. False without a position | yes/no | No, used to split the data | All | |
-| listing_type | AirROI | Kind of property, as Airbnb names it | text | Yes | All | Snapshot |
+| listing_type | AirROI | Kind of property, as Airbnb names it | text | No, see `docs/decisions.md` | All | Snapshot |
 | room_type | AirROI | entire_home, private_room, hotel_room or shared_room | text | No, used to filter | All | Snapshot |
 | country | AirROI, or `data/sources.json` | Country name | text | No, grouping only | All | Snapshot |
 | city | AirROI, or `data/sources.json` | City name, or the market of a city file. Not used to find Tirana | text | No, grouping only | All | Snapshot |
@@ -22,7 +22,7 @@ One row per source and flat, built by `python -m ml.load`. Count flats by `flat_
 | beds | AirROI | Beds | beds | Yes | All | Snapshot |
 | baths | AirROI | Bathrooms, halves possible | rooms | Yes | All | Snapshot |
 | amenities | AirROI | Amenity names, separated by commas | text | Yes, as yes/no columns | All | Snapshot |
-| instant_book | AirROI | Bookable without the host's approval | yes/no | Yes | All, mostly empty in Kaggle | Snapshot |
+| instant_book | AirROI | Bookable without the host's approval | yes/no | No, too often empty | All, mostly empty in Kaggle | Snapshot |
 | professional_management | AirROI | Run by a professional manager | yes/no | Yes | All | Snapshot |
 | min_nights | AirROI | Shortest stay allowed | nights | Yes | All | Snapshot |
 | exact_location | AirROI | The position is exact, not approximate | yes/no | No | City files | Snapshot |
@@ -81,6 +81,23 @@ The meanings below are read from the column names and values. **Task 7 still has
 - `data/raw/manifest.json`: per source, the snapshot month, the rows written and the SHA-256 of the downloaded listings file. Under `calendar`: the rows written, the rows without a listing, the first and last month and the SHA-256 of the calendar file.
 - `downloads/id_map.parquet`: the link between `listing_id` and `flat_id`. It stays out of Git. Without it, a new run gives every flat a new id, so copy it along with the other downloads.
 
+## data/processed/features.parquet
+
+One row per flat of `flats.parquet`, with the model inputs, built by `python -m ml.features`. It stays out of Git. `ml/feature_list.json` names the inputs. The other columns (id, source, country, city, position, H3 cell, price, nights and income) are never inputs. A value nobody knows is empty.
+
+| Input | Meaning | Unit | Cities |
+| --- | --- | --- | --- |
+| bedrooms | As in the listings, but 0 (studio) if empty in a flat for at most 4 guests with at most 1 bath | count | All |
+| guests, beds, baths, min_nights | As in the listings | count | All |
+| professional_management | Run by a professional manager | 1 or 0 | All |
+| cleaning_fee_usd | Cleaning fee per stay | US dollars | All |
+| amenity_... | The flat lists this amenity (30 of them) | 1 or 0 | All |
+| distance_km | Straight line to the centre: Skanderbeg Square in Tirana, the median position of the flats elsewhere | km | All |
+| distance_relative | `distance_km` divided by the median `distance_km` of the city | none | All |
+| places_... | Places of this type within 500 m in a straight line | count | Tirana |
+| distance_zone | centre under 1 km, middle up to 1.5 km, edge beyond | text | Tirana |
+| zone_rent_level | Rent of the nearest zone in `rent_zones.csv`, divided by 660 euros, the median of all zones | none | Tirana |
+
 ## Map of Tirana
 
 Built by `python -m ml.load` from OpenStreetMap, after the listings.
@@ -93,7 +110,7 @@ Built by `python -m ml.load` from OpenStreetMap, after the listings.
 
 ### data/map/places.parquet
 
-One row per place. No names are saved. Places near a flat are not counted yet.
+One row per place. No names are saved.
 
 | Column | Meaning | Unit |
 | --- | --- | --- |

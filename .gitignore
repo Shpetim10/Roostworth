@@ -13,6 +13,9 @@ data/raw/calendar.parquet
 # built by ml.contract from the two tables above
 data/processed/flats.parquet
 
+# built by ml.features from the table above
+data/processed/features.parquet
+
 # python
 .venv/
 __pycache__/

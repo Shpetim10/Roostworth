@@ -222,12 +222,23 @@ def test_a_missing_value_drops_only_the_targets(tmp_path):
 def test_flats_near_tirana_do_not_hide_in_other_cities(tmp_path):
     sample = Sample().add_town()
     edge = load.TIRANA_LATITUDE[1]
+    for row in sample.listings:  # the town lies 33 km north, so that both flats can belong to it
+        row |= {"latitude": edge + 0.3, "longitude": 19.8}
     sample.add("near", position=(edge + 0.08, 19.8), rate=150)  # about 9 km
     sample.add("far", position=(edge + 0.10, 19.8), rate=150)  # about 11 km
     flats, dropped = build(tmp_path, sample)
     assert "near" not in flats.index
     assert "far" in flats.index
     assert dropped["other_cities"]["within_10_km_of_the_tirana_box"] == 1
+
+
+def test_a_flat_far_from_its_city_is_dropped(tmp_path):
+    sample = Sample().add_town()  # at 50 degrees north, one degree is about 111 km
+    sample.add("outskirts", position=(50.89, 10.0), rate=150)  # about 99 km
+    sample.add("elsewhere", position=(50.91, 10.0), rate=150)  # about 101 km
+    flats, dropped = build(tmp_path, sample)
+    assert "outskirts" in flats.index and "elsewhere" not in flats.index
+    assert dropped["other_cities"]["over_100_km_from_the_city"] == 1
 
 
 def test_a_city_is_trimmed_first_and_then_needs_100_flats(tmp_path):
