@@ -154,3 +154,7 @@ Built by `python -m ml.split`. Both files are in Git.
 - `data/processed/price_factor.json`: the factor for older Tirana prices, and the number of tuning flats it was measured on.
 
 `rate_usd` and `income_usd` in `features.parquet` are without the factor. Read flats through `load_other_cities()` and `load_tuning()` in `ml/split.py`, which apply it, and never from the file. `load_test()` is locked.
+
+## Scores on the tuning half
+
+`models/validation.json` holds one entry per version, for now `baseline`, built by `python -m ml.baseline`. It is in Git. `rate_error_eur`, `rate_error_percent` and `nights_error_points` are average errors, up or down, over all flats, each predicted from the other folds. Nights are in percentage points of a year.
