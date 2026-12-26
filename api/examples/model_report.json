@@ -1,0 +1,190 @@
+{
+  "example": true,
+  "model_version": "example",
+  "data_date": "2026-11-30",
+  "shipped": "other_cities_tuned",
+  "versions": [
+    {
+      "version": "baseline",
+      "errors": {
+        "rate_eur": {"value": 16.4, "low": 13.12, "high": 20.5},
+        "rate_share": {"value": 0.259, "low": 0.207, "high": 0.324},
+        "nights": {"value": 0.212, "low": 0.17, "high": 0.265},
+        "income_eur": {"value": 3900.0, "low": 3120.0, "high": 4875.0}
+      }
+    },
+    {
+      "version": "tirana_only",
+      "errors": {
+        "rate_eur": {"value": 15.1, "low": 12.08, "high": 18.88},
+        "rate_share": {"value": 0.243, "low": 0.194, "high": 0.304},
+        "nights": {"value": 0.196, "low": 0.157, "high": 0.245},
+        "income_eur": {"value": 3680.0, "low": 2944.0, "high": 4600.0}
+      }
+    },
+    {
+      "version": "other_cities",
+      "errors": {
+        "rate_eur": {"value": 14.3, "low": 11.44, "high": 17.88},
+        "rate_share": {"value": 0.238, "low": 0.19, "high": 0.297},
+        "nights": {"value": 0.19, "low": 0.152, "high": 0.237},
+        "income_eur": {"value": 3520.0, "low": 2816.0, "high": 4400.0}
+      }
+    },
+    {
+      "version": "other_cities_tuned",
+      "errors": {
+        "rate_eur": {"value": 12.72, "low": 10.18, "high": 15.9},
+        "rate_share": {"value": 0.224, "low": 0.179, "high": 0.28},
+        "nights": {"value": 0.176, "low": 0.141, "high": 0.22},
+        "income_eur": {"value": 3162.0, "low": 2530.0, "high": 3952.0}
+      }
+    }
+  ],
+  "gain_over_baseline": {
+    "rate_eur": {"value": 3.68, "low": 0.92, "high": 6.62},
+    "rate_share": {"value": 0.035, "low": 0.009, "high": 0.063},
+    "nights": {"value": 0.036, "low": 0.009, "high": 0.065},
+    "income_eur": {"value": 738.0, "low": 184.0, "high": 1328.0}
+  },
+  "gain_over_tirana_only": {
+    "rate_eur": {"value": 2.38, "low": -0.48, "high": 5.0},
+    "rate_share": {"value": 0.019, "low": -0.004, "high": 0.04},
+    "nights": {"value": 0.02, "low": -0.004, "high": 0.042},
+    "income_eur": {"value": 518.0, "low": -104.0, "high": 1088.0}
+  },
+  "coverage": {
+    "rate": {"value": 0.79, "low": 0.71, "high": 0.86},
+    "nights": {"value": 0.77, "low": 0.68, "high": 0.85},
+    "income": {"value": 0.81, "low": 0.73, "high": 0.88}
+  },
+  "zones": [
+    {
+      "distance_zone": "centre",
+      "flats": 85,
+      "errors": {
+        "rate_eur": {"value": 11.6, "low": 8.12, "high": 16.24},
+        "rate_share": {"value": 0.21, "low": 0.147, "high": 0.294},
+        "nights": {"value": 0.17, "low": 0.119, "high": 0.238},
+        "income_eur": {"value": 3050.0, "low": 2135.0, "high": 4270.0}
+      }
+    },
+    {
+      "distance_zone": "middle",
+      "flats": 35,
+      "errors": {
+        "rate_eur": {"value": 14.2, "low": 9.94, "high": 19.88},
+        "rate_share": {"value": 0.24, "low": 0.168, "high": 0.336},
+        "nights": {"value": 0.18, "low": 0.126, "high": 0.252},
+        "income_eur": {"value": 3300.0, "low": 2310.0, "high": 4620.0}
+      }
+    },
+    {
+      "distance_zone": "edge",
+      "flats": 14,
+      "errors": {
+        "rate_eur": {"value": 15.8, "low": 11.06, "high": 22.12},
+        "rate_share": {"value": 0.27, "low": 0.189, "high": 0.378},
+        "nights": {"value": 0.2, "low": 0.14, "high": 0.28},
+        "income_eur": {"value": 3500.0, "low": 2450.0, "high": 4900.0}
+      }
+    }
+  ],
+  "worst_flats": [
+    {
+      "bedrooms": 2,
+      "guests": 4,
+      "distance_zone": "centre",
+      "real_rate": 24,
+      "predicted_rate": {"low": 48.0, "likely": 57.0, "high": 67.0},
+      "baseline_rate": 50
+    },
+    {
+      "bedrooms": 1,
+      "guests": 2,
+      "distance_zone": "edge",
+      "real_rate": 19,
+      "predicted_rate": {"low": 31.0, "likely": 38.5, "high": 47.0},
+      "baseline_rate": 35
+    },
+    {
+      "bedrooms": null,
+      "guests": 6,
+      "distance_zone": "middle",
+      "real_rate": 36,
+      "predicted_rate": {"low": 60.0, "likely": 71.0, "high": 84.0},
+      "baseline_rate": 52
+    },
+    {
+      "bedrooms": 2,
+      "guests": 5,
+      "distance_zone": "centre",
+      "real_rate": 31,
+      "predicted_rate": {"low": 48.0, "likely": 56.5, "high": 66.0},
+      "baseline_rate": 50
+    },
+    {
+      "bedrooms": 1,
+      "guests": 3,
+      "distance_zone": "centre",
+      "real_rate": 25,
+      "predicted_rate": {"low": 37.0, "likely": 43.5, "high": 51.0},
+      "baseline_rate": 39
+    },
+    {
+      "bedrooms": 3,
+      "guests": 6,
+      "distance_zone": "middle",
+      "real_rate": 212,
+      "predicted_rate": {"low": 66.0, "likely": 78.0, "high": 92.0},
+      "baseline_rate": 70
+    },
+    {
+      "bedrooms": 2,
+      "guests": 4,
+      "distance_zone": "edge",
+      "real_rate": 148,
+      "predicted_rate": {"low": 44.0, "likely": 56.0, "high": 69.0},
+      "baseline_rate": 46
+    },
+    {
+      "bedrooms": 0,
+      "guests": 2,
+      "distance_zone": "centre",
+      "real_rate": 22,
+      "predicted_rate": {"low": 30.0, "likely": 35.5, "high": 42.0},
+      "baseline_rate": 33
+    },
+    {
+      "bedrooms": 1,
+      "guests": null,
+      "distance_zone": "middle",
+      "real_rate": 27,
+      "predicted_rate": {"low": 35.0, "likely": 41.5, "high": 49.0},
+      "baseline_rate": 38
+    },
+    {
+      "bedrooms": 4,
+      "guests": 8,
+      "distance_zone": "centre",
+      "real_rate": 186,
+      "predicted_rate": {"low": 76.0, "likely": 92.0, "high": 109.0},
+      "baseline_rate": 88
+    }
+  ],
+  "suspicious_calendars": {
+    "flats": 123,
+    "flagged": 7,
+    "all_flats": {"rate_eur": 12.9, "rate_share": 0.225, "nights": 0.176},
+    "without_flagged": {"rate_eur": 12.7, "rate_share": 0.222, "nights": 0.168}
+  },
+  "learned_from": {"tirana_flats": 123, "other_city_flats": 68183, "other_cities": 361},
+  "test_flats": 134,
+  "limits": [
+    "The Tirana flats are a sample, not the whole market.",
+    "All numbers are estimates, not bookings.",
+    "Hosts who gave up are missing from the data, so averages look better than they are.",
+    "The data covers one year only.",
+    "The model compares similar flats and does not show what causes a price."
+  ]
+}

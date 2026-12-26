@@ -1,0 +1,30 @@
+{
+  "example": true,
+  "model_version": "example",
+  "data_date": "2026-11-30",
+  "number": 1,
+  "total": 1,
+  "flat": {
+    "bedrooms": 1,
+    "guests": 3,
+    "beds": 2,
+    "baths": 1,
+    "amenities": [
+      "wifi",
+      "air_conditioning",
+      "heating",
+      "tv",
+      "kitchen",
+      "washer",
+      "hair_dryer",
+      "patio_or_balcony"
+    ],
+    "min_nights": 2,
+    "professional_management": null,
+    "cleaning_fee": 10
+  },
+  "pin": {"lat": 41.321, "lng": 19.812},
+  "real_rate": 46.5,
+  "predicted_rate": {"low": 36.0, "likely": 43.0, "high": 51.0},
+  "baseline_rate": 39
+}
