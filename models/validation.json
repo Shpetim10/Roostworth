@@ -1,0 +1,10 @@
+{
+  "baseline": {
+    "flats": 123,
+    "cells": 10,
+    "folds": 5,
+    "rate_error_eur": 17.03,
+    "rate_error_percent": 25.3,
+    "nights_error_points": 20.5
+  }
+}
