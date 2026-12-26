@@ -11,12 +11,6 @@ def test_health():
     assert client.get("/health").json()["status"] == "ok"
 
 
-def test_stub_says_it_is_not_built():
-    response = client.post("/predict", json={"flat": FLAT, "pin": PIN})
-    assert response.status_code == 501
-    assert response.json()["code"] == "not_built"
-
-
 @pytest.mark.parametrize(
     ("change", "field"),
     [({"flat": {**FLAT, "guests": 99}}, "flat.guests"), ({"pin": {"lat": 0, "lng": 0}}, "pin.lat")],

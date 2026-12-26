@@ -1,0 +1,127 @@
+{
+  "example": true,
+  "model_version": "example",
+  "data_date": "2026-11-30",
+  "flats": [
+    {
+      "position": {"lat": 41.324, "lng": 19.814},
+      "bedrooms": 2,
+      "guests": 4,
+      "rate": 43.86,
+      "nights": 0.564,
+      "distance": 0.553
+    },
+    {
+      "position": {"lat": 41.333, "lng": 19.827},
+      "bedrooms": 2,
+      "guests": 4,
+      "rate": 52.52,
+      "nights": 0.586,
+      "distance": 0.924
+    },
+    {
+      "position": {"lat": 41.329, "lng": 19.824},
+      "bedrooms": 2,
+      "guests": 5,
+      "rate": 47.47,
+      "nights": 0.391,
+      "distance": 0.473
+    },
+    {
+      "position": {"lat": 41.329, "lng": 19.805},
+      "bedrooms": 2,
+      "guests": 4,
+      "rate": 40.16,
+      "nights": 0.681,
+      "distance": 1.156
+    },
+    {
+      "position": {"lat": 41.33, "lng": 19.832},
+      "bedrooms": 2,
+      "guests": 3,
+      "rate": 64.27,
+      "nights": 0.356,
+      "distance": 1.145
+    },
+    {
+      "position": {"lat": 41.336, "lng": 19.83},
+      "bedrooms": 2,
+      "guests": 4,
+      "rate": 55.28,
+      "nights": 0.766,
+      "distance": 1.335
+    },
+    {
+      "position": {"lat": 41.324, "lng": 19.818},
+      "bedrooms": 1,
+      "guests": 4,
+      "rate": 44.42,
+      "nights": 0.486,
+      "distance": 0.394
+    },
+    {
+      "position": {"lat": 41.337, "lng": 19.826},
+      "bedrooms": 2,
+      "guests": 6,
+      "rate": 51.85,
+      "nights": 0.563,
+      "distance": 1.22
+    },
+    {
+      "position": {"lat": 41.326, "lng": 19.811},
+      "bedrooms": null,
+      "guests": 4,
+      "rate": 60.71,
+      "nights": 0.565,
+      "distance": 0.664
+    },
+    {
+      "position": {"lat": 41.326, "lng": 19.806},
+      "bedrooms": 2,
+      "guests": 4,
+      "rate": 45.38,
+      "nights": 0.465,
+      "distance": 1.074
+    },
+    {
+      "position": {"lat": 41.328, "lng": 19.815},
+      "bedrooms": 3,
+      "guests": 5,
+      "rate": 68.63,
+      "nights": 0.216,
+      "distance": 0.314
+    },
+    {
+      "position": {"lat": 41.332, "lng": 19.824},
+      "bedrooms": 1,
+      "guests": 3,
+      "rate": 44.86,
+      "nights": 0.201,
+      "distance": 0.668
+    },
+    {
+      "position": {"lat": 41.328, "lng": 19.826},
+      "bedrooms": 2,
+      "guests": null,
+      "rate": 52.78,
+      "nights": 0.622,
+      "distance": 0.612
+    },
+    {
+      "position": {"lat": 41.315, "lng": 19.819},
+      "bedrooms": 3,
+      "guests": 6,
+      "rate": 64.69,
+      "nights": 0.446,
+      "distance": 1.39
+    },
+    {
+      "position": {"lat": 41.324, "lng": 19.826},
+      "bedrooms": 1,
+      "guests": 2,
+      "rate": 48.03,
+      "nights": 0.454,
+      "distance": 0.723
+    }
+  ]
+}

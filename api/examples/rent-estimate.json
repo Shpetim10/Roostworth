@@ -1,0 +1,72 @@
+{
+  "example": true,
+  "model_version": "example",
+  "data_date": "2026-11-30",
+  "rent": {"low": 656.64, "likely": 820.8, "high": 984.96},
+  "cluster": "B",
+  "steps": [
+    {"label": "starting rent of cluster B", "factor": 1, "rent": 720.0},
+    {"label": "type 2+1", "factor": 1.14, "rent": 820.8},
+    {"label": "size not given", "factor": 1, "rent": 820.8},
+    {"label": "no special features", "factor": 1, "rent": 820.8}
+  ],
+  "other_clusters": [
+    {
+      "cluster": "A",
+      "zones": [
+        "Ish Blloku",
+        "Ish Ekspozita",
+        "Kopshti Botanik",
+        "Liqeni Artificial",
+        "Mine Peza",
+        "Myslym Shyri",
+        "Rruga e Barrikadave",
+        "Rruga e Kavajës"
+      ],
+      "rent": {"low": 734.16, "likely": 917.7, "high": 1101.24}
+    },
+    {
+      "cluster": "C",
+      "zones": [
+        "21 Dhjetori",
+        "Brryli",
+        "Bulevardi Zogu I",
+        "Burgu",
+        "Don Bosko",
+        "Ish Dogana",
+        "Ish Parku",
+        "Ish Stacioni i Trenit",
+        "Ish-Frigoriferi",
+        "Laprakë",
+        "Misto Mame",
+        "Pazari i Ri",
+        "Rruga e Dibrës",
+        "Sauk",
+        "Tregu Elektrik",
+        "Vasil Shanto",
+        "Xhamllik"
+      ],
+      "rent": {"low": 601.92, "likely": 752.4, "high": 902.88}
+    },
+    {
+      "cluster": "D",
+      "zones": [
+        "5 Maji",
+        "Ali Demi",
+        "Astir",
+        "Fresku",
+        "Kashar",
+        "Kinostudio",
+        "Kodra e Priftit",
+        "Oxhaku",
+        "Porcelan",
+        "Qyteti Studenti",
+        "Rruga Bardhyl",
+        "Selitë",
+        "Yzberisht"
+      ],
+      "rent": {"low": 501.6, "likely": 627.0, "high": 752.4}
+    },
+    {"cluster": "E", "zones": ["Shkozë"], "rent": {"low": 401.28, "likely": 501.6, "high": 601.92}}
+  ]
+}

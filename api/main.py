@@ -1,4 +1,8 @@
-"""Prediction service. Loads saved models at start-up and never trains."""
+"""Prediction service. Loads saved models at start-up and never trains. An endpoint that is not real yet sends
+its made-up example from api/examples/, with example set to true.
+"""
+
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -9,7 +13,9 @@ from api.schemas import ApiError, Health
 
 app = FastAPI(title="Roostworth API", version="0.1.0")
 
-# Path: what it does, what it is sent, what it answers.
+EXAMPLES = Path(__file__).parent / "examples"
+
+# Not real yet. Path: what it does, what it is sent, what it answers.
 POST_STUBS = {
     "/predict": ("Price, nights and income of one flat", schemas.FlatAtPin, schemas.PredictAnswer),
     "/predict-grid": ("The same flat in every hexagon", schemas.GridRequest, schemas.GridAnswer),
@@ -38,15 +44,18 @@ def health() -> Health:
     return Health(status="ok", model_version=None, data_date=None)
 
 
-def _not_built(path: str, sent: type | None = None):
+def _example(path: str, answer: type[schemas.Answer], sent: type | None = None):
+    """An endpoint that checks its input and then always sends the same example."""
+    file = EXAMPLES / f"{path.removeprefix('/')}.json"
+    content = answer.model_validate_json(file.read_text(encoding="utf-8"))
     if sent is None:
 
-        async def endpoint() -> JSONResponse:
-            return _error(501, "not_built", f"{path} is not built yet.")
+        async def endpoint() -> schemas.Answer:
+            return content
     else:
 
-        async def endpoint(_: sent) -> JSONResponse:
-            return _error(501, "not_built", f"{path} is not built yet.")
+        async def endpoint(_: sent) -> schemas.Answer:
+            return content
 
     return endpoint
 
@@ -54,19 +63,18 @@ def _not_built(path: str, sent: type | None = None):
 for _path, (_summary, _sent, _answer) in POST_STUBS.items():
     app.add_api_route(
         _path,
-        _not_built(_path, _sent),
+        _example(_path, _answer, _sent),
         methods=["POST"],
         summary=_summary,
         response_model=_answer,
-        responses={422: {"model": ApiError}, 501: {"model": ApiError}},
+        responses={422: {"model": ApiError}},
     )
 app.add_api_route(
     "/quiz",
-    _not_built("/quiz"),
+    _example("/quiz", schemas.QuizAnswer),
     methods=["GET"],
     summary="One real flat to guess",
     response_model=schemas.QuizAnswer,
-    responses={501: {"model": ApiError}},
 )
 
 

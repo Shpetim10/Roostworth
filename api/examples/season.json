@@ -1,0 +1,81 @@
+{
+  "example": true,
+  "model_version": "example",
+  "data_date": "2026-11-30",
+  "months": [
+    {
+      "month": 1,
+      "nights": {"low": 0.2482, "likely": 0.3682, "high": 0.4882},
+      "rate": {"low": 39.66, "likely": 47.78, "high": 55.9},
+      "income": {"low": 370.85, "likely": 545.37, "high": 730.8}
+    },
+    {
+      "month": 2,
+      "nights": {"low": 0.2681, "likely": 0.3881, "high": 0.5081},
+      "rate": {"low": 39.69, "likely": 47.82, "high": 55.95},
+      "income": {"low": 353.36, "likely": 519.65, "high": 696.33}
+    },
+    {
+      "month": 3,
+      "nights": {"low": 0.3377, "likely": 0.4577, "high": 0.5777},
+      "rate": {"low": 41.33, "likely": 49.79, "high": 58.25},
+      "income": {"low": 480.39, "likely": 706.46, "high": 946.66}
+    },
+    {
+      "month": 4,
+      "nights": {"low": 0.4074, "likely": 0.5274, "high": 0.6474},
+      "rate": {"low": 43.81, "likely": 52.78, "high": 61.75},
+      "income": {"low": 567.86, "likely": 835.09, "high": 1119.02}
+    },
+    {
+      "month": 5,
+      "nights": {"low": 0.4571, "likely": 0.5771, "high": 0.6971},
+      "rate": {"low": 45.47, "likely": 54.78, "high": 64.09},
+      "income": {"low": 666.41, "likely": 980.02, "high": 1313.23}
+    },
+    {
+      "month": 6,
+      "nights": {"low": 0.487, "likely": 0.607, "high": 0.727},
+      "rate": {"low": 47.94, "likely": 57.76, "high": 67.58},
+      "income": {"low": 715.23, "likely": 1051.81, "high": 1409.43}
+    },
+    {
+      "month": 7,
+      "nights": {"low": 0.5467, "likely": 0.6667, "high": 0.7867},
+      "rate": {"low": 51.27, "likely": 61.77, "high": 72.27},
+      "income": {"low": 868.12, "likely": 1276.64, "high": 1710.7}
+    },
+    {
+      "month": 8,
+      "nights": {"low": 0.5865, "likely": 0.7065, "high": 0.8265},
+      "rate": {"low": 52.87, "likely": 63.7, "high": 74.53},
+      "income": {"low": 948.69, "likely": 1395.13, "high": 1869.47}
+    },
+    {
+      "month": 9,
+      "nights": {"low": 0.487, "likely": 0.607, "high": 0.727},
+      "rate": {"low": 47.09, "likely": 56.74, "high": 66.39},
+      "income": {"low": 702.6, "likely": 1033.24, "high": 1384.54}
+    },
+    {
+      "month": 10,
+      "nights": {"low": 0.3974, "likely": 0.5174, "high": 0.6374},
+      "rate": {"low": 43.81, "likely": 52.78, "high": 61.75},
+      "income": {"low": 575.66, "likely": 846.56, "high": 1134.39}
+    },
+    {
+      "month": 11,
+      "nights": {"low": 0.278, "likely": 0.398, "high": 0.518},
+      "rate": {"low": 41.32, "likely": 49.78, "high": 58.24},
+      "income": {"low": 404.17, "likely": 594.37, "high": 796.46}
+    },
+    {
+      "month": 12,
+      "nights": {"low": 0.288, "likely": 0.408, "high": 0.528},
+      "rate": {"low": 42.96, "likely": 51.76, "high": 60.56},
+      "income": {"low": 445.17, "likely": 654.66, "high": 877.24}
+    }
+  ],
+  "winter_income": {"low": 1272.56, "likely": 1719.68, "high": 2183.99},
+  "summer_income": {"low": 2829.92, "likely": 3723.58, "high": 4617.24}
+}
