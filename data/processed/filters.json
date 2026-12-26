@@ -78,14 +78,19 @@
       "left": 70841
     },
     {
+      "filter": "over_100_km_from_the_city",
+      "dropped": 6,
+      "left": 70835
+    },
+    {
       "filter": "cheapest_and_dearest_1_percent",
       "dropped": 1774,
-      "left": 69067
+      "left": 69061
     },
     {
       "filter": "city_with_fewer_than_100_flats",
       "dropped": 878,
-      "left": 68189
+      "left": 68183
     }
   ]
 }

@@ -23,7 +23,9 @@ FEATURE_LIST = Path("ml/feature_list.json")
 SKANDERBEG_SQUARE = (41.3275, 19.8187)
 H3_RESOLUTION = 8
 NEARBY_KM = 0.5
-CENTRE_KM, MIDDLE_KM = 1.5, 3.5
+CENTRE_KM, MIDDLE_KM = 1.0, 1.5
+# Empty bedrooms up to this size mean a studio. Larger flats stay empty.
+STUDIO_GUESTS, STUDIO_BATHS = 4, 1
 
 ROOMS = ["bedrooms", "guests", "beds", "baths"]
 DISTANCES = ["distance_km", "distance_relative"]
@@ -85,6 +87,13 @@ def amenity_columns(amenities: pd.Series) -> pd.DataFrame:
     return pd.DataFrame(columns, index=known.index).reindex(amenities.index)
 
 
+def bedrooms_with_studios(flats: pd.DataFrame) -> pd.Series:
+    """Bedrooms, with 0 for a studio. The sources leave a studio empty and almost never write 0."""
+    guests, baths = flats["guests"].astype("float64"), flats["baths"].astype("float64")
+    studio = flats["bedrooms"].isna() & (guests <= STUDIO_GUESTS) & (baths <= STUDIO_BATHS)
+    return flats["bedrooms"].astype("float64").mask(studio, 0.0)
+
+
 def distance_columns(flats: pd.DataFrame) -> pd.DataFrame:
     """Distance to the centre in km, and divided by the typical (median) distance in the same city."""
     # Tirana is found by position, so its city names do not matter. Elsewhere two countries can share a name.
@@ -136,7 +145,7 @@ def describe(
 
     in_tirana = flats[flats["is_tirana"]]
     tirana = tirana_columns(in_tirana["lat"], in_tirana["lng"], places, zones).set_index(in_tirana.index)
-    numbers = flats[[*ROOMS, *optional]].astype("float64")
+    numbers = flats[[*ROOMS, *optional]].astype("float64").assign(bedrooms=bedrooms_with_studios(flats))
     lists = {
         "every_city": [*numbers, *amenities, *DISTANCES],
         "tirana_only": [name for name in tirana if name not in GROUPING_ONLY],

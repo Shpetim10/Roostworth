@@ -138,7 +138,7 @@ def test_other_city_names_inside_tirana_share_its_centre(flats, places):
 
 @pytest.mark.parametrize(
     ("km", "zone"),
-    [(0, "centre"), (1.49, "centre"), (1.5, "middle"), (3.5, "middle"), (3.51, "edge"), (9, "edge")],
+    [(0, "centre"), (0.99, "centre"), (1, "middle"), (1.5, "middle"), (1.51, "edge"), (9, "edge")],
 )
 def test_distance_zones(km, zone):
     assert features.distance_zone([km]).tolist() == [zone]
@@ -174,10 +174,22 @@ def test_an_optional_input_needs_every_source(flats, places):
     assert "min_nights" in lists["every_city"]
 
 
+def test_a_small_flat_without_bedrooms_is_a_studio(flats, places):
+    """A larger one, or one with an unknown size, stays empty. A number is never changed."""
+    flats.loc[:4, "bedrooms"] = pd.NA
+    flats.loc[1, "guests"] = 5
+    flats.loc[2, "baths"] = 2.0
+    flats.loc[3, "guests"] = pd.NA
+    bedrooms = described(flats, places)[0]["bedrooms"].tolist()
+    assert bedrooms[0] == bedrooms[4] == 0
+    assert np.isnan(bedrooms[1:4]).all()
+    assert set(bedrooms[5:]) == {2}
+
+
 def test_inputs_are_numbers_and_unknown_values_stay_empty(flats, places):
-    flats.loc[0, "bedrooms"] = pd.NA
+    flats.loc[0, "beds"] = pd.NA
     table, lists = described(flats, places)
-    assert np.isnan(table.loc["t0", "bedrooms"])
+    assert np.isnan(table.loc["t0", "beds"])
     inputs = [name for name in lists["every_city"] + lists["tirana_only"] if name != "distance_zone"]
     assert set(table[inputs].dtypes.astype(str)) == {"float64"}
 

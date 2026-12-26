@@ -1,9 +1,9 @@
 """Check columns, units and ranges with pandera, and keep one row per flat from one source. Tirana: the source
 that covers many cities where it has 12 months, otherwise the city file. Other cities: only the source that
 covers many cities. Keep entire homes with 12 calendar months, no missing target and few blocked days. Drop
-Tirana prices outside the limits, flats around Tirana but outside the city box, and in other cities the
-cheapest and dearest 1% and cities with fewer than 100 flats. Prices stay as they are in the source: the
-factor for older Tirana prices is measured and applied by ml/split.py.
+Tirana prices outside the limits, flats around Tirana but outside the city box, and in other cities flats
+far from their city, the cheapest and dearest 1% and cities with fewer than 100 flats. Prices stay as they
+are in the source: the factor for older Tirana prices is measured and applied by ml/split.py.
 
 Input: the tables in data/raw/, data/sources.json and data/reference/currency.json.
 Output: data/processed/flats.parquet and the counted filters in data/processed/filters.json, otherwise an
@@ -18,6 +18,7 @@ import pandas as pd
 import pandera.pandas as pa
 
 from ml.load import CALENDAR, ID_MAP, LISTINGS, SOURCES, TIRANA_LATITUDE, TIRANA_LONGITUDE
+from ml.zones import km_between
 
 CURRENCY = Path("data/reference/currency.json")
 FLATS = Path("data/processed/flats.parquet")
@@ -28,6 +29,7 @@ MONTHS = 12
 MAX_BLOCKED_DAYS = 180
 TIRANA_EUROS = (5, 500)
 NEAR_TIRANA_KM = 10  # from the edge of the city box
+FAR_KM = 100  # from the middle of the city, so the position or the city name is wrong
 TRIM = 0.01
 MIN_FLATS = 100
 CITY_MEDIAN_USD = (10, 1000)  # real cities lie between 39 and 447, most other currencies far outside
@@ -188,6 +190,10 @@ def select_flats(
     keep("within_10_km_of_the_tirana_box", ~near, "other_cities")
 
     city = ["is_tirana", "country", "city"]
+    middle = flats.groupby(city)[["latitude", "longitude"]].transform("median")
+    far = km_between(flats["latitude"], flats["longitude"], middle["latitude"], middle["longitude"]) > FAR_KM
+    keep("over_100_km_from_the_city", pd.Series(~far, index=flats.index), "other_cities")
+
     rates = flats.groupby(city)["rate_usd"]
     low, high = rates.transform("quantile", TRIM), rates.transform("quantile", 1 - TRIM)
     keep("cheapest_and_dearest_1_percent", flats["rate_usd"].between(low, high), "other_cities")
