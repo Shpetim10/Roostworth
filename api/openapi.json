@@ -822,7 +822,7 @@
               }
             ],
             "title": "Professional Management",
-            "description": "Run by a professional manager"
+            "description": "Run by a professional manager. The form does not ask, so the app sends null"
           },
           "cleaning_fee": {
             "anyOf": [
@@ -899,7 +899,7 @@
             },
             "type": "array",
             "title": "Cells",
-            "description": "Every hexagon of the city"
+            "description": "Every hexagon with its centre on the drawn map"
           },
           "flats": {
             "items": {
@@ -911,7 +911,7 @@
           },
           "learned_from": {
             "$ref": "#/components/schemas/LearnedFrom",
-            "description": "Counts for the line under the map"
+            "description": "Counts for the line under the map, next to the number of dots"
           }
         },
         "additionalProperties": false,
@@ -1144,15 +1144,15 @@
         "properties": {
           "lat": {
             "type": "number",
-            "maximum": 41.38,
-            "minimum": 41.27,
+            "maximum": 41.354,
+            "minimum": 41.29,
             "title": "Lat",
             "description": "Latitude in degrees"
           },
           "lng": {
             "type": "number",
-            "maximum": 19.9,
-            "minimum": 19.72,
+            "maximum": 19.861,
+            "minimum": 19.773,
             "title": "Lng",
             "description": "Longitude in degrees"
           }
@@ -1164,7 +1164,7 @@
           "lng"
         ],
         "title": "Pin",
-        "description": "A position inside the area that counts as Tirana."
+        "description": "A position on the drawn map of Tirana."
       },
       "PredictAnswer": {
         "properties": {
@@ -1614,15 +1614,15 @@
         "properties": {
           "lat": {
             "type": "number",
-            "maximum": 41.38,
-            "minimum": 41.27,
+            "maximum": 41.354,
+            "minimum": 41.29,
             "title": "Lat",
             "description": "Latitude, 3 decimals"
           },
           "lng": {
             "type": "number",
-            "maximum": 19.9,
-            "minimum": 19.72,
+            "maximum": 19.861,
+            "minimum": 19.773,
             "title": "Lng",
             "description": "Longitude, 3 decimals"
           }
@@ -2164,7 +2164,7 @@
       },
       "WorstFlat": {
         "additionalProperties": false,
-        "description": "One flat the shipped version got badly wrong. No id and no position.",
+        "description": "One flat the shipped version got badly wrong, in percent of its real price. No id and no position.",
         "properties": {
           "bedrooms": {
             "anyOf": [
@@ -2328,7 +2328,7 @@
             "type": "array"
           },
           "worst_flats": {
-            "description": "Largest price errors first, in the same order as docs/failures.md",
+            "description": "Largest price errors in percent first, in the same order as docs/failures.md",
             "items": {
               "$ref": "#/components/schemas/WorstFlat"
             },

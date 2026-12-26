@@ -2,7 +2,7 @@
 
 The app sends a flat, the prediction service answers with numbers. This page says which numbers, screen by screen. The exact fields and limits are in `api/schemas.py`.
 
-**Status: draft.** Task 17 freezes it. After that, removing or changing a field needs both of you.
+**Status: draft.** The questions below are settled. Task 17 freezes it once you both agree. After that, removing or changing a field needs both of you.
 
 ## Rules for every answer
 
@@ -15,8 +15,8 @@ The app sends a flat, the prediction service answers with numbers. This page say
 
 ## What the app sends
 
-- **Flat:** bedrooms (0 to 6, 0 is a studio), guests (1 to 16), beds (1 to 16), baths (0.5 to 6 in half steps) and 30 amenities. Shortest stay, professional manager and cleaning fee may be empty.
-- **Pin:** a position inside the Tirana box.
+- **Flat:** bedrooms (0 to 6, 0 is a studio), guests (1 to 16), beds (1 to 16), baths (0.5 to 6 in half steps) and 30 amenities. Shortest stay and cleaning fee may be empty. Professional manager always is.
+- **Pin:** a position on the drawn map of Tirana.
 
 ## What each screen gets
 
@@ -52,13 +52,13 @@ Task 16 does not name these fields. Please check them first.
 | Number of the flat and size of the quiz | Task 66: no flat comes up twice |
 | Shipped version in the report | Tasks 39 and 65: it may not be the tuned one |
 
-## Open questions
+## Settled on 26 December
 
-1. **Where may a pin stand?** The Tirana box has 224 hexagons, but our map and the nearby places cover only about 67. Outside them the model would count zero cafés, which is wrong. *Suggestion: allow pins and hexagons only on the drawn map.*
-2. **Which source label do real figures get?** Similar flats, the typical price of a group and the real price in the quiz fit none of our four labels. *Suggestion: a fifth label, "Real listings".*
-3. **Some predicted numbers have no range:** upgrades and the steps of the price. The rule in `CLAUDE.md` asks for one. *Suggestion: allow the exception, because they are differences between two predictions.* The typical rent per hexagon has none either. It is a reference estimate.
-4. **What is N in "N real listings in Tirana"?** The contract sends the flats the models learned from, 123 today. The map shows all 257 as dots. *Suggestion: say both.*
-5. **The rhythm of a distance zone is missing.** Tasks 53 and 68 show it, but its form is only known after task 52. *Suggestion: add it then. A new field breaks nothing.*
-6. **The purchase price can be worked out from the summary request,** because payback years x profit gives it. *Suggestion: accept it. Task 70 tells the user that money figures go to an AI service.*
-7. **Are the ten worst flats the worst in euros or in percent?** In euros it will mostly be the dearest flats. *Suggestion: percent.*
-8. **Should the form ask for a professional manager?** No tuning flat in Tirana is known to have one, so we cannot check its effect here. *Suggestion: leave it out of the form and send it empty.*
+1. **Pins and hexagons only on the drawn map,** because beyond it we have no cafés or bus stops to count.
+2. **Real figures get a fifth source label, "Real listings":** similar flats, the typical price of a group and the real price in the quiz.
+3. **Upgrades and the steps of the price have no range.** They are differences between two predictions. The typical rent per hexagon has none either. It is a reference estimate.
+4. **The line under the map says both counts:** the flats the models learned from (123 today) and the flats shown as dots (257).
+5. **The rhythm of a distance zone is added in task 53,** once the groups have names. A new field breaks nothing.
+6. **The summary request keeps the payback years,** although payback x profit gives the purchase price. Task 70 tells the user that money figures go to an AI service.
+7. **The ten worst flats are the worst in percent,** not in euros. Otherwise the list would mostly hold the dearest flats.
+8. **The form does not ask for a professional manager.** The app sends the field empty.
