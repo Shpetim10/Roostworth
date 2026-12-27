@@ -34,5 +34,31 @@
         }
       }
     }
+  },
+  "price_tirana": {
+    "tirana_only": {
+      "zone_rent_level": false,
+      "nearby_places": false,
+      "inputs": [
+        "bedrooms",
+        "guests",
+        "beds",
+        "baths",
+        "distance_km"
+      ],
+      "details": "rooms",
+      "alpha": 10
+    },
+    "other_cities_tuned": {
+      "zone_rent_level": true,
+      "nearby_places": false,
+      "inputs": [
+        "step_1_europe",
+        "distance_km",
+        "zone_rent_level"
+      ],
+      "step_1": "europe",
+      "alpha": 100
+    }
   }
 }
