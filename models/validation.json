@@ -55,5 +55,329 @@
       },
       "best": "random_forest"
     }
+  },
+  "price_tirana": {
+    "flats": 123,
+    "cells": 10,
+    "folds": 5,
+    "typical_rate_other_cities_eur": {
+      "europe": 112.09,
+      "similar": 49.88
+    },
+    "versions": {
+      "baseline": {
+        "rate_error_eur": {
+          "value": 17.03,
+          "low": 11.29,
+          "high": 29.97
+        },
+        "rate_error_percent": {
+          "value": 25.33,
+          "low": 21.59,
+          "high": 32.59
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "rate_error_eur": 13.89,
+            "rate_error_percent": 24.16
+          },
+          "middle": {
+            "flats": 32,
+            "rate_error_eur": 24.5,
+            "rate_error_percent": 27.28
+          },
+          "edge": {
+            "flats": 14,
+            "rate_error_eur": 17.21,
+            "rate_error_percent": 27.36
+          }
+        }
+      },
+      "tirana_only": {
+        "rate_error_eur": {
+          "value": 17.36,
+          "low": 12.5,
+          "high": 30.43
+        },
+        "rate_error_percent": {
+          "value": 24.11,
+          "low": 20.31,
+          "high": 33.4
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "rate_error_eur": 13.89,
+            "rate_error_percent": 22.39
+          },
+          "middle": {
+            "flats": 32,
+            "rate_error_eur": 25.07,
+            "rate_error_percent": 26.67
+          },
+          "edge": {
+            "flats": 14,
+            "rate_error_eur": 18.83,
+            "rate_error_percent": 27.75
+          }
+        }
+      },
+      "other_cities": {
+        "rate_error_eur": {
+          "value": 62.81,
+          "low": 57.57,
+          "high": 67.93
+        },
+        "rate_error_percent": {
+          "value": 130.54,
+          "low": 114.11,
+          "high": 146.68
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "rate_error_eur": 61.21,
+            "rate_error_percent": 128.81
+          },
+          "middle": {
+            "flats": 32,
+            "rate_error_eur": 69.59,
+            "rate_error_percent": 137.77
+          },
+          "edge": {
+            "flats": 14,
+            "rate_error_eur": 56.14,
+            "rate_error_percent": 123.52
+          }
+        }
+      },
+      "other_cities_similar": {
+        "rate_error_eur": {
+          "value": 16.67,
+          "low": 11.07,
+          "high": 29.31
+        },
+        "rate_error_percent": {
+          "value": 24.6,
+          "low": 20.55,
+          "high": 33.89
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "rate_error_eur": 12.93,
+            "rate_error_percent": 21.66
+          },
+          "middle": {
+            "flats": 32,
+            "rate_error_eur": 25.13,
+            "rate_error_percent": 28.77
+          },
+          "edge": {
+            "flats": 14,
+            "rate_error_eur": 17.89,
+            "rate_error_percent": 31.18
+          }
+        }
+      },
+      "other_cities_tuned": {
+        "rate_error_eur": {
+          "value": 14.69,
+          "low": 9.79,
+          "high": 27.8
+        },
+        "rate_error_percent": {
+          "value": 21.25,
+          "low": 18.86,
+          "high": 27.57
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "rate_error_eur": 11.66,
+            "rate_error_percent": 19.5
+          },
+          "middle": {
+            "flats": 32,
+            "rate_error_eur": 21.42,
+            "rate_error_percent": 24.05
+          },
+          "edge": {
+            "flats": 14,
+            "rate_error_eur": 15.99,
+            "rate_error_percent": 24.45
+          }
+        }
+      }
+    },
+    "gain_of_tuning_over": {
+      "baseline": {
+        "rate_error_eur": {
+          "value": 2.34,
+          "low": -0.63,
+          "high": 3.2
+        },
+        "rate_error_percent": {
+          "value": 4.08,
+          "low": 1.24,
+          "high": 7.59
+        }
+      },
+      "tirana_only": {
+        "rate_error_eur": {
+          "value": 2.67,
+          "low": 1.6,
+          "high": 3.48
+        },
+        "rate_error_percent": {
+          "value": 2.86,
+          "low": 0.1,
+          "high": 7.46
+        }
+      },
+      "other_cities": {
+        "rate_error_eur": {
+          "value": 48.12,
+          "low": 37.53,
+          "high": 51.6
+        },
+        "rate_error_percent": {
+          "value": 109.29,
+          "low": 90.78,
+          "high": 123.25
+        }
+      },
+      "other_cities_similar": {
+        "rate_error_eur": {
+          "value": 1.97,
+          "low": 0.22,
+          "high": 3.13
+        },
+        "rate_error_percent": {
+          "value": 3.35,
+          "low": 0.77,
+          "high": 8.43
+        }
+      }
+    },
+    "tried": {
+      "tirana_only": [
+        {
+          "zone_rent_level": false,
+          "nearby_places": false,
+          "details": "rooms",
+          "alpha": 10,
+          "error_percent": 23.13
+        },
+        {
+          "zone_rent_level": false,
+          "nearby_places": true,
+          "details": "rooms",
+          "alpha": 100,
+          "error_percent": 24.06
+        },
+        {
+          "zone_rent_level": true,
+          "nearby_places": false,
+          "details": "rooms",
+          "alpha": 10,
+          "error_percent": 23.3
+        },
+        {
+          "zone_rent_level": true,
+          "nearby_places": true,
+          "details": "rooms",
+          "alpha": 100,
+          "error_percent": 23.97
+        },
+        {
+          "zone_rent_level": false,
+          "nearby_places": false,
+          "details": "all",
+          "alpha": 100,
+          "error_percent": 24.39
+        },
+        {
+          "zone_rent_level": false,
+          "nearby_places": true,
+          "details": "all",
+          "alpha": 100,
+          "error_percent": 24.49
+        },
+        {
+          "zone_rent_level": true,
+          "nearby_places": false,
+          "details": "all",
+          "alpha": 100,
+          "error_percent": 24.34
+        },
+        {
+          "zone_rent_level": true,
+          "nearby_places": true,
+          "details": "all",
+          "alpha": 100,
+          "error_percent": 24.5
+        }
+      ],
+      "other_cities_tuned": [
+        {
+          "zone_rent_level": false,
+          "nearby_places": false,
+          "step_1": "europe",
+          "alpha": 100,
+          "error_percent": 21.04
+        },
+        {
+          "zone_rent_level": false,
+          "nearby_places": true,
+          "step_1": "europe",
+          "alpha": 100,
+          "error_percent": 21.28
+        },
+        {
+          "zone_rent_level": true,
+          "nearby_places": false,
+          "step_1": "europe",
+          "alpha": 100,
+          "error_percent": 20.76
+        },
+        {
+          "zone_rent_level": true,
+          "nearby_places": true,
+          "step_1": "europe",
+          "alpha": 100,
+          "error_percent": 20.89
+        },
+        {
+          "zone_rent_level": false,
+          "nearby_places": false,
+          "step_1": "similar",
+          "alpha": 100,
+          "error_percent": 22.86
+        },
+        {
+          "zone_rent_level": false,
+          "nearby_places": true,
+          "step_1": "similar",
+          "alpha": 1000,
+          "error_percent": 22.93
+        },
+        {
+          "zone_rent_level": true,
+          "nearby_places": false,
+          "step_1": "similar",
+          "alpha": 100,
+          "error_percent": 22.74
+        },
+        {
+          "zone_rent_level": true,
+          "nearby_places": true,
+          "step_1": "similar",
+          "alpha": 1000,
+          "error_percent": 22.89
+        }
+      ]
+    }
   }
 }
