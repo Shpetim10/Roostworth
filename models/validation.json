@@ -863,5 +863,143 @@
         }
       ]
     }
+  },
+  "ranges": {
+    "aim_percent": 80.0,
+    "flats": 123,
+    "cells": 10,
+    "folds": 5,
+    "rate": {
+      "other_cities_tuned": {
+        "coverage_percent": {
+          "value": 82.11,
+          "low": 59.56,
+          "high": 89.61
+        },
+        "below_the_range_percent": 9.8,
+        "above_the_range_percent": 8.1,
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "coverage_percent": 87.0
+          },
+          "middle": {
+            "flats": 32,
+            "coverage_percent": 81.2
+          },
+          "edge": {
+            "flats": 14,
+            "coverage_percent": 57.1
+          }
+        },
+        "coverage_before_widening_percent": 83.7,
+        "typical_width_eur": 36.7,
+        "less_strict_coverage_percent": {
+          "value": 82.93,
+          "low": 61.36,
+          "high": 90.0
+        },
+        "typical_width_in_the_app_eur": 33.4,
+        "widen_by": -0.0252
+      }
+    },
+    "nights": {
+      "baseline": {
+        "coverage_percent": {
+          "value": 89.43,
+          "low": 78.9,
+          "high": 95.95
+        },
+        "below_the_range_percent": 3.3,
+        "above_the_range_percent": 7.3,
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "coverage_percent": 88.3
+          },
+          "middle": {
+            "flats": 32,
+            "coverage_percent": 93.8
+          },
+          "edge": {
+            "flats": 14,
+            "coverage_percent": 85.7
+          }
+        },
+        "coverage_before_widening_percent": 67.5,
+        "typical_width_points": 71.8,
+        "less_strict_coverage_percent": {
+          "value": 80.49,
+          "low": 67.07,
+          "high": 91.81
+        },
+        "typical_width_in_the_app_points": 63.8,
+        "widen_by": 0.0544
+      },
+      "other_cities_level": {
+        "coverage_percent": {
+          "value": 83.74,
+          "low": 69.9,
+          "high": 92.63
+        },
+        "below_the_range_percent": 8.1,
+        "above_the_range_percent": 8.1,
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "coverage_percent": 80.5
+          },
+          "middle": {
+            "flats": 32,
+            "coverage_percent": 87.5
+          },
+          "edge": {
+            "flats": 14,
+            "coverage_percent": 92.9
+          }
+        },
+        "coverage_before_widening_percent": 73.2,
+        "typical_width_points": 61.3,
+        "less_strict_coverage_percent": {
+          "value": 82.11,
+          "low": 67.12,
+          "high": 91.92
+        },
+        "typical_width_in_the_app_points": 59.7,
+        "widen_by": 0.0275
+      },
+      "other_cities_tuned": {
+        "coverage_percent": {
+          "value": 78.86,
+          "low": 63.93,
+          "high": 88.0
+        },
+        "below_the_range_percent": 10.6,
+        "above_the_range_percent": 10.6,
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "coverage_percent": 80.5
+          },
+          "middle": {
+            "flats": 32,
+            "coverage_percent": 75.0
+          },
+          "edge": {
+            "flats": 14,
+            "coverage_percent": 78.6
+          }
+        },
+        "coverage_before_widening_percent": 71.5,
+        "typical_width_points": 60.6,
+        "less_strict_coverage_percent": {
+          "value": 80.49,
+          "low": 65.17,
+          "high": 89.58
+        },
+        "typical_width_in_the_app_points": 61.6,
+        "widen_by": 0.0386
+      }
+    }
   }
 }
