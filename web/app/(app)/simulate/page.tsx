@@ -1,9 +1,8 @@
-import { Calculator as Icon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { FlatForm } from "@/components/app/flat-form";
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { ResultsLoading, SimulatorResults } from "@/components/app/simulator-results";
 
 const TITLE = "What would this flat earn?";
 
@@ -19,14 +18,9 @@ export default function SimulatePage() {
         >
           <FlatForm />
         </Suspense>
-        <Empty className="min-h-64 border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Icon aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyTitle className="text-sm font-semibold">Price, nights and profit arrive here</EmptyTitle>
-          </EmptyHeader>
-        </Empty>
+        <Suspense fallback={<ResultsLoading />}>
+          <SimulatorResults />
+        </Suspense>
       </div>
     </div>
   );
