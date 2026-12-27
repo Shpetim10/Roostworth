@@ -267,6 +267,28 @@ def test_a_flat_has_no_say_in_its_own_nights(root):
             assert not after.equals(before)
 
 
+def test_only_the_level_is_the_average_of_what_the_other_folds_leave_over():
+    flats = tuning_flats()
+    predicted = tirana.held_back_level(flats)
+    folds = cell_folds(flats)
+    for fold in range(tirana.FOLDS):
+        known = flats[folds != fold]
+        level = (known["nights_share"] - known["step_1_nights_europe"]).mean()
+        expected = flats.loc[folds == fold, "step_1_nights_europe"] + level
+        assert predicted[folds == fold].to_numpy() == pytest.approx(expected.to_numpy())
+
+
+def test_a_flat_has_no_say_in_the_level_that_predicts_it():
+    flats = tuning_flats()
+    before = tirana.held_back_level(flats)
+    for _, fold in flats.groupby(cell_folds(flats)):
+        changed = flats.copy()
+        changed.loc[fold.index, "nights_share"] = 1.0
+        after = tirana.held_back_level(changed)
+        pd.testing.assert_series_equal(after.loc[fold.index], before.loc[fold.index])
+        assert not after.equals(before)
+
+
 def test_known_errors_of_nights():
     flats = pd.DataFrame(
         {"cell": ["a", "b"], "distance_zone": ["centre", "edge"], "nights_share": [0.5, 0.2]}, index=[7, 3]
@@ -308,6 +330,8 @@ def test_the_same_nights_scores_twice_and_other_results_stay(root, monkeypatch):
     assert settings["nights_tirana"]["other_cities_tuned"]["step_1"] == "europe"
     assert saved == {"baseline": {"flats": 1}, "nights_tirana": scores}
     assert scores["typical_nights_other_cities_percent"] == {"europe": 40, "similar": 20}
-    assert set(scores["with_real_ratios"]) == {"other_cities", "other_cities_similar", "other_cities_tuned"}
+    from_tirana = {"other_cities_tuned", "other_cities_level"}  # the two that know its level
+    assert set(scores["with_real_ratios"]) == {"other_cities", "other_cities_similar", *from_tirana}
     errors = {name: version["nights_error_points"]["value"] for name, version in scores["versions"].items()}
-    assert min(errors, key=errors.get) == "other_cities_tuned"
+    assert set(sorted(errors, key=errors.get)[:2]) == from_tirana
+    assert set(scores["gain_of_level_over"]) == set(errors) - {"other_cities_level"}

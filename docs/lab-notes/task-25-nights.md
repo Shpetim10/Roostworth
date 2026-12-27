@@ -39,11 +39,15 @@ The model is better than the typical share in 89% of the 361 cities, but only by
 | **C Other cities without tuning, Europe** | **18.6 (15.8 to 20.8)** | 18.7 (14.7 to 19.9) |
 | C Other cities without tuning, similar cities | 19.4 (16.5 to 21.1) | 19.2 (15.0 to 20.6) |
 | D Other cities with tuning | 19.6 (16.3 to 23.2) | 19.5 (14.8 to 21.8) |
+| *Added later:* E Step 1 plus only the level of Tirana | 18.9 (15.9 to 21.6) | 19.1 (14.6 to 20.8) |
+
+**E is not one of the planned versions.** We added it after seeing the other results, because the slopes of D did harm. It has nothing to choose: step 1 of all of Europe, which already did better in the other cities, plus one number, the average of what step 1 leaves over in the other folds.
 
 | Gain over the baseline | Points |
 | --- | --- |
 | D Other cities with tuning | 0.9 (-1.7 to 1.7) |
 | C Other cities without tuning, Europe (worked out once for this note, not saved) | 1.9 (-0.3 to 3.4) |
+| E Only the level | 1.5 (-0.7 to 2.8) |
 
 | Error in points | Flats | A | B | C, Europe | D |
 | --- | --- | --- | --- | --- | --- |
@@ -57,11 +61,16 @@ The model is better than the typical share in 89% of the 361 cities, but only by
 
 **For now the baseline, with a wide range.** That is what the task says if nothing beats it, and task 39 decides.
 
-C is the real alternative, and you should look at it in task 39:
+E is the main alternative, and you should look at it in task 39:
 
-- For it: the lowest error, and it still beats A by 1.2 points or more without any one of the 10 cells.
-- Against it: its interval just includes zero. We would pick it after seeing the result. And its level is the typical share of the other cities, 31.8%, although our rule says that Tirana's level comes from the tuning half. That the two are so close (32.2% from the tuning half) is luck we could not have counted on.
-- In between: step 1 plus only the level of Tirana, without any slope. Its error is 18.9 points, a gain of 1.5 (-0.7 to 2.8). It keeps the rule. It was tried after seeing the result, so it is not one of the versions.
+- For it: a lower error than A, B and D, and on average it still beats A by 1.0 points or more without any one of the 10 cells. Tirana's level comes from the tuning half, as our rule asks. Amenities change the nights.
+- Against it: its interval includes zero, so it misses mark 2 as well, and it was added after seeing the results. It is closer than A for only 55% of the flats.
+- It sorts flats in the right order. In the third with the lowest prediction, flats were really booked 27% of the year on average, in the middle third 33%, in the highest 44%. The predictions were 29%, 35% and 40%.
+- For yearly income, the tuned price times E is off by 4,233 euros on average, the tuned price times the baseline nights by 4,562, and the baseline for both by 4,433. The gain over the baseline for both is 201 euros (-195 to 526), so this can be luck too. Worked out once for this note. Task 27 does it properly.
+
+C has the lowest error of all, but two things speak against it:
+
+- Its interval just includes zero. We would pick it after seeing the result. And its level is the typical share of the other cities, 31.8%, although our rule says that Tirana's level comes from the tuning half. That the two are so close (32.2% from the tuning half) is luck we could not have counted on.
 
 ## What we learned
 
@@ -88,7 +97,8 @@ C is the real alternative, and you should look at it in task 39:
 
 ## Good to know for later tasks
 
-- `held_back_nights()` in `ml/tirana.py` gives D for each flat with ratio 1, and `held_back_baseline()` gives A. Tasks 26 and 27 need the version that ships.
+- `held_back_nights()` in `ml/tirana.py` gives D for each flat with ratio 1, `held_back_level()` gives E, and `held_back_baseline()` gives A. Tasks 26 and 27 need the version that ships.
+- **For the leak hunt (task 36):** with E, five versions for nights have been scored on the tuning half. C was scored twice, for Europe and for similar cities.
 - **If the baseline ships, amenities do not change the nights.** An upgrade (task 31) then earns more only through the price.
 - **The baseline for 4 bedrooms comes from 2 flats** (task 15), so its nights mean very little.
 - `ml/europe.py` also has a `held_back_nights()`, for cities. Import by module if you need both.

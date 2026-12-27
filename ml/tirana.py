@@ -9,7 +9,8 @@ from the same number of options.
 
 Nights go the same way, in shares of a year instead of logarithms, with at most two slopes. Every flat counts
 as a new one, without a real price, so step 1 gets a price ratio of 1. The errors with real price ratios are
-saved beside it, only to show how flattering they would be.
+saved beside it, only to show how flattering they would be. For nights there is one more version, which
+corrects only the level. It was added after the results of the others were known.
 
 Input: the step 1 models, the tuning half, and the typical price and nights of the other cities.
 Output: the fitted corrections, their settings in ml/best_params.json, and the four versions with their errors
@@ -208,6 +209,16 @@ def held_back_nights(flats: pd.DataFrame, options: list[dict]) -> pd.Series:
     return held_back(flats, options, NIGHTS)
 
 
+def held_back_level(flats: pd.DataFrame, version: str = "europe") -> pd.Series:
+    """The share of nights of each flat: step 1 plus one number for Tirana, the average of what step 1 leaves
+    over in the other folds. There is nothing to choose. Europe did better than similar cities in step 1."""
+    folds = cell_folds(flats)
+    first = flats[STEP_1_NIGHTS[version]]
+    left_over = flats["nights_share"] - first
+    level = folds.map({fold: left_over[folds != fold].mean() for fold in range(FOLDS)})
+    return (first + level).clip(0, 1)
+
+
 def typical_city(flats: pd.DataFrame, column: str) -> float:
     """What is typical in the other cities: the median city, by the median flat of each."""
     return float(flats[column].astype("float64").groupby(city_of(flats)).median().median())
@@ -256,6 +267,15 @@ def score_nights(flats: pd.DataFrame, predicted: dict[str, pd.Series]) -> dict:
     return score_errors(flats, off)
 
 
+def gains_over(off: dict[str, pd.DataFrame], better: str, draws: np.ndarray) -> dict:
+    """The error of each other version minus the error of this one."""
+    return {
+        name: {kind: with_interval(errors[kind] - off[better][kind], draws) for kind in errors}
+        for name, errors in off.items()
+        if name != better
+    }
+
+
 def score_errors(flats: pd.DataFrame, off: dict[str, pd.DataFrame]) -> dict:
     """The errors of each version on the same flats and the same draws, and what tuning gains over the
     others. A gain is the error of the other version minus the error with tuning."""
@@ -267,13 +287,10 @@ def score_errors(flats: pd.DataFrame, off: dict[str, pd.DataFrame]) -> dict:
             here = errors[flats["distance_zone"] == zone]
             zones[zone] = {"flats": len(here), **here.mean().astype(float).round(2).to_dict()}
         versions[name] = {**{kind: with_interval(errors[kind], draws) for kind in errors}, "zones": zones}
-    tuned = off["other_cities_tuned"]
-    gains = {
-        name: {kind: with_interval(errors[kind] - tuned[kind], draws) for kind in errors}
-        for name, errors in off.items()
-        if name != "other_cities_tuned"
-    }
-    return {"versions": versions, "gain_of_tuning_over": gains}
+    scores = {"versions": versions, "gain_of_tuning_over": gains_over(off, "other_cities_tuned", draws)}
+    if "other_cities_level" in off:
+        scores["gain_of_level_over"] = gains_over(off, "other_cities_level", draws)
+    return scores
 
 
 def choose_all(
@@ -338,6 +355,7 @@ def nights_versions(
         "other_cities": (flats[STEP_1_NIGHTS["europe"]] + typical["europe"]).clip(0, 1),
         "other_cities_similar": (flats[STEP_1_NIGHTS["similar"]] + typical["similar"]).clip(0, 1),
         "other_cities_tuned": held_back_nights(flats, options["other_cities_tuned"]),
+        "other_cities_level": held_back_level(flats),
     }
 
 
@@ -380,6 +398,8 @@ def print_scores(result: dict) -> None:
         print("  ", version_scores["zones"])
     for version, gain in result["gain_of_tuning_over"].items():
         print("gain of tuning over", version, gain)
+    for version, gain in result.get("gain_of_level_over", {}).items():
+        print("gain of the level only over", version, gain)
     for version, version_scores in result.get("with_real_ratios", {}).items():
         print("with real price ratios", version, version_scores["nights_error_points"])
     for version, tries in result["tried"].items():

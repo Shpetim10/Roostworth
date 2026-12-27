@@ -548,6 +548,27 @@
             "nights_error_points": 16.91
           }
         }
+      },
+      "other_cities_level": {
+        "nights_error_points": {
+          "value": 18.93,
+          "low": 15.91,
+          "high": 21.63
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "nights_error_points": 20.69
+          },
+          "middle": {
+            "flats": 32,
+            "nights_error_points": 15.62
+          },
+          "edge": {
+            "flats": 14,
+            "nights_error_points": 16.79
+          }
+        }
       }
     },
     "gain_of_tuning_over": {
@@ -577,6 +598,50 @@
           "value": -0.18,
           "low": -2.63,
           "high": 1.09
+        }
+      },
+      "other_cities_level": {
+        "nights_error_points": {
+          "value": -0.63,
+          "low": -2.32,
+          "high": 0.04
+        }
+      }
+    },
+    "gain_of_level_over": {
+      "baseline": {
+        "nights_error_points": {
+          "value": 1.52,
+          "low": -0.69,
+          "high": 2.79
+        }
+      },
+      "tirana_only": {
+        "nights_error_points": {
+          "value": 4.67,
+          "low": 0.3,
+          "high": 7.6
+        }
+      },
+      "other_cities": {
+        "nights_error_points": {
+          "value": -0.33,
+          "low": -0.9,
+          "high": 0.04
+        }
+      },
+      "other_cities_similar": {
+        "nights_error_points": {
+          "value": 0.45,
+          "low": -1.09,
+          "high": 1.31
+        }
+      },
+      "other_cities_tuned": {
+        "nights_error_points": {
+          "value": 0.63,
+          "low": -0.04,
+          "high": 2.32
         }
       }
     },
@@ -641,6 +706,27 @@
           "edge": {
             "flats": 14,
             "nights_error_points": 14.91
+          }
+        }
+      },
+      "other_cities_level": {
+        "nights_error_points": {
+          "value": 19.1,
+          "low": 14.63,
+          "high": 20.77
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "nights_error_points": 21.12
+          },
+          "middle": {
+            "flats": 32,
+            "nights_error_points": 16.09
+          },
+          "edge": {
+            "flats": 14,
+            "nights_error_points": 14.81
           }
         }
       }
