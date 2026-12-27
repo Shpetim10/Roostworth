@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { components } from "./api-types";
+import { type Flat, pinSchema } from "./flat";
 
 /** Only the frozen response fields consumed by Task 34. Other response fields are left to later tasks. */
 export type Prediction = Pick<
@@ -9,6 +10,7 @@ export type Prediction = Pick<
 >;
 
 const amount = z.number().nonnegative();
+const cellSchema = z.string().regex(/^88[0-9a-f]{13}$/);
 const range = z
   .object({ low: amount, likely: amount, high: amount })
   .refine(({ low, likely, high }) => low <= likely && likely <= high);
@@ -26,7 +28,7 @@ const predictionSchema = z.object({
   nights: shareRange,
   income: range,
   area: z.object({
-    cell: z.string().regex(/^88[0-9a-f]{13}$/),
+    cell: cellSchema,
     distance_zone: z.enum(["centre", "middle", "edge"]),
     zone_rent_level: z.number().positive(),
     evidence: z.int().nonnegative(),
@@ -36,9 +38,19 @@ const predictionSchema = z.object({
   }),
 }) satisfies z.ZodType<Prediction>;
 
-/** Uses the existing same-origin proxy. The caller supplies only serialized FlatAtPin, never money. */
-export async function fetchPrediction(body: string, signal: AbortSignal): Promise<Prediction> {
-  const response = await fetch("/api/predict", {
+/** The fields of the map answer that the map shows. */
+export type Grid = Pick<components["schemas"]["GridAnswer"], "example" | "flats"> & {
+  cells: Pick<components["schemas"]["GridCell"], "cell" | "income">[];
+};
+
+const gridSchema = z.object({
+  example: z.boolean(),
+  cells: z.array(z.object({ cell: cellSchema, income: range })).min(1),
+  flats: z.array(pinSchema),
+}) satisfies z.ZodType<Grid>;
+
+async function post(path: string, body: string, signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(path, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body,
@@ -46,6 +58,15 @@ export async function fetchPrediction(body: string, signal: AbortSignal): Promis
     cache: "no-store",
   });
   if (!response.ok) throw new Error("Prediction unavailable");
-  const value: unknown = await response.json();
-  return predictionSchema.parse(value);
+  return response.json();
+}
+
+/** Uses the existing same-origin proxy. The caller supplies only serialized FlatAtPin, never money. */
+export async function fetchPrediction(body: string, signal: AbortSignal): Promise<Prediction> {
+  return predictionSchema.parse(await post("/api/predict", body, signal));
+}
+
+/** The same flat in every hexagon. */
+export async function fetchGrid(flat: Flat, signal: AbortSignal): Promise<Grid> {
+  return gridSchema.parse(await post("/api/predict-grid", JSON.stringify({ flat }), signal));
 }
