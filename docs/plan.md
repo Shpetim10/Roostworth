@@ -66,11 +66,11 @@ Task 4 in docs/plan.md is stuck. Read the task and its notes in docs/lab-notes/.
 
 **Sunday 27 December: adapt to Tirana**
 
-- [ ] 23. Adapt the price model to Tirana (Opus 5.6)
+- [x] 23. Adapt the price model to Tirana (Opus 5.6)
 - [x] 24. Decide about the full data (You)
 - [x] 25. Build the nights model (Opus 5.6)
 - [x] 26. Add honest ranges (Opus 5.6)
-- [ ] 27. Predict yearly income (Opus 5.6)
+- [x] 27. Predict yearly income (Opus 5.6)
 - [ ] 28. Show the hexagon map (Sonnet 5.6)
 - [ ] 29. Add map layers and warnings (Sonnet 5.6)
 
