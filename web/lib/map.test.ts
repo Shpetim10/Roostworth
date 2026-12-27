@@ -3,7 +3,7 @@ import { cellToLatLng, isValidCell } from "h3-js";
 import { expect, test } from "vitest";
 
 import type { components } from "./api-types";
-import { bands, dots, DRAWN_MAP, hexagons } from "./map";
+import { dots, DRAWN_MAP, groups, hexagons, type LayerName, LAYERS, layersOf, legend } from "./map";
 
 const example: components["schemas"]["GridAnswer"] = JSON.parse(
   readFileSync(new URL("../../api/examples/predict-grid.json", import.meta.url), "utf8"),
@@ -14,23 +14,81 @@ test("the drawn map has the limits of a pin", () => {
   expect(DRAWN_MAP).toEqual([19.773, 41.29, 19.861, 41.354]);
 });
 
-test("bands are five groups of equal size, from low to high, in the order of the input", () => {
-  expect(bands([50, 10, 40, 20, 30])).toEqual([4, 0, 3, 1, 2]);
+const coloursOf = (values: number[], step: number) => values.map(groups(values, step).colourOf);
+
+test("five groups of about equal size at rounded limits, from low to high, in the order of the input", () => {
+  expect(coloursOf([50, 10, 40, 20, 30], 1)).toEqual([4, 0, 3, 1, 2]);
+  const values = Array.from({ length: 67 }, (_, index) => 3000 + index * 97);
   const sizes = [0, 0, 0, 0, 0];
-  for (const band of bands(Array.from({ length: 67 }, (_, index) => index * 100))) sizes[band] += 1;
-  expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+  for (const colour of coloursOf(values, 100)) sizes[colour] += 1;
+  expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(3);
+  for (const { from, below } of groups(values, 100).legend)
+    for (const limit of [from, below]) if (limit !== null) expect(limit % 100).toBe(0);
 });
 
-test("equal values share a band, and few or no values are no problem", () => {
-  expect(bands([7, 7, 7, 7, 7, 7])).toEqual([0, 0, 0, 0, 0, 0]);
-  // The nines reach from the fourth group into the fifth, and share the lower one.
-  expect(bands([5, 5, 5, 5, 9, 9])).toEqual([0, 0, 0, 0, 3, 3]);
-  expect(bands([5])).toEqual([0]);
-  expect(bands([])).toEqual([]);
+test("equal values share a colour, and few or no values are no problem", () => {
+  expect(coloursOf([7, 7, 7, 7, 7, 7], 1)).toEqual([2, 2, 2, 2, 2, 2]);
+  expect(coloursOf([5, 5, 5, 5, 9, 9], 1)).toEqual([0, 0, 0, 0, 4, 4]);
+  expect(coloursOf([5], 1)).toEqual([2]);
+  expect(groups([], 1).legend).toEqual([]);
+});
+
+test("a group that rounding leaves empty is missing in the legend", () => {
+  const values = [...Array.from({ length: 40 }, () => 30), 31, 32, 33, 34, 35, 36];
+  const { colourOf, legend: entries } = groups(values, 1);
+  const used = new Set(values.map(colourOf));
+  expect(entries.map((entry) => entry.colour).sort()).toEqual([...used].sort());
+  expect(entries.length).toBeLessThan(5);
+});
+
+test.each(Object.keys(LAYERS) as LayerName[])(
+  "every %s value lies inside the limits of its colour",
+  (name) => {
+    const values = example.cells.map((cell) => LAYERS[name].value(cell)!);
+    const { colourOf, legend: entries } = groups(values, LAYERS[name].step);
+    expect(entries.map((entry) => entry.colour)).toEqual([0, 1, 2, 3, 4]);
+    for (const value of values) {
+      const { about, from, below } = entries.find((entry) => entry.colour === colourOf(value))!;
+      if (about !== null) expect(Math.abs(value - about)).toBeLessThanOrEqual(LAYERS[name].step / 2);
+      else {
+        expect(value).toBeGreaterThanOrEqual(from ?? -Infinity);
+        expect(value).toBeLessThan(below ?? Infinity);
+      }
+    }
+  },
+);
+
+test("the legend reads in the unit of its layer", () => {
+  const texts = (name: LayerName) => legend(example.cells, name).map((entry) => entry.text);
+  expect(texts("income")[0]).toMatch(/^under €\d,\d00$/);
+  expect(texts("income")[1]).toMatch(/^€\d,\d00 to €\d,\d00$/);
+  expect(texts("nights")[4]).toMatch(/^\d\d% or more$/);
+  // Rent has one value per group of zones, so each value is named.
+  expect(texts("rent")).toEqual(["about €500", "about €630", "about €750", "about €820", "about €920"]);
+});
+
+test("uncertain cells are hatched where a model predicted, not for the rent", () => {
+  const hatched = (name: LayerName) =>
+    hexagons(example.cells, name).features.map((feature) => feature.properties.hatched);
+  const uncertain = example.cells.map((cell) => cell.uncertain);
+  expect(uncertain).toContain(true);
+  expect(uncertain).toContain(false);
+  for (const name of ["income", "rate", "nights"] as const) expect(hatched(name)).toEqual(uncertain);
+  expect(hatched("rent")).not.toContain(true);
+});
+
+test("the rent layer is missing while no cell has a rent", () => {
+  expect(layersOf(example.cells)).toEqual(["income", "rate", "nights", "rent"]);
+  const without = example.cells.map((cell) => ({ ...cell, typical_rent: null }));
+  expect(layersOf(without)).toEqual(["income", "rate", "nights"]);
+  const [first, ...others] = example.cells;
+  const partly = [{ ...first, typical_rent: null }, ...others];
+  expect(layersOf(partly)).toContain("rent");
+  expect(hexagons(partly, "rent").features[0].properties.colour).toBeNull();
 });
 
 test("every cell of the answer becomes a closed hexagon around its own centre, longitude first", () => {
-  const { features } = hexagons(example.cells);
+  const { features } = hexagons(example.cells, "income");
   expect(features).toHaveLength(example.cells.length);
   features.forEach(({ geometry }, index) => {
     const { cell } = example.cells[index];
@@ -44,13 +102,13 @@ test("every cell of the answer becomes a closed hexagon around its own centre, l
   });
 });
 
-test("a cell with a higher income never has a lower band", () => {
-  const { features } = hexagons(example.cells);
+test("a cell with a higher income never has a lower colour", () => {
+  const { features } = hexagons(example.cells, "income");
   const pairs = example.cells
-    .map((cell, index) => ({ income: cell.income.likely, band: features[index].properties.band }))
+    .map((cell, index) => ({ income: cell.income.likely, colour: features[index].properties.colour! }))
     .sort((a, b) => a.income - b.income);
-  expect(pairs.map((pair) => pair.band)).toEqual(pairs.map((pair) => pair.band).sort());
-  expect(new Set(pairs.map((pair) => pair.band)).size).toBe(5);
+  expect(pairs.map((pair) => pair.colour)).toEqual(pairs.map((pair) => pair.colour).sort());
+  expect(new Set(pairs.map((pair) => pair.colour)).size).toBe(5);
 });
 
 test("dots are the rounded positions of the answer, longitude first", () => {

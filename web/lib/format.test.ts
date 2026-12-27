@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { euro, percent, range } from "./format";
+import { count, euro, percent, range } from "./format";
 
 describe("euro", () => {
   test("English", () => {
@@ -15,6 +15,12 @@ describe("euro", () => {
     expect(euro(5673.15, "sq", 2)).toBe("5.673,15\u00a0€");
     expect(euro(-250, "sq")).toBe("-250\u00a0€");
   });
+});
+
+test("count separates thousands", () => {
+  expect(count(68183)).toBe("68,183");
+  expect(count(68183, "sq")).toBe("68.183");
+  expect(count(123)).toBe("123");
 });
 
 describe("percent", () => {

@@ -39,14 +39,33 @@ const predictionSchema = z.object({
 }) satisfies z.ZodType<Prediction>;
 
 /** The fields of the map answer that the map shows. */
-export type Grid = Pick<components["schemas"]["GridAnswer"], "example" | "flats"> & {
-  cells: Pick<components["schemas"]["GridCell"], "cell" | "income">[];
+export type Grid = Pick<components["schemas"]["GridAnswer"], "example" | "flats" | "learned_from"> & {
+  cells: Pick<
+    components["schemas"]["GridCell"],
+    "cell" | "uncertain" | "rate" | "nights" | "income" | "typical_rent"
+  >[];
 };
 
 const gridSchema = z.object({
   example: z.boolean(),
-  cells: z.array(z.object({ cell: cellSchema, income: range })).min(1),
+  cells: z
+    .array(
+      z.object({
+        cell: cellSchema,
+        uncertain: z.boolean(),
+        rate: range,
+        nights: shareRange,
+        income: range,
+        typical_rent: amount.nullable(),
+      }),
+    )
+    .min(1),
   flats: z.array(pinSchema),
+  learned_from: z.object({
+    tirana_flats: z.int().nonnegative(),
+    other_city_flats: z.int().nonnegative(),
+    other_cities: z.int().nonnegative(),
+  }),
 }) satisfies z.ZodType<Grid>;
 
 async function post(path: string, body: string, signal: AbortSignal): Promise<unknown> {

@@ -12,9 +12,9 @@ const live = { ...example, example: false, model_version: "test" };
 
 const mapOf = (page: Page) => page.getByRole("region", { name: "Yearly income by area", exact: true });
 
-/** Share of clearly wine-red pixels. The background has almost none, the hexagons cover much of the map. */
-async function wineShare(page: Page, target: Locator) {
-  const picture = (await target.screenshot()).toString("base64");
+/** Share of clearly wine-red pixels on the map itself. The background has almost none, the hexagons cover much of the map. */
+async function wineShare(page: Page, area: Locator) {
+  const picture = (await area.locator("canvas").screenshot()).toString("base64");
   return page.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;
@@ -68,7 +68,7 @@ test("draws the hexagons without the internet, with credit and example badge", a
   expect(outside).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-  const dir = join(process.cwd(), "../docs/screenshots/task-28");
+  const dir = join(process.cwd(), "../docs/screenshots/task-29");
   await mkdir(dir, { recursive: true });
   await page.waitForTimeout(500); // the last road tiles
   await map.screenshot({ path: join(dir, `${testInfo.project.name}.png`) });
@@ -164,4 +164,71 @@ test("says so when the browser cannot draw a map", async ({ page }) => {
   await answer(page, example);
   await page.goto("/map");
   await expect(mapOf(page).getByRole("alert")).toContainText("This browser cannot draw the map");
+});
+
+test("the layers recolour the same map and change legend and source", async ({ page }) => {
+  const sent = await answer(page, live);
+  await page.goto("/map");
+  await expect.poll(() => wineShare(page, mapOf(page))).toBeGreaterThan(0.2);
+  const area = page.locator("section", { has: page.getByRole("group", { name: "Colour the map by" }) });
+  const canvas = area.locator("canvas");
+  const first = await canvas.elementHandle();
+  const legend = area.getByRole("list", { name: "Legend" });
+  const hatched = area.getByText("Hatched: few real flats nearby, so the model is guessing more.");
+  const learned = area.getByText(
+    "Predicted from 123 real listings in Tirana and 68,183 in other cities. The dots show 257 real listings",
+  );
+  await expect(area.getByRole("button", { name: "Yearly income" })).toHaveAttribute("aria-pressed", "true");
+
+  const pictures = [await canvas.screenshot()];
+  for (const [name, unit, entry, source] of [
+    ["Price per night", "EUR per night", /under €\d\d/, "Model predicted"],
+    ["Nights booked", "of the year", /\d\d% or more/, "Model predicted"],
+    ["Long-term rent", "EUR per month", /about €820/, "Reference estimate"],
+    ["Yearly income", "EUR per year", /under €\d,\d00/, "Model predicted"],
+  ] as const) {
+    const button = area.getByRole("button", { name });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(area.getByRole("button", { pressed: true })).toHaveCount(1);
+    await expect(area.getByRole("heading", { name: `${name} by area` })).toBeVisible();
+    await expect(area).toContainText(`${name}, ${unit}`);
+    await expect(legend.getByRole("listitem")).toHaveCount(5);
+    await expect(legend).toContainText(entry);
+    await expect(area.getByText(source, { exact: true })).toBeVisible();
+    await expect(hatched).toHaveCount(name === "Long-term rent" ? 0 : 1);
+    await expect(learned).toHaveCount(name === "Long-term rent" ? 0 : 1);
+    await expect.poll(async () => pictures.at(-1)!.equals(await canvas.screenshot())).toBe(false);
+    pictures.push(await canvas.screenshot());
+    expect(await wineShare(page, area)).toBeGreaterThan(0.2);
+  }
+  // Pressing the active layer again keeps it.
+  await area.getByRole("button", { name: "Yearly income" }).click();
+  await expect(area.getByRole("button", { name: "Yearly income" })).toHaveAttribute("aria-pressed", "true");
+  expect(await first!.evaluate((element) => element.isConnected)).toBe(true);
+  expect(sent).toHaveLength(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("uncertain hexagons look different, and the rent hides without an estimate", async ({ page }) => {
+  let cells = live.cells.map((cell) => ({ ...cell, uncertain: false }));
+  await page.route("**/api/predict-grid", (route) => route.fulfill({ json: { ...live, cells } }));
+  const plain = async () => {
+    await page.goto("/map");
+    const map = mapOf(page);
+    await expect.poll(() => wineShare(page, map)).toBeGreaterThan(0.2);
+    await page.waitForTimeout(500); // the last road tiles
+    return map;
+  };
+  const before = await plain();
+  await expect(before.getByText(/^Hatched/)).toHaveCount(0);
+  const picture = await before.locator("canvas").screenshot();
+  await expect(before.getByRole("button", { name: "Long-term rent" })).toBeVisible();
+
+  cells = live.cells.map((cell) => ({ ...cell, uncertain: true, typical_rent: null }));
+  const after = await plain();
+  await expect(after.getByText(/^Hatched/)).toBeVisible();
+  expect(picture.equals(await after.locator("canvas").screenshot())).toBe(false);
+  await expect(after.getByRole("button", { name: "Long-term rent" })).toHaveCount(0);
+  await expect(after.getByRole("button", { name: "Nights booked" })).toBeVisible();
 });
