@@ -184,6 +184,23 @@ def test_every_choice_is_made_without_the_unseen_flats():
     assert seen == [set(flats.index[folds != fold]) for fold in range(ranges.FOLDS)]
 
 
+def test_the_less_strict_way_leaves_out_only_the_errors_of_the_own_fold():
+    flats = tirana_flats()
+    distance = pd.DataFrame({"below": 0.0, "above": 0.0}, index=flats.index)
+
+    def settle(known):
+        return lambda known, unseen: pd.Series(0.5, index=unseen.index)
+
+    widen_by, app, less_strict = ranges.ranges_of_the_app(flats, distance, settle, "nights")
+    outside, folds = (flats["nights_share"] - 0.5).abs(), cell_folds(flats)
+    assert widen_by == pytest.approx(ranges.find_widening(outside))
+    assert (app["high"] - 0.5).to_numpy() == pytest.approx(widen_by)
+    assert ranges.is_inside(flats["nights_share"], app).mean() >= 0.8
+    for fold in range(ranges.FOLDS):
+        expected = ranges.find_widening(outside[folds != fold])
+        assert (less_strict["high"] - 0.5)[folds == fold].to_numpy() == pytest.approx(expected)
+
+
 def test_known_coverage():
     flats = pd.DataFrame(
         {"cell": ["a", "a", "b", "c"], "distance_zone": ["centre", "centre", "middle", "edge"]}

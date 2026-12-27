@@ -189,6 +189,22 @@ def held_back_ranges(
     return pd.concat(widened).loc[flats.index], pd.concat(before).loc[flats.index]
 
 
+def ranges_of_the_app(
+    flats: pd.DataFrame, distance: pd.DataFrame, settle: Settle, target: str
+) -> tuple[float, pd.DataFrame, pd.DataFrame]:
+    """The number that widens the ranges of the app, learned from all these flats, and the range it gives each
+    flat. Then the same ranges widened without the errors of the flat's own fold, to measure how often they
+    hold. That is less strict than held_back_ranges(), because the predictions behind the other errors have
+    seen the fold. But the widening is learned from more flats, so it is closer to that of the app."""
+    likely = held_back(flats, settle_again(settle))
+    outside = outside_by(flats[REAL[target]], likely, distance, target)
+    widen_by = find_widening(outside)
+    folds = cell_folds(flats)
+    without_own = folds.map({fold: find_widening(outside[folds != fold]) for fold in range(FOLDS)})
+    make = RANGES[target]
+    return widen_by, make(likely, distance, widen_by), make(likely, distance, without_own)
+
+
 def settle_again(settle: Settle) -> Predict:
     """Makes every choice again on the known flats of each fold. So an unseen flat has no say at all."""
     return lambda known, unseen: settle(known)(known, unseen)
@@ -221,6 +237,10 @@ def is_inside(real: pd.Series, ranges: pd.DataFrame) -> pd.Series:
     return (real >= ranges["low"]) & (real <= ranges["high"])
 
 
+def typical_width(ranges: pd.DataFrame, times: float) -> float:
+    return round(float((ranges["high"] - ranges["low"]).median() * times), 1)
+
+
 def score_ranges(real: pd.Series, ranges: pd.DataFrame, flats: pd.DataFrame) -> dict:
     """How many real values fall inside, in percent, with a 95% interval from drawing whole cells again."""
     inside = is_inside(real, ranges) * 100.0
@@ -237,13 +257,13 @@ def score_ranges(real: pd.Series, ranges: pd.DataFrame, flats: pd.DataFrame) -> 
 
 
 def measure_coverage(root: Path = Path(".")) -> dict:
-    """Score the ranges of each version on the tuning half and save the result, together with the number that
-    widens the ranges of the app. That one is learned from the whole tuning half."""
+    """Score the ranges of each version on the tuning half, in a strict and in a less strict way, and save the
+    result. Beside it, the number that widens the ranges of the app and how wide they are."""
     flats = add_step_1(load_tuning(root), train_price(root))
     flats = add_step_1_nights(flats, train_nights(root))
     models = train_percentiles(root)
     eur_per_usd = json.loads((root / CURRENCY).read_text(encoding="utf-8"))["eur_per_usd"]
-    width_in = {"rate": ("typical_width_eur", eur_per_usd), "nights": ("typical_width_points", 100)}
+    units = {"rate": ("eur", eur_per_usd), "nights": ("points", 100)}
     scores = {
         "aim_percent": AIM * 100,
         "flats": len(flats),
@@ -252,16 +272,19 @@ def measure_coverage(root: Path = Path(".")) -> dict:
     }
     for target, candidates in versions(root).items():
         distance, real = distances(flats, models[target], target), flats[REAL[target]]
-        unit, times = width_in[target]
+        unit, times = units[target]
         scores[target] = {}
         for name, settle in candidates.items():
             ranges, before = held_back_ranges(flats, distance, settle, target)
-            width = (ranges["high"] - ranges["low"]).median() * times
+            widen_by, app, less_strict = ranges_of_the_app(flats, distance, settle, target)
+            inside = is_inside(real, less_strict) * 100.0
             scores[target][name] = {
                 **score_ranges(real, ranges, flats),
                 "coverage_before_widening_percent": round(float(is_inside(real, before).mean() * 100), 1),
-                unit: round(float(width), 1),
-                "widen_by": round(learn_widening(flats, distance, settle_again(settle), target), 4),
+                f"typical_width_{unit}": typical_width(ranges, times),
+                "less_strict_coverage_percent": with_interval(inside, draw_cells(flats)),
+                f"typical_width_in_the_app_{unit}": typical_width(app, times),
+                "widen_by": round(widen_by, 4),
             }
     save_scores(root, "ranges", scores)
     return scores

@@ -16,7 +16,7 @@
 
 123 flats, five folds of whole H3 cells. The intervals come from drawing the 10 cells again 1,000 times (seed 42).
 
-| | Inside, in percent | Before widening | Typical width | `widen_by` |
+| | Inside, in percent | Before widening | Typical width when measured | `widen_by` in the app |
 | --- | --- | --- | --- | --- |
 | **Price, other cities with tuning** | **82.1 (59.6 to 89.6)** | 83.7 | 37 euros | -0.025 |
 | Nights, baseline | 89.4 (78.9 to 96.0) | 67.5 | 72 points | 0.054 |
@@ -37,14 +37,14 @@ For price, `widen_by` is a logarithm: -0.025 brings each end about 2.5% closer. 
 
 One cell holds 55 of the 123 flats. When we hold it back, only 68 flats are left to learn from. The baseline then makes larger errors, so its ranges are widened by 0.148 instead of the 0.054 of the app. These wide ranges are then tested on the 55 flats of that cell.
 
-A second way to measure keeps the held-back predictions of all 123 flats and learns only `widen_by` without the fold. It is less strict, because the other predictions have seen the fold, but its ranges are closer to those of the app. Worked out once for this note:
+A second way to measure keeps the held-back predictions of all 123 flats and learns only `widen_by` without the fold. It is less strict, because the other predictions have seen the fold, but its widening is closer to that of the app. Both are saved, the second as `less_strict_coverage_percent`:
 
-| Inside, in percent | Strict, as saved | Second way | Typical width in the app |
+| Inside, in percent | Strict | Second way | Typical width in the app |
 | --- | --- | --- | --- |
-| Price | 82.1 | 82.9 | 33 euros |
-| Nights, baseline | 89.4 | 80.5 | 64 points |
-| Nights, level | 83.7 | 82.1 | 60 points |
-| Nights, tuning | 78.9 | 80.5 | 62 points |
+| Price | 82.1 | 82.9 (61.4 to 90.0) | 33 euros |
+| Nights, baseline | 89.4 | 80.5 (67.1 to 91.8) | 64 points |
+| Nights, level | 83.7 | 82.1 (67.1 to 91.9) | 60 points |
+| Nights, tuning | 78.9 | 80.5 (65.2 to 89.6) | 62 points |
 
 So do not read the 89.4 as "the baseline has the safest ranges". All four are close to 80%.
 
