@@ -1,9 +1,8 @@
-import { Map as Icon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { FlatForm } from "@/components/app/flat-form";
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { IncomeMap } from "@/components/app/income-map";
 
 const TITLE = "Where would this flat earn most?";
 
@@ -20,14 +19,11 @@ export default function MapPage() {
           <FlatForm wide />
         </Suspense>
       </div>
-      <Empty className="min-h-64 border">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <Icon aria-hidden="true" />
-          </EmptyMedia>
-          <EmptyTitle className="text-sm font-semibold">The map of Tirana arrives here</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
+      <Suspense
+        fallback={<div className="h-[60vh] min-h-96 rounded-lg border bg-muted" aria-label="Loading map" />}
+      >
+        <IncomeMap />
+      </Suspense>
     </div>
   );
 }

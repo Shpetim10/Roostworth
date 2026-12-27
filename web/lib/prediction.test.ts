@@ -3,10 +3,13 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import type { components } from "./api-types";
 import { DEFAULT_FLAT } from "./flat";
-import { fetchPrediction } from "./prediction";
+import { fetchGrid, fetchPrediction } from "./prediction";
 
 const example: components["schemas"]["PredictAnswer"] = JSON.parse(
   readFileSync(new URL("../../api/examples/predict.json", import.meta.url), "utf8"),
+);
+const grid: components["schemas"]["GridAnswer"] = JSON.parse(
+  readFileSync(new URL("../../api/examples/predict-grid.json", import.meta.url), "utf8"),
 );
 const body = JSON.stringify({ flat: DEFAULT_FLAT, pin: { lat: 41.327, lng: 19.819 } });
 
@@ -51,4 +54,34 @@ test("propagates cancellation so obsolete requests cannot complete normally", as
   controller.abort();
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(controller.signal.reason));
   await expect(fetchPrediction(body, controller.signal)).rejects.toThrow();
+});
+
+test("asks for the map with the flat only and reads the official example", async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json(grid));
+  vi.stubGlobal("fetch", fetch);
+  const result = await fetchGrid(DEFAULT_FLAT, new AbortController().signal);
+  expect(fetch.mock.calls[0][0]).toBe("/api/predict-grid");
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ flat: DEFAULT_FLAT });
+  expect(result.example).toBe(true);
+  expect(result.cells).toHaveLength(grid.cells.length);
+  expect(result.flats).toEqual(grid.flats);
+});
+
+test.each([
+  ["no cells", { ...grid, cells: [] }],
+  ["a cell that is not H3 resolution 8", { ...grid, cells: [{ ...grid.cells[0], cell: "tirana" }] }],
+  [
+    "an income out of order",
+    { ...grid, cells: [{ ...grid.cells[0], income: { low: 3, likely: 2, high: 1 } }] },
+  ],
+  ["a dot outside the drawn map", { ...grid, flats: [{ lat: 0, lng: 0 }] }],
+  ["no word on example data", { ...grid, example: undefined }],
+])("refuses a map answer with %s", async (_, answer) => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(answer)));
+  await expect(fetchGrid(DEFAULT_FLAT, new AbortController().signal)).rejects.toThrow();
+});
+
+test("a failed map request is an error, not an empty map", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({}, { status: 503 })));
+  await expect(fetchGrid(DEFAULT_FLAT, new AbortController().signal)).rejects.toThrow();
 });

@@ -90,6 +90,12 @@
   --positive-foreground: #FFFFFF;
   --highlight: #C6A477;
   --highlight-foreground: #7E5F33;
+  /* Hexagons of the map, low to high */
+  --map-1: #E3B9C4;
+  --map-2: #CE8A9C;
+  --map-3: #B25C74;
+  --map-4: #93304C;
+  --map-5: #681F35;
 }
 
 .dark {
@@ -128,6 +134,11 @@
   --positive-foreground: #220E16;
   --highlight: #C6A477;
   --highlight-foreground: #D9BD94;
+  --map-1: #612C3E;
+  --map-2: #7F384E;
+  --map-3: #9F465F;
+  --map-4: #BF5673;
+  --map-5: #D98A9E;
 }
 
 @layer base {

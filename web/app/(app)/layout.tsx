@@ -1,5 +1,6 @@
 import { AppSidebar } from "@/components/app/app-sidebar";
 import { FlatProvider } from "@/components/app/flat-provider";
+import { QueryProvider } from "@/components/app/query-provider";
 import { ThemeSwitch } from "@/components/app/theme-switch";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 
@@ -13,7 +14,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <SidebarTrigger />
             <ThemeSwitch />
           </header>
-          <div className="flex flex-1 flex-col gap-6 p-4 md:p-8">{children}</div>
+          <div className="flex flex-1 flex-col gap-6 p-4 md:p-8">
+            <QueryProvider>{children}</QueryProvider>
+          </div>
         </SidebarInset>
       </SidebarProvider>
     </FlatProvider>
