@@ -72,7 +72,7 @@ Task 4 in docs/plan.md is stuck. Read the task and its notes in docs/lab-notes/.
 - [x] 26. Add honest ranges (Opus 5.6)
 - [x] 27. Predict yearly income (Opus 5.6)
 - [x] 28. Show the hexagon map (Sonnet 5.6)
-- [ ] 29. Add map layers and warnings (Sonnet 5.6)
+- [x] 29. Add map layers and warnings (Sonnet 5.6)
 
 **Monday 28 December: reasons, money and the leak hunt**
 
