@@ -7,7 +7,7 @@ import { type AddLayerObject, type GeoJSONSource, Map as MapLibre, setWorkerUrl 
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { BANDS, dots, DRAWN_MAP, hexagons } from "@/lib/map";
+import { COLOURS, dots, DRAWN_MAP, hexagons, type LayerName } from "@/lib/map";
 import type { Grid } from "@/lib/prediction";
 import { cn } from "@/lib/utils";
 
@@ -17,11 +17,35 @@ setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url)
 const MAIN_ROADS = ["trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link"];
 const LINES = ["canal", "river", "stream"];
 
-/** All layers in the colours of the current theme. MapLibre cannot read CSS variables itself. */
+/** MapLibre cannot read CSS variables itself. */
+const colour = (name: string) =>
+  getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
+
+/** Thin diagonal lines that continue from tile to tile. Drawn twice as large, for sharp screens. */
+function hatch(lineColour: string) {
+  const size = 14;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext("2d")!;
+  context.strokeStyle = lineColour;
+  context.lineWidth = 2;
+  for (const start of [-size, 0, size]) {
+    context.moveTo(start - 2, size + 2);
+    context.lineTo(start + size + 2, -2);
+  }
+  context.stroke();
+  return context.getImageData(0, 0, size, size);
+}
+
+/** Lines in the text colour stand out on the two lowest colours, in the page colour on the others. */
+const hatches = () => ({
+  "hatch-low": hatch(colour("foreground")),
+  "hatch-high": hatch(colour("background")),
+});
+
+/** All layers in the colours of the current theme. */
 function layers() {
-  const style = getComputedStyle(document.documentElement);
-  const colour = (name: string) => style.getPropertyValue(`--${name}`).trim();
-  const bandColours = Array.from({ length: BANDS }, (_, band) => [band, colour(`map-${band + 1}`)]).flat();
+  const cellColours = Array.from({ length: COLOURS }, (_, n) => [n, colour(`map-${n + 1}`)]).flat();
 
   return [
     { id: "background", type: "background", paint: { "background-color": colour("muted") } },
@@ -65,8 +89,18 @@ function layers() {
       type: "fill",
       source: "cells",
       paint: {
-        "fill-color": ["match", ["get", "band"], ...bandColours, colour("muted")],
+        "fill-color": ["match", ["get", "colour"], ...cellColours, colour("muted")],
         "fill-opacity": 0.85,
+      },
+    },
+    {
+      id: "hatching",
+      type: "fill",
+      source: "cells",
+      filter: ["get", "hatched"],
+      paint: {
+        "fill-pattern": ["match", ["get", "colour"], [0, 1], "hatch-low", "hatch-high"],
+        "fill-opacity": 0.3,
       },
     },
     {
@@ -122,12 +156,14 @@ function createMap(container: HTMLElement) {
     pitchWithRotate: false,
     // The credit is part of the page below, in the colours of the theme.
     attributionControl: false,
-    locale: { "Map.Title": "Map of Tirana with predicted yearly income" },
+    locale: { "Map.Title": "Map of Tirana" },
   });
 }
 
+type HexagonMapProps = { grid: Grid | undefined; layer: LayerName; dimmed: boolean };
+
 /** Draws the background at once, and hexagons and dots as soon as there is an answer. */
-export function HexagonMap({ grid, dimmed }: { grid: Grid | undefined; dimmed: boolean }) {
+export function HexagonMap({ grid, layer, dimmed }: HexagonMapProps) {
   const container = useRef<HTMLDivElement>(null);
   /** Null until the map accepts data. */
   const [map, setMap] = useState<MapLibre | null>(null);
@@ -143,7 +179,10 @@ export function HexagonMap({ grid, dimmed }: { grid: Grid | undefined; dimmed: b
       return;
     }
     created.touchZoomRotate.disableRotation();
-    created.once("style.load", () => setMap(created));
+    created.once("style.load", () => {
+      for (const [name, image] of Object.entries(hatches())) created.addImage(name, image, { pixelRatio: 2 });
+      setMap(created);
+    });
     return () => {
       setMap(null);
       created.remove();
@@ -152,13 +191,14 @@ export function HexagonMap({ grid, dimmed }: { grid: Grid | undefined; dimmed: b
 
   useEffect(() => {
     if (!map) return;
-    map.getSource<GeoJSONSource>("cells")?.setData(hexagons(grid?.cells ?? []));
+    map.getSource<GeoJSONSource>("cells")?.setData(hexagons(grid?.cells ?? [], layer));
     map.getSource<GeoJSONSource>("flats")?.setData(dots(grid?.flats ?? []));
-  }, [map, grid]);
+  }, [map, grid, layer]);
 
   useEffect(() => {
     if (!map) return;
     const repaint = () => {
+      for (const [name, image] of Object.entries(hatches())) map.updateImage(name, image);
       for (const layer of layers()) {
         if (!("paint" in layer)) continue;
         for (const [name, value] of Object.entries(layer.paint ?? {}))

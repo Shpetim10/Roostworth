@@ -19,6 +19,11 @@ export function euro(value: number, locale: Locale = "en", decimals = 0): string
   return text.startsWith("-") ? `-€${text.slice(1)}` : `€${text}`;
 }
 
+/** count(68183) is "68,183". */
+export function count(value: number, locale: Locale = "en"): string {
+  return number(value, locale, 0);
+}
+
 /** Takes a share from 0 to 1: percent(0.641, "en", 1) is "64.1%". */
 export function percent(share: number, locale: Locale = "en", decimals = 0): string {
   return `${number(share * 100, locale, decimals)}%`;

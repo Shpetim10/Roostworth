@@ -3,13 +3,17 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { RotateCcw, TriangleAlert } from "lucide-react";
 import dynamic from "next/dynamic";
+import { useState } from "react";
 
 import { useFlat } from "@/components/app/flat-provider";
 import { SourceLabel } from "@/components/app/source-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Flat } from "@/lib/flat";
-import { fetchGrid } from "@/lib/prediction";
+import { count } from "@/lib/format";
+import { type LayerName, LAYERS, layersOf, legend } from "@/lib/map";
+import { fetchGrid, type Grid } from "@/lib/prediction";
 
 // MapLibre needs a browser.
 const HexagonMap = dynamic(() => import("@/components/app/hexagon-map").then((file) => file.HexagonMap), {
@@ -23,8 +27,64 @@ async function loadGrid(flat: Flat, signal: AbortSignal) {
   return fetchGrid(flat, AbortSignal.any([signal, AbortSignal.timeout(15_000)]));
 }
 
+function Legend({ cells, layer }: { cells: Grid["cells"]; layer: LayerName }) {
+  const { label, unit, predicted } = LAYERS[layer];
+  const hatched = predicted && cells.some((cell) => cell.uncertain);
+  return (
+    <div className="space-y-2">
+      <p>
+        <span className="font-semibold text-foreground">{label}</span>, {unit}
+      </p>
+      <ul aria-label="Legend" className="flex flex-wrap gap-x-4 gap-y-2 tabular-nums">
+        {legend(cells, layer).map(({ colour, text }) => (
+          <li key={colour} className="flex items-center gap-2">
+            {/* As see-through as the hexagons, so that both have the same colour. */}
+            <span
+              aria-hidden="true"
+              className="h-4 w-6 rounded-sm opacity-85"
+              style={{ backgroundColor: `var(--map-${colour + 1})` }}
+            />
+            {text}
+          </li>
+        ))}
+      </ul>
+      {hatched && (
+        <p className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="h-4 w-6 shrink-0 rounded-sm border bg-[repeating-linear-gradient(-45deg,var(--muted-foreground)_0_1px,transparent_1px_5px)]"
+          />
+          Hatched: few real flats nearby, so the model is guessing more.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** How many real flats are behind the colours and the dots. The counts are real, also in the example. */
+function Origin({ grid, layer }: { grid: Grid; layer: LayerName }) {
+  const { tirana_flats, other_city_flats } = grid.learned_from;
+  const learned = `from ${count(tirana_flats)} real listings in Tirana and ${count(other_city_flats)} in other cities.`;
+
+  if (grid.example)
+    return (
+      <>
+        <p>These colours and dots are made up. They are not predictions for your flat or real flats.</p>
+        {LAYERS[layer].predicted && <p>Our models learn {learned}</p>}
+      </>
+    );
+  return (
+    <p className="flex flex-wrap items-center gap-2">
+      <SourceLabel source="real" />
+      {LAYERS[layer].predicted && `Predicted ${learned} `}
+      The dots show {count(grid.flats.length)} real listings in Tirana, at rounded positions.
+    </p>
+  );
+}
+
 export function IncomeMap() {
   const { flat } = useFlat();
+  const [chosen, setChosen] = useState<LayerName>("income");
   const { data, isError, isFetching, refetch } = useQuery({
     // Only the flat. Money never becomes part of a request.
     queryKey: ["predict-grid", flat],
@@ -33,16 +93,39 @@ export function IncomeMap() {
     placeholderData: keepPreviousData,
   });
 
+  const available = data ? layersOf(data.cells) : [];
+  // The rent disappears for large flats. The choice comes back with the rent.
+  const layer = !data || available.includes(chosen) ? chosen : "income";
+
   return (
     <section aria-labelledby="income-map" aria-busy={isFetching} className="min-w-0 space-y-3">
       <div className="flex min-h-6 flex-wrap items-center gap-2">
         <h2 id="income-map" className="text-sm font-semibold">
-          Yearly income by area
+          {LAYERS[layer].label} by area
         </h2>
         {data?.example && <Badge variant="outline">Example data</Badge>}
       </div>
+      {data && (
+        <ToggleGroup
+          aria-label="Colour the map by"
+          variant="outline"
+          size="lg"
+          className="flex-wrap"
+          value={[layer]}
+          onValueChange={([name]) => {
+            // Pressing the active button again keeps it.
+            if (name) setChosen(name as LayerName);
+          }}
+        >
+          {available.map((name) => (
+            <ToggleGroupItem key={name} value={name} className="aria-pressed:border-primary">
+              {LAYERS[name].label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      )}
       <div className="relative h-[60vh] min-h-96 overflow-hidden rounded-lg border bg-muted">
-        <HexagonMap grid={data} dimmed={isFetching} />
+        <HexagonMap grid={data} layer={layer} dimmed={isFetching} />
         {isFetching && (
           <p
             role="status"
@@ -71,20 +154,13 @@ export function IncomeMap() {
         )}
       </div>
       {data && (
-        <div className="space-y-2 text-[12.5px] text-muted-foreground">
+        <div className="space-y-3 text-[12.5px] text-muted-foreground">
+          <Legend cells={data.cells} layer={layer} />
           <p className="flex flex-wrap items-center gap-2">
-            <SourceLabel source="predicted" />
-            Colours: the yearly income of the flat you described, before tax and costs, if it stood in that
-            hexagon.
+            <SourceLabel source={LAYERS[layer].predicted ? "predicted" : "reference"} />
+            Colours: {LAYERS[layer].meaning}, if the flat you described stood in that hexagon.
           </p>
-          {data.example ? (
-            <p>These colours and dots are made up. They are not predictions for your flat or real flats.</p>
-          ) : (
-            <p className="flex flex-wrap items-center gap-2">
-              <SourceLabel source="real" />
-              Dots: flats on Airbnb, at rounded positions.
-            </p>
-          )}
+          <Origin grid={data} layer={layer} />
         </div>
       )}
     </section>
