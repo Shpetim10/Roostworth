@@ -209,14 +209,19 @@ def held_back_nights(flats: pd.DataFrame, options: list[dict]) -> pd.Series:
     return held_back(flats, options, NIGHTS)
 
 
+def predict_level(known: pd.DataFrame, flats: pd.DataFrame, version: str = "europe") -> pd.Series:
+    """The share of nights: step 1 plus one number for Tirana, the average of what step 1 leaves over in the
+    known flats. There is nothing to choose. Europe did better than similar cities in step 1."""
+    first = STEP_1_NIGHTS[version]
+    level = (known["nights_share"] - known[first]).mean()
+    return (flats[first] + level).clip(0, 1)
+
+
 def held_back_level(flats: pd.DataFrame, version: str = "europe") -> pd.Series:
-    """The share of nights of each flat: step 1 plus one number for Tirana, the average of what step 1 leaves
-    over in the other folds. There is nothing to choose. Europe did better than similar cities in step 1."""
+    """The share of nights of each flat, with a level that comes from the other folds."""
     folds = cell_folds(flats)
-    first = flats[STEP_1_NIGHTS[version]]
-    left_over = flats["nights_share"] - first
-    level = folds.map({fold: left_over[folds != fold].mean() for fold in range(FOLDS)})
-    return (first + level).clip(0, 1)
+    parts = [predict_level(flats[folds != fold], flats[folds == fold], version) for fold in range(FOLDS)]
+    return pd.concat(parts).loc[flats.index]
 
 
 def typical_city(flats: pd.DataFrame, column: str) -> float:
