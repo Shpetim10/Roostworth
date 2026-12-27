@@ -379,5 +379,489 @@
         }
       ]
     }
+  },
+  "nights_other_cities": {
+    "folds": 5,
+    "europe": {
+      "flats": 68183,
+      "cities": 361,
+      "always_the_typical_nights": {
+        "error_points": 16.7,
+        "error_points_similar_cities": 19.22
+      },
+      "models": {
+        "ridge": {
+          "error_points": 16.08,
+          "error_points_similar_cities": 18.61
+        },
+        "random_forest": {
+          "error_points": 15.95,
+          "error_points_similar_cities": 18.39
+        },
+        "hist_gradient_boosting": {
+          "error_points": 15.78,
+          "error_points_similar_cities": 18.29
+        }
+      },
+      "best": "hist_gradient_boosting",
+      "best_with_real_ratios": {
+        "error_points": 15.27
+      }
+    },
+    "similar": {
+      "flats": 1376,
+      "cities": 6,
+      "always_the_typical_nights": {
+        "error_points": 19.22,
+        "error_points_similar_cities": 19.22
+      },
+      "models": {
+        "ridge": {
+          "error_points": 18.57,
+          "error_points_similar_cities": 18.57
+        },
+        "random_forest": {
+          "error_points": 18.61,
+          "error_points_similar_cities": 18.61
+        },
+        "hist_gradient_boosting": {
+          "error_points": 18.58,
+          "error_points_similar_cities": 18.58
+        }
+      },
+      "best": "ridge",
+      "best_with_real_ratios": {
+        "error_points": 18.08
+      }
+    }
+  },
+  "nights_tirana": {
+    "flats": 123,
+    "cells": 10,
+    "folds": 5,
+    "typical_nights_other_cities_percent": {
+      "europe": 31.8,
+      "similar": 29.9
+    },
+    "versions": {
+      "baseline": {
+        "nights_error_points": {
+          "value": 20.45,
+          "low": 15.62,
+          "high": 23.64
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "nights_error_points": 22.85
+          },
+          "middle": {
+            "flats": 32,
+            "nights_error_points": 16.99
+          },
+          "edge": {
+            "flats": 14,
+            "nights_error_points": 15.18
+          }
+        }
+      },
+      "tirana_only": {
+        "nights_error_points": {
+          "value": 23.6,
+          "low": 17.71,
+          "high": 26.21
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "nights_error_points": 25.08
+          },
+          "middle": {
+            "flats": 32,
+            "nights_error_points": 20.08
+          },
+          "edge": {
+            "flats": 14,
+            "nights_error_points": 23.52
+          }
+        }
+      },
+      "other_cities": {
+        "nights_error_points": {
+          "value": 18.6,
+          "low": 15.77,
+          "high": 20.78
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "nights_error_points": 20.32
+          },
+          "middle": {
+            "flats": 32,
+            "nights_error_points": 15.25
+          },
+          "edge": {
+            "flats": 14,
+            "nights_error_points": 16.79
+          }
+        }
+      },
+      "other_cities_similar": {
+        "nights_error_points": {
+          "value": 19.38,
+          "low": 16.54,
+          "high": 21.12
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "nights_error_points": 21.26
+          },
+          "middle": {
+            "flats": 32,
+            "nights_error_points": 15.9
+          },
+          "edge": {
+            "flats": 14,
+            "nights_error_points": 16.99
+          }
+        }
+      },
+      "other_cities_tuned": {
+        "nights_error_points": {
+          "value": 19.56,
+          "low": 16.29,
+          "high": 23.18
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "nights_error_points": 21.12
+          },
+          "middle": {
+            "flats": 32,
+            "nights_error_points": 16.95
+          },
+          "edge": {
+            "flats": 14,
+            "nights_error_points": 16.91
+          }
+        }
+      },
+      "other_cities_level": {
+        "nights_error_points": {
+          "value": 18.93,
+          "low": 15.91,
+          "high": 21.63
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "nights_error_points": 20.69
+          },
+          "middle": {
+            "flats": 32,
+            "nights_error_points": 15.62
+          },
+          "edge": {
+            "flats": 14,
+            "nights_error_points": 16.79
+          }
+        }
+      }
+    },
+    "gain_of_tuning_over": {
+      "baseline": {
+        "nights_error_points": {
+          "value": 0.89,
+          "low": -1.68,
+          "high": 1.67
+        }
+      },
+      "tirana_only": {
+        "nights_error_points": {
+          "value": 4.04,
+          "low": -1.09,
+          "high": 7.39
+        }
+      },
+      "other_cities": {
+        "nights_error_points": {
+          "value": -0.96,
+          "low": -2.91,
+          "high": -0.06
+        }
+      },
+      "other_cities_similar": {
+        "nights_error_points": {
+          "value": -0.18,
+          "low": -2.63,
+          "high": 1.09
+        }
+      },
+      "other_cities_level": {
+        "nights_error_points": {
+          "value": -0.63,
+          "low": -2.32,
+          "high": 0.04
+        }
+      }
+    },
+    "gain_of_level_over": {
+      "baseline": {
+        "nights_error_points": {
+          "value": 1.52,
+          "low": -0.69,
+          "high": 2.79
+        }
+      },
+      "tirana_only": {
+        "nights_error_points": {
+          "value": 4.67,
+          "low": 0.3,
+          "high": 7.6
+        }
+      },
+      "other_cities": {
+        "nights_error_points": {
+          "value": -0.33,
+          "low": -0.9,
+          "high": 0.04
+        }
+      },
+      "other_cities_similar": {
+        "nights_error_points": {
+          "value": 0.45,
+          "low": -1.09,
+          "high": 1.31
+        }
+      },
+      "other_cities_tuned": {
+        "nights_error_points": {
+          "value": 0.63,
+          "low": -0.04,
+          "high": 2.32
+        }
+      }
+    },
+    "with_real_ratios": {
+      "other_cities": {
+        "nights_error_points": {
+          "value": 18.7,
+          "low": 14.67,
+          "high": 19.93
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "nights_error_points": 20.69
+          },
+          "middle": {
+            "flats": 32,
+            "nights_error_points": 15.62
+          },
+          "edge": {
+            "flats": 14,
+            "nights_error_points": 14.81
+          }
+        }
+      },
+      "other_cities_similar": {
+        "nights_error_points": {
+          "value": 19.23,
+          "low": 15.02,
+          "high": 20.56
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "nights_error_points": 21.26
+          },
+          "middle": {
+            "flats": 32,
+            "nights_error_points": 15.86
+          },
+          "edge": {
+            "flats": 14,
+            "nights_error_points": 15.78
+          }
+        }
+      },
+      "other_cities_tuned": {
+        "nights_error_points": {
+          "value": 19.49,
+          "low": 14.82,
+          "high": 21.83
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "nights_error_points": 21.41
+          },
+          "middle": {
+            "flats": 32,
+            "nights_error_points": 16.88
+          },
+          "edge": {
+            "flats": 14,
+            "nights_error_points": 14.91
+          }
+        }
+      },
+      "other_cities_level": {
+        "nights_error_points": {
+          "value": 19.1,
+          "low": 14.63,
+          "high": 20.77
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "nights_error_points": 21.12
+          },
+          "middle": {
+            "flats": 32,
+            "nights_error_points": 16.09
+          },
+          "edge": {
+            "flats": 14,
+            "nights_error_points": 14.81
+          }
+        }
+      }
+    },
+    "tried": {
+      "tirana_only": [
+        {
+          "zone_rent_level": false,
+          "nearby_places": false,
+          "details": "rooms",
+          "alpha": 10000,
+          "error_points": 20.11
+        },
+        {
+          "zone_rent_level": false,
+          "nearby_places": true,
+          "details": "rooms",
+          "alpha": 1000,
+          "error_points": 20.08
+        },
+        {
+          "zone_rent_level": true,
+          "nearby_places": false,
+          "details": "rooms",
+          "alpha": 10000,
+          "error_points": 20.11
+        },
+        {
+          "zone_rent_level": true,
+          "nearby_places": true,
+          "details": "rooms",
+          "alpha": 10000,
+          "error_points": 20.09
+        },
+        {
+          "zone_rent_level": false,
+          "nearby_places": false,
+          "details": "all",
+          "alpha": 10000,
+          "error_points": 20.13
+        },
+        {
+          "zone_rent_level": false,
+          "nearby_places": true,
+          "details": "all",
+          "alpha": 10000,
+          "error_points": 20.11
+        },
+        {
+          "zone_rent_level": true,
+          "nearby_places": false,
+          "details": "all",
+          "alpha": 10000,
+          "error_points": 20.13
+        },
+        {
+          "zone_rent_level": true,
+          "nearby_places": true,
+          "details": "all",
+          "alpha": 10000,
+          "error_points": 20.11
+        }
+      ],
+      "other_cities_tuned": [
+        {
+          "slopes": [
+            "step_1"
+          ],
+          "step_1": "europe",
+          "alpha": 1,
+          "error_points": 18.82
+        },
+        {
+          "slopes": [
+            "step_1",
+            "distance_km"
+          ],
+          "step_1": "europe",
+          "alpha": 10,
+          "error_points": 18.81
+        },
+        {
+          "slopes": [
+            "step_1",
+            "zone_rent_level"
+          ],
+          "step_1": "europe",
+          "alpha": 10000,
+          "error_points": 18.93
+        },
+        {
+          "slopes": [
+            "distance_km",
+            "zone_rent_level"
+          ],
+          "step_1": "europe",
+          "alpha": 10000,
+          "error_points": 18.93
+        },
+        {
+          "slopes": [
+            "step_1"
+          ],
+          "step_1": "similar",
+          "alpha": 10000,
+          "error_points": 19.8
+        },
+        {
+          "slopes": [
+            "step_1",
+            "distance_km"
+          ],
+          "step_1": "similar",
+          "alpha": 10000,
+          "error_points": 19.81
+        },
+        {
+          "slopes": [
+            "step_1",
+            "zone_rent_level"
+          ],
+          "step_1": "similar",
+          "alpha": 10000,
+          "error_points": 19.81
+        },
+        {
+          "slopes": [
+            "distance_km",
+            "zone_rent_level"
+          ],
+          "step_1": "similar",
+          "alpha": 10000,
+          "error_points": 19.81
+        }
+      ]
+    }
   }
 }

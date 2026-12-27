@@ -35,6 +35,42 @@
       }
     }
   },
+  "nights": {
+    "europe": {
+      "best": "hist_gradient_boosting",
+      "settings": {
+        "ridge": {
+          "alpha": 1000
+        },
+        "random_forest": {
+          "min_samples_leaf": 5,
+          "max_features": 0.2
+        },
+        "hist_gradient_boosting": {
+          "max_iter": 600,
+          "max_leaf_nodes": 15,
+          "min_samples_leaf": 100
+        }
+      }
+    },
+    "similar": {
+      "best": "ridge",
+      "settings": {
+        "ridge": {
+          "alpha": 1000
+        },
+        "random_forest": {
+          "min_samples_leaf": 5,
+          "max_features": 0.2
+        },
+        "hist_gradient_boosting": {
+          "max_iter": 100,
+          "max_leaf_nodes": 7,
+          "min_samples_leaf": 100
+        }
+      }
+    }
+  },
   "price_tirana": {
     "tirana_only": {
       "zone_rent_level": false,
@@ -59,6 +95,39 @@
       ],
       "step_1": "europe",
       "alpha": 100
+    }
+  },
+  "nights_tirana": {
+    "tirana_only": {
+      "zone_rent_level": false,
+      "nearby_places": true,
+      "inputs": [
+        "bedrooms",
+        "guests",
+        "beds",
+        "baths",
+        "distance_km",
+        "places_bar_or_nightclub",
+        "places_bus_stop",
+        "places_cafe",
+        "places_park",
+        "places_restaurant",
+        "places_tourist_sight"
+      ],
+      "details": "rooms",
+      "alpha": 1000
+    },
+    "other_cities_tuned": {
+      "slopes": [
+        "step_1",
+        "distance_km"
+      ],
+      "step_1": "europe",
+      "inputs": [
+        "step_1_nights_europe",
+        "distance_km"
+      ],
+      "alpha": 10
     }
   }
 }

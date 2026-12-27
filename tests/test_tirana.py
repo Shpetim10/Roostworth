@@ -14,6 +14,7 @@ from ml.features import FEATURE_LIST
 from ml.split import DISTANCE_ZONES
 
 LEVEL = 50  # the typical rate of the made-up Tirana in dollars
+NIGHTS_LEVEL = 0.5  # its typical share of nights, 0.4 in the made-up other cities
 DETAILS = ["bedrooms", "guests", "beds", "baths", "amenity_wifi", "distance_km"]
 LISTS = {
     "every_city": DETAILS,
@@ -28,6 +29,7 @@ def tuning_flats(seed=0):
     cells = np.repeat(np.arange(9), np.arange(6, 15))
     flats = len(cells)
     relative = random.normal(0, 0.4, flats)
+    extra_nights = random.uniform(-0.25, 0.25, flats)
     table = pd.DataFrame(
         {
             "cell": [f"cell-{cell}" for cell in cells],
@@ -35,7 +37,9 @@ def tuning_flats(seed=0):
             "step_1_europe": relative,
             "step_1_similar": random.normal(0, 0.4, flats),
             "rate_usd": LEVEL * np.exp(relative + random.normal(0, 0.05, flats)),
-            "nights_share": 0.5,
+            "step_1_nights_europe": extra_nights,
+            "step_1_nights_similar": random.normal(0, 0.15, flats),
+            "nights_share": NIGHTS_LEVEL + extra_nights + random.normal(0, 0.02, flats),
             "zone_rent_level": random.uniform(0.8, 1.3, flats),
             **{name: random.integers(0, 5, flats).astype(float) for name in DETAILS},
             **{name: random.integers(0, 50, flats).astype(float) for name in ("places_cafe", "places_park")},
@@ -48,7 +52,12 @@ def tuning_flats(seed=0):
 def root(tmp_path, monkeypatch):
     """The files that step 2 reads. Step 1 is replaced by the two columns of the made-up flats."""
     others = pd.DataFrame(
-        {"country": "A", "city": ["Big"] * 3 + ["Small"], "rate_usd": [90, 100, 110, 200.0]}
+        {
+            "country": "A",
+            "city": ["Big"] * 3 + ["Small"],
+            "rate_usd": [90, 100, 110, 200.0],
+            "nights_share": [0.1, 0.2, 0.3, 0.6],
+        }
     )
     for path in (FEATURE_LIST, CURRENCY, VALIDATION):
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
@@ -184,10 +193,145 @@ def test_the_same_scores_twice_and_other_results_stay(root):
     assert min(errors, key=errors.get) == "other_cities_tuned"
 
 
-def test_the_saved_settings_are_among_the_options():
-    saved = json.loads(BEST_PARAMS.read_text(encoding="utf-8"))["price_tirana"]
-    options = {"tirana_only": tirana.tirana_only_options(), "other_cities_tuned": tirana.tuned_options()}
+@pytest.mark.parametrize(
+    "name, tuned", [("price_tirana", tirana.tuned_options), ("nights_tirana", tirana.tuned_nights_options)]
+)
+def test_the_saved_settings_are_among_the_options(name, tuned):
+    saved = json.loads(BEST_PARAMS.read_text(encoding="utf-8"))[name]
+    options = {"tirana_only": tirana.tirana_only_options(), "other_cities_tuned": tuned()}
     assert set(saved) == set(options)
     for name, chosen in saved.items():
         assert chosen["alpha"] in tirana.ALPHAS
         assert {key: value for key, value in chosen.items() if key != "alpha"} in options[name]
+
+
+class NightsModel:
+    """A made-up step 1 model for nights: dearer than predicted means fewer nights."""
+
+    def predict(self, flats):
+        return flats["predicted_relative_rate"] - 1 - flats["log_price_ratio"]
+
+
+def test_nights_have_as_many_options_as_tirana_only_and_at_most_two_slopes(root):
+    options = tirana.tuned_nights_options()
+    assert len(options) == len(tirana.tirana_only_options(root)) == 8
+    for option in options:
+        assert len(option["inputs"]) == len(option["slopes"]) <= 2
+        assert set(option["inputs"]) <= {
+            tirana.STEP_1_NIGHTS[option["step_1"]],
+            "distance_km",
+            "zone_rent_level",
+        }
+
+
+def test_step_1_gets_a_price_ratio_of_1_unless_a_real_one_is_given():
+    flats = tuning_flats().assign(step_1_europe=np.log(1.2))
+    models = {"europe": NightsModel()}
+    new = tirana.add_step_1_nights(flats, models)
+    assert new["step_1_nights_europe"].to_numpy() == pytest.approx(0.2)
+    changed = tirana.add_step_1_nights(flats.assign(rate_usd=1.0), models)
+    pd.testing.assert_series_equal(changed["step_1_nights_europe"], new["step_1_nights_europe"])
+    real = tirana.add_step_1_nights(flats, models, pd.Series(np.e, index=flats.index))
+    assert real["step_1_nights_europe"].to_numpy() == pytest.approx(-0.8)
+
+
+def test_the_correction_finds_the_nights_level_of_tirana():
+    """Held back so strongly that no slope is left, only the level is corrected."""
+    flats = tuning_flats()
+    option = {"step_1": "europe", "inputs": ["step_1_nights_europe"], "alpha": 1e12}
+    predicted = tirana.predict_nights(tirana.fit_nights(flats, option), flats, option)
+    level = predicted - flats["step_1_nights_europe"]
+    assert level.to_numpy() == pytest.approx(NIGHTS_LEVEL, abs=0.01)
+    assert tirana.points_off(flats, predicted).mean() < 3
+
+
+def test_nights_stay_between_0_and_1():
+    flats = tuning_flats()
+    option = {"step_1": "europe", "inputs": ["step_1_nights_europe"], "alpha": 1e12}
+    pipeline = tirana.fit_nights(flats, option)
+    extreme = flats.assign(step_1_nights_europe=np.where(np.arange(len(flats)) % 2, 3.0, -3.0))
+    assert set(tirana.predict_nights(pipeline, extreme, option)) == {0.0, 1.0}
+
+
+def test_a_flat_has_no_say_in_its_own_nights(root):
+    flats = tuning_flats()
+    for options in (tirana.tuned_nights_options(), tirana.tirana_only_options(root)):
+        before = tirana.held_back_nights(flats, options)
+        assert before.index.equals(flats.index)
+        for _, fold in flats.groupby(cell_folds(flats)):
+            changed = flats.copy()
+            changed.loc[fold.index, "nights_share"] = np.random.default_rng(0).uniform(0, 1, len(fold))
+            changed.loc[fold.index, "rate_usd"] = 1.0
+            after = tirana.held_back_nights(changed, options)
+            pd.testing.assert_series_equal(after.loc[fold.index], before.loc[fold.index])
+            assert not after.equals(before)
+
+
+def test_only_the_level_is_the_average_of_what_the_other_folds_leave_over():
+    flats = tuning_flats()
+    predicted = tirana.held_back_level(flats)
+    folds = cell_folds(flats)
+    for fold in range(tirana.FOLDS):
+        known = flats[folds != fold]
+        level = (known["nights_share"] - known["step_1_nights_europe"]).mean()
+        expected = flats.loc[folds == fold, "step_1_nights_europe"] + level
+        assert predicted[folds == fold].to_numpy() == pytest.approx(expected.to_numpy())
+
+
+def test_a_flat_has_no_say_in_the_level_that_predicts_it():
+    flats = tuning_flats()
+    before = tirana.held_back_level(flats)
+    for _, fold in flats.groupby(cell_folds(flats)):
+        changed = flats.copy()
+        changed.loc[fold.index, "nights_share"] = 1.0
+        after = tirana.held_back_level(changed)
+        pd.testing.assert_series_equal(after.loc[fold.index], before.loc[fold.index])
+        assert not after.equals(before)
+
+
+def test_known_errors_of_nights():
+    flats = pd.DataFrame(
+        {"cell": ["a", "b"], "distance_zone": ["centre", "edge"], "nights_share": [0.5, 0.2]}, index=[7, 3]
+    )
+    predicted = {
+        "baseline": pd.Series([0.2, 0.5], index=[7, 3]),
+        "other_cities_tuned": pd.Series([0.4, 0.4], index=[7, 3]),
+    }
+    scores = tirana.score_nights(flats, predicted)
+    tuned = scores["versions"]["other_cities_tuned"]
+    assert tuned["nights_error_points"] == {"value": 15, "low": 10, "high": 20}
+    assert tuned["zones"]["edge"] == {"flats": 1, "nights_error_points": 20}
+    gain = scores["gain_of_tuning_over"]["baseline"]["nights_error_points"]
+    assert gain == {"value": 15, "low": 10, "high": 20}
+
+
+def test_the_same_nights_scores_twice_and_other_results_stay(root, monkeypatch):
+    monkeypatch.setattr(tirana, "train_nights", lambda root: {})
+    seen = []
+
+    def add_step_1_nights(flats, models, ratio=1.0):
+        seen.append(ratio)
+        return flats
+
+    monkeypatch.setattr(tirana, "add_step_1_nights", add_step_1_nights)
+    scores = tirana.compare_nights(root)
+    files = [root / BEST_PARAMS, root / VALIDATION]
+    first = [file.read_text(encoding="utf-8") for file in files]
+    tirana.compare_nights(root)
+    assert [file.read_text(encoding="utf-8") for file in files] == first
+
+    flats = tuning_flats()
+    held_back = tirana.held_back_rate(flats, tirana.tuned_options(root))
+    assert seen[0] == 1.0  # the scores
+    pd.testing.assert_series_equal(seen[1], flats["rate_usd"] / held_back)  # only the warning beside them
+
+    settings, saved = (json.loads(text) for text in first)
+    assert settings["price"] == {"europe": 1}
+    assert settings["nights_tirana"]["other_cities_tuned"]["step_1"] == "europe"
+    assert saved == {"baseline": {"flats": 1}, "nights_tirana": scores}
+    assert scores["typical_nights_other_cities_percent"] == {"europe": 40, "similar": 20}
+    from_tirana = {"other_cities_tuned", "other_cities_level"}  # the two that know its level
+    assert set(scores["with_real_ratios"]) == {"other_cities", "other_cities_similar", *from_tirana}
+    errors = {name: version["nights_error_points"]["value"] for name, version in scores["versions"].items()}
+    assert set(sorted(errors, key=errors.get)[:2]) == from_tirana
+    assert set(scores["gain_of_level_over"]) == set(errors) - {"other_cities_level"}

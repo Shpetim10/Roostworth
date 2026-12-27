@@ -7,13 +7,20 @@ from similar cities is chosen with folds of whole H3 cells. To score it, that ch
 fold, so no flat has a say in the model that predicts it. Tirana only is chosen and scored in the same way,
 from the same number of options.
 
-Input: the step 1 models, the tuning half and the typical price of the other cities.
-Output: the fitted correction, its settings in ml/best_params.json, and the four versions with their errors in
-models/validation.json.
+Nights go the same way, in shares of a year instead of logarithms, with at most two slopes. Every flat counts
+as a new one, without a real price, so step 1 gets a price ratio of 1. The errors with real price ratios are
+saved beside it, only to show how flattering they would be. For nights there is one more version, which
+corrects only the level. It was added after the results of the others were known.
+
+Input: the step 1 models, the tuning half, and the typical price and nights of the other cities.
+Output: the fitted corrections, their settings in ml/best_params.json, and the four versions with their errors
+in models/validation.json.
 """
 
 import json
+from collections.abc import Callable
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -23,10 +30,13 @@ from ml.baseline import FOLDS, cell_folds, held_back_baseline, save_scores
 from ml.contract import CURRENCY
 from ml.europe import (
     BEST_PARAMS,
+    add_price,
     city_of,
     load_versions,
+    predict_relative_nights,
     predict_relative_rate,
     read_inputs,
+    train_nights,
     train_price,
 )
 from ml.features import FEATURE_LIST, ROOMS
@@ -38,11 +48,24 @@ DRAWS = 1000
 ALPHAS = [1, 10, 100, 1000, 10000]  # the same as for Ridge in step 1
 INTERVAL = ["value", "low", "high"]
 STEP_1 = {"europe": "step_1_europe", "similar": "step_1_similar"}
+STEP_1_NIGHTS = {"europe": "step_1_nights_europe", "similar": "step_1_nights_similar"}
 
 
 def add_step_1(flats: pd.DataFrame, models: dict[str, Pipeline]) -> pd.DataFrame:
     """The flats with the first prediction of each step 1 model, the logarithm of the relative rate."""
     first = {STEP_1[name]: np.log(predict_relative_rate(model, flats)) for name, model in models.items()}
+    return flats.assign(**first)
+
+
+def add_step_1_nights(
+    flats: pd.DataFrame, models: dict[str, Pipeline], ratio: pd.Series | float = 1.0
+) -> pd.DataFrame:
+    """The flats with the first prediction of nights of each step 1 model, relative to a typical flat. It
+    needs the first prediction of the price. The ratio is the real price divided by the predicted one."""
+    first = {}
+    for name, model in models.items():
+        with_price = add_price(flats, np.exp(flats[STEP_1[name]]), ratio)
+        first[STEP_1_NIGHTS[name]] = predict_relative_nights(model, with_price)
     return flats.assign(**first)
 
 
@@ -66,6 +89,22 @@ def tuned_options(root: Path = Path(".")) -> list[dict]:
     ]
 
 
+def tuned_nights_options() -> list[dict]:
+    """The options for nights from other cities with tuning: which cities, and at most two slopes. A strongly
+    held back Ridge model has no slopes at all, so correcting only the level is always among them."""
+    slopes = [["step_1"], ["step_1", "distance_km"], ["step_1", "zone_rent_level"]]
+    slopes.append(["distance_km", "zone_rent_level"])
+    return [
+        {
+            "slopes": names,
+            "step_1": version,
+            "inputs": [column if name == "step_1" else name for name in names],
+        }
+        for version, column in STEP_1_NIGHTS.items()
+        for names in slopes
+    ]
+
+
 def tirana_only_options(root: Path = Path(".")) -> list[dict]:
     """The options for Tirana only: rooms and distance, or everything step 1 also knows about a flat."""
     details = {"rooms": [*ROOMS, "distance_km"], "all": read_inputs(root)}
@@ -76,9 +115,11 @@ def tirana_only_options(root: Path = Path(".")) -> list[dict]:
     ]
 
 
-def first_prediction(flats: pd.DataFrame, option: dict) -> pd.Series | float:
+def first_prediction(
+    flats: pd.DataFrame, option: dict, columns: dict[str, str] = STEP_1
+) -> pd.Series | float:
     """Where the Ridge model starts: at step 1, or at zero for Tirana only."""
-    return flats[STEP_1[option["step_1"]]] if "step_1" in option else 0.0
+    return flats[columns[option["step_1"]]] if "step_1" in option else 0.0
 
 
 def fit_rate(flats: pd.DataFrame, option: dict) -> Pipeline:
@@ -97,7 +138,37 @@ def percent_off(flats: pd.DataFrame, predicted: pd.Series) -> pd.Series:
     return (predicted / flats["rate_usd"] - 1).abs() * 100
 
 
-def choose(flats: pd.DataFrame, options: list[dict]) -> tuple[dict, list[dict]]:
+def fit_nights(flats: pd.DataFrame, option: dict) -> Pipeline:
+    """A Ridge model of the share of nights, minus the first prediction."""
+    left_over = flats["nights_share"] - first_prediction(flats, option, STEP_1_NIGHTS)
+    return build_pipeline("ridge", {"alpha": option["alpha"]}, option["inputs"]).fit(flats, left_over)
+
+
+def predict_nights(pipeline: Pipeline, flats: pd.DataFrame, option: dict) -> pd.Series:
+    """The share of nights, from 0 to 1: the first prediction with the correction on top."""
+    corrected = first_prediction(flats, option, STEP_1_NIGHTS) + pipeline.predict(flats)
+    return pd.Series(corrected, index=flats.index).clip(0, 1)
+
+
+def points_off(flats: pd.DataFrame, predicted: pd.Series) -> pd.Series:
+    """How far off each prediction is, up or down, in percentage points of a year."""
+    return (predicted - flats["nights_share"]).abs() * 100
+
+
+class Target(NamedTuple):
+    """What step 2 needs to know about the rate or the nights."""
+
+    fit: Callable
+    predict: Callable
+    off: Callable
+    error: str
+
+
+RATE = Target(fit_rate, predict_rate, percent_off, "error_percent")
+NIGHTS = Target(fit_nights, predict_nights, points_off, "error_points")
+
+
+def choose(flats: pd.DataFrame, options: list[dict], target: Target = RATE) -> tuple[dict, list[dict]]:
     """The option with the lowest error on held-back cells, and every option with its best alpha and error.
     In a tie the first one wins, which is the simplest."""
     folds = cell_folds(flats)
@@ -107,30 +178,55 @@ def choose(flats: pd.DataFrame, options: list[dict]) -> tuple[dict, list[dict]]:
         for alpha in ALPHAS:
             candidate = {**option, "alpha": alpha}
             parts = [
-                predict_rate(fit_rate(flats[folds != fold], candidate), flats[folds == fold], candidate)
+                target.predict(target.fit(flats[folds != fold], candidate), flats[folds == fold], candidate)
                 for fold in range(FOLDS)
             ]
-            errors[alpha] = float(percent_off(flats, pd.concat(parts).loc[flats.index]).mean())
+            errors[alpha] = float(target.off(flats, pd.concat(parts).loc[flats.index]).mean())
         alpha = min(errors, key=errors.get)
-        tried.append({**option, "alpha": alpha, "error_percent": errors[alpha]})
-    best = min(tried, key=lambda option: option["error_percent"])
-    return {name: value for name, value in best.items() if name != "error_percent"}, tried
+        tried.append({**option, "alpha": alpha, target.error: errors[alpha]})
+    best = min(tried, key=lambda option: option[target.error])
+    return {name: value for name, value in best.items() if name != target.error}, tried
 
 
-def held_back_rate(flats: pd.DataFrame, options: list[dict]) -> pd.Series:
-    """The rate of each flat in dollars. The option is chosen and fitted on the other folds only."""
+def held_back(flats: pd.DataFrame, options: list[dict], target: Target) -> pd.Series:
+    """The prediction for each flat. The option is chosen and fitted on the other folds only."""
     folds = cell_folds(flats)
     parts = []
     for fold in range(FOLDS):
         known = flats[folds != fold]
-        option, _ = choose(known, options)
-        parts.append(predict_rate(fit_rate(known, option), flats[folds == fold], option))
+        option, _ = choose(known, options, target)
+        parts.append(target.predict(target.fit(known, option), flats[folds == fold], option))
     return pd.concat(parts).loc[flats.index]
 
 
+def held_back_rate(flats: pd.DataFrame, options: list[dict]) -> pd.Series:
+    """The rate of each flat in dollars, from models that have not seen it."""
+    return held_back(flats, options, RATE)
+
+
+def held_back_nights(flats: pd.DataFrame, options: list[dict]) -> pd.Series:
+    """The share of nights of each flat, from models that have not seen it."""
+    return held_back(flats, options, NIGHTS)
+
+
+def held_back_level(flats: pd.DataFrame, version: str = "europe") -> pd.Series:
+    """The share of nights of each flat: step 1 plus one number for Tirana, the average of what step 1 leaves
+    over in the other folds. There is nothing to choose. Europe did better than similar cities in step 1."""
+    folds = cell_folds(flats)
+    first = flats[STEP_1_NIGHTS[version]]
+    left_over = flats["nights_share"] - first
+    level = folds.map({fold: left_over[folds != fold].mean() for fold in range(FOLDS)})
+    return (first + level).clip(0, 1)
+
+
+def typical_city(flats: pd.DataFrame, column: str) -> float:
+    """What is typical in the other cities: the median city, by the median flat of each."""
+    return float(flats[column].astype("float64").groupby(city_of(flats)).median().median())
+
+
 def typical_rate(flats: pd.DataFrame) -> float:
-    """The typical rate of the other cities in dollars: the median city, by the median flat of each."""
-    return float(flats["rate_usd"].astype("float64").groupby(city_of(flats)).median().median())
+    """The typical rate of the other cities in dollars."""
+    return typical_city(flats, "rate_usd")
 
 
 def draw_cells(flats: pd.DataFrame) -> np.ndarray:
@@ -149,9 +245,7 @@ def with_interval(values: pd.Series, draws: np.ndarray) -> dict[str, float]:
 
 
 def score_versions(flats: pd.DataFrame, predicted: dict[str, pd.Series], eur_per_usd: float) -> dict:
-    """The errors of each version on the same flats and the same draws, and what tuning gains over the
-    others. A gain is the error of the other version minus the error with tuning."""
-    draws = draw_cells(flats)
+    """The errors of the rate of each version, in euros and in percent."""
     off = {
         name: pd.DataFrame(
             {
@@ -161,6 +255,31 @@ def score_versions(flats: pd.DataFrame, predicted: dict[str, pd.Series], eur_per
         )
         for name, rate in predicted.items()
     }
+    return score_errors(flats, off)
+
+
+def score_nights(flats: pd.DataFrame, predicted: dict[str, pd.Series]) -> dict:
+    """The errors of the nights of each version, in percentage points."""
+    off = {
+        name: pd.DataFrame({"nights_error_points": points_off(flats, share)})
+        for name, share in predicted.items()
+    }
+    return score_errors(flats, off)
+
+
+def gains_over(off: dict[str, pd.DataFrame], better: str, draws: np.ndarray) -> dict:
+    """The error of each other version minus the error of this one."""
+    return {
+        name: {kind: with_interval(errors[kind] - off[better][kind], draws) for kind in errors}
+        for name, errors in off.items()
+        if name != better
+    }
+
+
+def score_errors(flats: pd.DataFrame, off: dict[str, pd.DataFrame]) -> dict:
+    """The errors of each version on the same flats and the same draws, and what tuning gains over the
+    others. A gain is the error of the other version minus the error with tuning."""
+    draws = draw_cells(flats)
     versions = {}
     for name, errors in off.items():
         zones = {}
@@ -168,17 +287,37 @@ def score_versions(flats: pd.DataFrame, predicted: dict[str, pd.Series], eur_per
             here = errors[flats["distance_zone"] == zone]
             zones[zone] = {"flats": len(here), **here.mean().astype(float).round(2).to_dict()}
         versions[name] = {**{kind: with_interval(errors[kind], draws) for kind in errors}, "zones": zones}
-    tuned = off["other_cities_tuned"]
-    gains = {
-        name: {kind: with_interval(errors[kind] - tuned[kind], draws) for kind in errors}
-        for name, errors in off.items()
-        if name != "other_cities_tuned"
-    }
-    return {"versions": versions, "gain_of_tuning_over": gains}
+    scores = {"versions": versions, "gain_of_tuning_over": gains_over(off, "other_cities_tuned", draws)}
+    if "other_cities_level" in off:
+        scores["gain_of_level_over"] = gains_over(off, "other_cities_level", draws)
+    return scores
+
+
+def choose_all(
+    flats: pd.DataFrame, options: dict[str, list[dict]], target: Target
+) -> tuple[dict[str, dict], dict[str, list[dict]]]:
+    """For each version, the option chosen on the whole tuning half, and all that were tried."""
+    chosen, tried = {}, {}
+    for name, candidates in options.items():
+        chosen[name], results = choose(flats, candidates, target)
+        tried[name] = [
+            {key: value for key, value in result.items() if key != "inputs"}
+            | {target.error: round(result[target.error], 2)}
+            for result in results
+        ]
+    return chosen, tried
+
+
+def save_settings(root: Path, name: str, chosen: dict) -> None:
+    """Write the chosen options under their name in ml/best_params.json. The others stay."""
+    path = root / BEST_PARAMS
+    settings = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**settings, name: chosen}, indent=2) + "\n", encoding="utf-8")
 
 
 def compare_versions(root: Path = Path(".")) -> dict:
-    """Score the four versions on the tuning half, other cities without tuning also for similar cities only.
+    """Score the four versions of the price on the tuning half, other cities without tuning also for similar
+    cities only.
     Save the scores, and the chosen settings for training."""
     flats = add_step_1(load_tuning(root), train_price(root))
     typical = {name: typical_rate(others) for name, others in load_versions(root).items()}
@@ -192,14 +331,7 @@ def compare_versions(root: Path = Path(".")) -> dict:
         "other_cities_similar": np.exp(flats[STEP_1["similar"]]) * typical["similar"],
         "other_cities_tuned": held_back_rate(flats, options["other_cities_tuned"]),
     }
-    chosen, tried = {}, {}
-    for name, candidates in options.items():
-        chosen[name], results = choose(flats, candidates)
-        tried[name] = [
-            {key: value for key, value in result.items() if key != "inputs"}
-            | {"error_percent": round(result["error_percent"], 2)}
-            for result in results
-        ]
+    chosen, tried = choose_all(flats, options, RATE)
     scores = {
         "flats": len(flats),
         "cells": int(flats["cell"].nunique()),
@@ -210,19 +342,70 @@ def compare_versions(root: Path = Path(".")) -> dict:
         **score_versions(flats, predicted, eur_per_usd),
         "tried": tried,
     }
-    path = root / BEST_PARAMS
-    settings = json.loads(path.read_text(encoding="utf-8"))
-    path.write_text(json.dumps({**settings, "price_tirana": chosen}, indent=2) + "\n", encoding="utf-8")
+    save_settings(root, "price_tirana", chosen)
     save_scores(root, "price_tirana", scores)
     return scores
 
 
-if __name__ == "__main__":
-    result = compare_versions()
+def nights_versions(
+    flats: pd.DataFrame, typical: dict[str, float], options: dict[str, list[dict]]
+) -> dict[str, pd.Series]:
+    """The share of nights of each flat in every version that uses step 1."""
+    return {
+        "other_cities": (flats[STEP_1_NIGHTS["europe"]] + typical["europe"]).clip(0, 1),
+        "other_cities_similar": (flats[STEP_1_NIGHTS["similar"]] + typical["similar"]).clip(0, 1),
+        "other_cities_tuned": held_back_nights(flats, options["other_cities_tuned"]),
+        "other_cities_level": held_back_level(flats),
+    }
+
+
+def compare_nights(root: Path = Path(".")) -> dict:
+    """Score the same versions for nights, with every flat as a new one. Beside it, only as a warning, the
+    errors with the real price divided by the price that the tuned price model predicts for a held-back flat.
+    Save the scores, and the chosen settings for training."""
+    priced = add_step_1(load_tuning(root), train_price(root))
+    models = train_nights(root)
+    flats = add_step_1_nights(priced, models)
+    real_ratio = priced["rate_usd"] / held_back_rate(priced, tuned_options(root))
+    typical = {name: typical_city(others, "nights_share") for name, others in load_versions(root).items()}
+    options = {"tirana_only": tirana_only_options(root), "other_cities_tuned": tuned_nights_options()}
+    predicted = {
+        "baseline": held_back_baseline(flats)["nights_share"],
+        "tirana_only": held_back_nights(flats, options["tirana_only"]),
+        **nights_versions(flats, typical, options),
+    }
+    flattered = nights_versions(add_step_1_nights(priced, models, real_ratio), typical, options)
+    chosen, tried = choose_all(flats, options, NIGHTS)
+    scores = {
+        "flats": len(flats),
+        "cells": int(flats["cell"].nunique()),
+        "folds": FOLDS,
+        "typical_nights_other_cities_percent": {
+            name: round(share * 100, 1) for name, share in typical.items()
+        },
+        **score_nights(flats, predicted),
+        "with_real_ratios": score_nights(flats, flattered)["versions"],
+        "tried": tried,
+    }
+    save_settings(root, "nights_tirana", chosen)
+    save_scores(root, "nights_tirana", scores)
+    return scores
+
+
+def print_scores(result: dict) -> None:
     for version, version_scores in result["versions"].items():
         print(version, {name: value for name, value in version_scores.items() if name != "zones"})
         print("  ", version_scores["zones"])
     for version, gain in result["gain_of_tuning_over"].items():
         print("gain of tuning over", version, gain)
+    for version, gain in result.get("gain_of_level_over", {}).items():
+        print("gain of the level only over", version, gain)
+    for version, version_scores in result.get("with_real_ratios", {}).items():
+        print("with real price ratios", version, version_scores["nights_error_points"])
     for version, tries in result["tried"].items():
         print(version, *tries, sep="\n  ")
+
+
+if __name__ == "__main__":
+    print_scores(compare_versions())
+    print_scores(compare_nights())
