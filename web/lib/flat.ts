@@ -1,0 +1,193 @@
+// The flat, its pin and the money of the user, and how they travel.
+// The flat and the pin go after the ? of the address. Money never does: it stays in the browser, or goes
+// after the # of a share link, which browsers do not send to a server.
+import { z } from "zod";
+
+import type { components } from "./api-types";
+
+export type Flat = components["schemas"]["Flat"];
+export type Pin = components["schemas"]["Pin"];
+/** A flat and where it stands. The pin is null until the user sets one. */
+export type Place = { flat: Flat; pin: Pin | null };
+
+export const AMENITIES = [
+  "wifi",
+  "air_conditioning",
+  "heating",
+  "tv",
+  "kitchen",
+  "washer",
+  "dryer",
+  "dishwasher",
+  "microwave",
+  "oven",
+  "coffee_maker",
+  "hair_dryer",
+  "iron",
+  "dedicated_workspace",
+  "elevator",
+  "private_entrance",
+  "patio_or_balcony",
+  "backyard",
+  "bbq_grill",
+  "pool",
+  "gym",
+  "bathtub",
+  "indoor_fireplace",
+  "free_parking_on_premises",
+  "paid_parking_on_premises",
+  "free_street_parking",
+  "crib",
+  "high_chair",
+  "pets_allowed",
+  "long_term_stays_allowed",
+] as const;
+
+/** The same fields and limits as Flat in api/schemas.py. The tests compare the two. */
+export const flatSchema = z.strictObject({
+  bedrooms: z.int().min(0).max(6),
+  guests: z.int().min(1).max(16),
+  beds: z.int().min(1).max(16),
+  baths: z.number().min(0.5).max(6).multipleOf(0.5),
+  amenities: z.array(z.enum(AMENITIES)).refine((list) => new Set(list).size === list.length),
+  min_nights: z.int().min(1).max(30).nullable(),
+  professional_management: z.boolean().nullable(),
+  cleaning_fee: z.number().min(0).max(200).nullable(),
+});
+
+export const pinSchema = z.strictObject({
+  lat: z.number().min(41.29).max(41.354),
+  lng: z.number().min(19.773).max(19.861),
+});
+
+const amount = z.number().min(0).nullable();
+
+/** What the user typed, in euros. Null means not entered. */
+export const moneySchema = z.strictObject({
+  purchasePrice: amount,
+  /** Per year */
+  yearlyCosts: amount,
+  /** Costs of the owner with a long-term tenant, per year */
+  ownerCosts: amount,
+  /** Long-term rent the user knows, per month */
+  ownRent: amount,
+});
+export type Money = z.infer<typeof moneySchema>;
+
+export const DEFAULT_FLAT: Flat = {
+  bedrooms: 2,
+  guests: 4,
+  beds: 2,
+  baths: 1,
+  amenities: ["wifi", "air_conditioning", "washer"],
+  min_nights: null,
+  professional_management: null,
+  cleaning_fee: null,
+};
+
+export const NO_MONEY: Money = { purchasePrice: null, yearlyCosts: null, ownerCosts: null, ownRent: null };
+
+function valid<T>(schema: z.ZodType<T>, value: unknown, fallback: T): T {
+  const result = schema.safeParse(value);
+  return result.success ? result.data : fallback;
+}
+
+function readNumber(params: URLSearchParams, name: string): number | undefined {
+  const text = params.get(name)?.trim();
+  return text ? Number(text) : undefined;
+}
+
+// Each amount is checked alone, so one broken value does not cost the user the others.
+function readMoney(value: (name: keyof Money) => unknown): Money {
+  const read = (name: keyof Money) => valid(amount, value(name), null);
+  return {
+    purchasePrice: read("purchasePrice"),
+    yearlyCosts: read("yearlyCosts"),
+    ownerCosts: read("ownerCosts"),
+    ownRent: read("ownRent"),
+  };
+}
+
+// The address
+
+/** The part after the ?. Leaves out professional_management, which the app always sends empty. */
+export function placeToQuery({ flat, pin }: Place): string {
+  const params = new URLSearchParams({
+    bedrooms: String(flat.bedrooms),
+    guests: String(flat.guests),
+    beds: String(flat.beds),
+    baths: String(flat.baths),
+    amenities: flat.amenities.join(" "),
+  });
+  if (flat.min_nights !== null) params.set("min_nights", String(flat.min_nights));
+  if (flat.cleaning_fee !== null) params.set("cleaning_fee", String(flat.cleaning_fee));
+  if (pin) {
+    params.set("lat", String(pin.lat));
+    params.set("lng", String(pin.lng));
+  }
+  return params.toString();
+}
+
+/** Never fails: a field that is missing or broken gets its default, a broken pin becomes null. */
+export function queryToPlace(query: string): Place {
+  const params = new URLSearchParams(query);
+  const { shape } = flatSchema;
+  const number = (name: string) => readNumber(params, name);
+  return {
+    flat: {
+      bedrooms: valid(shape.bedrooms, number("bedrooms"), DEFAULT_FLAT.bedrooms),
+      guests: valid(shape.guests, number("guests"), DEFAULT_FLAT.guests),
+      beds: valid(shape.beds, number("beds"), DEFAULT_FLAT.beds),
+      baths: valid(shape.baths, number("baths"), DEFAULT_FLAT.baths),
+      amenities: valid(
+        shape.amenities,
+        params.get("amenities")?.split(" ").filter(Boolean),
+        DEFAULT_FLAT.amenities,
+      ),
+      min_nights: valid(shape.min_nights, number("min_nights"), DEFAULT_FLAT.min_nights),
+      professional_management: DEFAULT_FLAT.professional_management,
+      cleaning_fee: valid(shape.cleaning_fee, number("cleaning_fee"), DEFAULT_FLAT.cleaning_fee),
+    },
+    pin: valid(pinSchema.nullable(), { lat: number("lat"), lng: number("lng") }, null),
+  };
+}
+
+// The share link
+
+/** A link that holds everything, money too. `page` is an address without ? and #. */
+export function shareLink(page: string, place: Place, money: Money): string {
+  const params = new URLSearchParams(placeToQuery(place));
+  for (const [name, value] of Object.entries(money)) {
+    if (value !== null) params.set(name, String(value));
+  }
+  return `${page}#${params}`;
+}
+
+/** Reads the part after the #. Null if it does not come from a share link. */
+export function readShareLink(hash: string): { place: Place; money: Money } | null {
+  const text = hash.replace(/^#/, "");
+  const params = new URLSearchParams(text);
+  if (!params.has("bedrooms")) return null;
+  return { place: queryToPlace(text), money: readMoney((name) => readNumber(params, name)) };
+}
+
+// The browser's storage. Even asking for it can fail, so it is passed in as a function.
+
+export const MONEY_KEY = "roostworth-money";
+type GetStorage = () => Pick<Storage, "getItem" | "setItem">;
+
+export function loadMoney(getStorage: GetStorage): Money {
+  try {
+    const saved: unknown = JSON.parse(getStorage().getItem(MONEY_KEY) ?? "{}");
+    return readMoney((name) => (saved as Record<string, unknown>)[name]);
+  } catch {
+    return NO_MONEY;
+  }
+}
+
+/** If the storage is blocked or full, nothing happens. The money then lasts until the page is reloaded. */
+export function saveMoney(money: Money, getStorage: GetStorage): void {
+  try {
+    getStorage().setItem(MONEY_KEY, JSON.stringify(money));
+  } catch {}
+}
