@@ -2,14 +2,17 @@
 its made-up example from api/examples/, with example set to true.
 """
 
+from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from api import schemas
 from api.schemas import ApiError, Health
+from ml.rent import NoRentEstimate, RentEstimator
 
 app = FastAPI(title="Roostworth API", version="0.1.0")
 
@@ -22,7 +25,6 @@ POST_STUBS = {
     "/season": ("The twelve months of one flat", schemas.FlatAtPin, schemas.SeasonAnswer),
     "/segment": ("The group a flat competes with", schemas.SegmentRequest, schemas.SegmentAnswer),
     "/similar": ("The most similar real flats", schemas.FlatAtPin, schemas.SimilarAnswer),
-    "/rent-estimate": ("Long-term rent of one flat", schemas.RentRequest, schemas.RentAnswer),
     "/explain": ("Finished numbers in plain words", schemas.ExplainRequest, schemas.ExplainAnswer),
 }
 
@@ -42,6 +44,32 @@ async def invalid_input(_: Request, error: RequestValidationError) -> JSONRespon
 @app.get("/health")
 def health() -> Health:
     return Health(status="ok", model_version=None, data_date=None)
+
+
+@lru_cache
+def get_rent_estimator() -> RentEstimator:
+    """Load the reference snapshot once, independently of the server's working directory."""
+    return RentEstimator(Path(__file__).resolve().parents[1])
+
+
+@app.post(
+    "/rent-estimate",
+    summary="Long-term rent of one flat",
+    description=(
+        "Reference estimate from published asking rents, not signed rental contracts or a trained model."
+    ),
+    operation_id="endpoint_rent_estimate_post",
+    response_model=schemas.RentAnswer,
+    responses={422: {"model": ApiError}},
+)
+def rent_estimate(
+    request: schemas.RentRequest, estimator: Annotated[RentEstimator, Depends(get_rent_estimator)]
+) -> schemas.RentAnswer | JSONResponse:
+    """Estimate supported apartments, or explain why the reference formula cannot cover the type."""
+    try:
+        return estimator.estimate(request)
+    except NoRentEstimate as error:
+        return _error(422, "no_estimate", str(error), "type")
 
 
 def _example(path: str, answer: type[schemas.Answer], sent: type | None = None):
