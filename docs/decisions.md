@@ -65,3 +65,34 @@
 | 27 Dec 2026 | Task 26, how often a range holds is measured with a whole fold held back from everything, also from the number that widens the ranges. Price: 82.1%. Nights: 89.4% for the baseline, 83.7% with only the level of Tirana corrected, 78.9% with tuning | Otherwise the result would be 80% by construction. All meet pass mark 3. The 89.4% is too flattering: without the largest cell only 68 flats are left to learn from, which makes the ranges wider than in the app. A less strict measure, saved beside it, gives 80.5% |
 | 27 Dec 2026 | Task 26: one number widens the ranges of all flats, also at the edge, where only 8 of 14 real prices fall inside | 14 flats are too few to learn a number of their own. We report the weak spot |
 | 27 Dec 2026 | Task 26, nights: the percentiles are learned with a price ratio of 1 | Nobody knows whether the owner of a new flat will ask more or less than usual, so the range has to cover that too |
+| 27 Dec 2026 | Task 33: retain the 15% tax assumption for private rental income classified as investment income | The team's independent verification passed all 35 checks against Task 32 commit `716c414`. The legal basis and scope are recorded below; this rate is not universal for Airbnb businesses |
+
+## Task 33: rental income tax verification — 27 December 2026
+
+The team completed the manual calculations, comparison with `web/lib/finance.ts` at commit
+`716c414`, and tax verification on **27 December 2026**. This entry records the supplied verification;
+the calculations and legal review were not repeated during this documentation update.
+
+The verified legal basis is **Albanian Law No. 29/2023 on Income Tax, as amended, including Law
+No. 125/2026**:
+
+- Article 15(1)(dh): rental income from immovable property is classified as investment income when
+  it is not business income.
+- Article 24(3): investment income is taxed at **15%**.
+- Article 24(4): expenses are generally not deductible from investment income unless otherwise
+  provided by law. The app therefore applies the tax to income before subtracting owner costs;
+  subtracting those costs to calculate profit does not treat them as tax deductions.
+
+Official sources supplied for the team's verification:
+
+- [Official legal text (QBZ)](https://qbz.gov.al/pdf/ff8d8ec70e223b4c4239bafa03ce9617904c167d0a38c7061d9f580acae92d9e.pdf).
+- [Tax Administration: questions and answers for the DIVA 2025 annual individual income declaration](https://tatime.gov.al/pyetje-pergjigje-per-deklaraten-individuale-vjetore-te-te-ardhurave-diva-2025/).
+- [Tax Administration: electronic tax test for the obligation to declare DIVA 2025](https://tatime.gov.al/tax-test-sherbimi-elektronik-ne-web-tatime-verifikoni-ne-kohe-reale-nese-keni-detyrim-per-te-deklaruar-diva-2025/).
+
+**Scope:** the 15% assumption applies to private rental income classified as investment income.
+It does not universally apply to all registered Airbnb or accommodation businesses. The 5% vacancy
+allowance and default EUR 300 yearly owner costs remain project assumptions, not tax rules verified
+by these sources.
+
+All **35/35 independent checks passed**, as reported by the team. The three worked examples and
+additional checks are recorded in [the Task 33 verification note](lab-notes/task-33-finance-verification.md).
