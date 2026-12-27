@@ -1001,5 +1001,164 @@
         "widen_by": 0.0386
       }
     }
+  },
+  "income": {
+    "aim_percent": 80.0,
+    "flats": 123,
+    "cells": 10,
+    "folds": 5,
+    "pairs": 1000,
+    "baseline": {
+      "income_error_eur": {
+        "value": 4433.29,
+        "low": 2899.99,
+        "high": 4987.67
+      },
+      "zones": {
+        "centre": {
+          "flats": 77,
+          "income_error_eur": 4909.2
+        },
+        "middle": {
+          "flats": 32,
+          "income_error_eur": 4154.07
+        },
+        "edge": {
+          "flats": 14,
+          "income_error_eur": 2453.99
+        }
+      }
+    },
+    "tuned_price_with_nights_from": {
+      "baseline": {
+        "income_error_eur": {
+          "value": 4562.35,
+          "low": 2902.41,
+          "high": 5120.95
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "income_error_eur": 5012.1,
+            "coverage_percent": 88.3
+          },
+          "middle": {
+            "flats": 32,
+            "income_error_eur": 4319.83,
+            "coverage_percent": 84.4
+          },
+          "edge": {
+            "flats": 14,
+            "income_error_eur": 2643.06,
+            "coverage_percent": 100.0
+          }
+        },
+        "gain_over_baseline_eur": {
+          "value": -129.06,
+          "low": -295.17,
+          "high": 155.64
+        },
+        "coverage_percent": {
+          "value": 88.62,
+          "low": 82.93,
+          "high": 100.0
+        },
+        "below_the_range_percent": 0.8,
+        "above_the_range_percent": 10.6,
+        "typical_width_eur": 12041.2,
+        "less_strict_coverage_percent": {
+          "value": 76.42,
+          "low": 59.41,
+          "high": 91.11
+        },
+        "typical_width_in_the_app_eur": 12100.7
+      },
+      "other_cities_level": {
+        "income_error_eur": {
+          "value": 4232.61,
+          "low": 2964.93,
+          "high": 4698.77
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "income_error_eur": 4575.91,
+            "coverage_percent": 83.1
+          },
+          "middle": {
+            "flats": 32,
+            "income_error_eur": 4100.48,
+            "coverage_percent": 84.4
+          },
+          "edge": {
+            "flats": 14,
+            "income_error_eur": 2646.45,
+            "coverage_percent": 85.7
+          }
+        },
+        "gain_over_baseline_eur": {
+          "value": 200.68,
+          "low": -194.53,
+          "high": 526.15
+        },
+        "coverage_percent": {
+          "value": 83.74,
+          "low": 78.26,
+          "high": 89.48
+        },
+        "below_the_range_percent": 4.9,
+        "above_the_range_percent": 11.4,
+        "typical_width_eur": 10192.3,
+        "less_strict_coverage_percent": {
+          "value": 78.05,
+          "low": 66.33,
+          "high": 88.64
+        },
+        "typical_width_in_the_app_eur": 10829.4
+      },
+      "other_cities_tuned": {
+        "income_error_eur": {
+          "value": 4410.43,
+          "low": 3260.81,
+          "high": 4843.85
+        },
+        "zones": {
+          "centre": {
+            "flats": 77,
+            "income_error_eur": 4704.85,
+            "coverage_percent": 80.5
+          },
+          "middle": {
+            "flats": 32,
+            "income_error_eur": 4373.04,
+            "coverage_percent": 78.1
+          },
+          "edge": {
+            "flats": 14,
+            "income_error_eur": 2876.6,
+            "coverage_percent": 85.7
+          }
+        },
+        "gain_over_baseline_eur": {
+          "value": 22.85,
+          "low": -424.62,
+          "high": 185.36
+        },
+        "coverage_percent": {
+          "value": 80.49,
+          "low": 72.97,
+          "high": 85.42
+        },
+        "below_the_range_percent": 8.1,
+        "above_the_range_percent": 11.4,
+        "typical_width_eur": 10154.8,
+        "less_strict_coverage_percent": {
+          "value": 77.24,
+          "low": 67.07,
+          "high": 84.27
+        },
+        "typical_width_in_the_app_eur": 10700.5
+      }
+    }
   }
 }

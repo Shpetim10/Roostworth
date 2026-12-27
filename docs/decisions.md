@@ -66,6 +66,8 @@
 | 27 Dec 2026 | Task 26: one number widens the ranges of all flats, also at the edge, where only 8 of 14 real prices fall inside | 14 flats are too few to learn a number of their own. We report the weak spot |
 | 27 Dec 2026 | Task 26, nights: the percentiles are learned with a price ratio of 1 | Nobody knows whether the owner of a new flat will ask more or less than usual, so the range has to cover that too |
 | 27 Dec 2026 | Task 33: retain the 15% tax assumption for private rental income classified as investment income | The team's independent verification passed all 35 checks against Task 32 commit `716c414`. The legal basis and scope are recorded below; this rate is not universal for Airbnb businesses |
+| 28 Dec 2026 | Task 27, income errors: the price error is a factor and the nights error is a number of points, as in the ranges of task 26. Nights stay between 0 and 1 | One way of measuring errors for all three ranges. The low end can therefore be 0 euros, as it already can be 0 nights |
+| 28 Dec 2026 | Task 27, income is scored with all three versions of nights that task 39 chooses from. Until then the baseline for nights counts, as decided in task 25 | The choice of nights decides the income more than the price does. With the baseline for nights, the income is not better than the simple rule: 4,562 against 4,433 euros |
 
 ## Task 33: rental income tax verification — 27 December 2026
 
