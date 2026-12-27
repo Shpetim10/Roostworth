@@ -31,9 +31,11 @@ def same(one, other):
 
 
 def city(name, country, price, flats, seed, source="wide", lat=50.0, lng=10.0):
-    """Flats that cost more with more bedrooms. The price level of the city is its own."""
+    """Flats that cost more with more bedrooms, and are booked more far from the centre and below the usual
+    price for their size. The levels of the city are its own."""
     random = np.random.default_rng(seed)
     bedrooms = random.integers(0, 4, flats).astype(float)
+    distance, luck = random.random(flats) * 5, random.uniform(0.9, 1.1, flats)
     return pd.DataFrame(
         {
             "flat_id": [f"{name}-{country}-{source}-{number}" for number in range(flats)],
@@ -44,9 +46,10 @@ def city(name, country, price, flats, seed, source="wide", lat=50.0, lng=10.0):
             "lat": lat,
             "lng": lng,
             "bedrooms": np.where(random.random(flats) < 0.1, np.nan, bedrooms),
-            "distance_km": random.random(flats) * 5,
+            "distance_km": distance,
             "cleaning_fee_usd": random.random(flats) * 60,
-            "rate_usd": price * 1.3**bedrooms * random.uniform(0.9, 1.1, flats),
+            "rate_usd": price * 1.3**bedrooms * luck,
+            "nights_share": 0.3 + price / 2000 + 0.05 * distance - 1.5 * np.log(luck),
         }
     )
 
@@ -220,8 +223,9 @@ def test_the_settings_with_the_lowest_error_win(monkeypatch):
     pd.testing.assert_series_equal(predicted, europe.held_back_price(flats, "ridge", {"alpha": 1}, INPUTS))
 
 
-def test_the_saved_settings_fit_the_search():
-    best = json.loads(europe.BEST_PARAMS.read_text(encoding="utf-8"))["price"]
+@pytest.mark.parametrize("target", ["price", "nights"])
+def test_the_saved_settings_fit_the_search(target):
+    best = json.loads(europe.BEST_PARAMS.read_text(encoding="utf-8"))[target]
     inputs = europe.read_inputs()
     assert set(best) == {"europe", "similar"}
     for version in best.values():
@@ -230,3 +234,106 @@ def test_the_saved_settings_fit_the_search():
         for model, settings in version["settings"].items():
             assert all(value in tune.SEARCH[model][name] for name, value in settings.items())
             build_pipeline(model, settings, inputs)
+
+
+def priced_cities():
+    """The made-up cities with the price inputs of the nights model."""
+    best = {"best": "ridge", "settings": SETTINGS}
+    return europe.add_held_back_price(other_cities(), best, INPUTS)
+
+
+def test_the_nights_are_relative_to_the_same_city_and_source():
+    flats = pd.DataFrame(
+        {
+            "country": ["A", "A", "A", "B", "A"],
+            "city": "Town",
+            "source": ["wide", "wide", "wide", "wide", "city-file"],
+            "nights_share": [0.25, 0.5, 0.75, 0.9, 0.1],
+        }
+    )
+    assert europe.relative_nights(flats).tolist() == [-0.25, 0, 0.25, 0, 0]
+
+
+def test_the_predicted_price_comes_from_a_model_that_never_saw_the_city():
+    flats = other_cities()
+    priced = priced_cities()
+    expected = europe.held_back_price(flats, "ridge", SETTINGS["ridge"], INPUTS)
+    pd.testing.assert_series_equal(priced["predicted_relative_rate"], expected, check_names=False)
+    ratio = europe.relative_rate(flats) / expected
+    assert np.exp(priced["log_price_ratio"]).to_numpy() == pytest.approx(ratio.to_numpy())
+
+
+def test_a_new_flat_has_a_price_ratio_of_1():
+    flats = europe.add_price(other_cities(), pd.Series(1.2, index=other_cities().index))
+    assert (flats["predicted_relative_rate"] == 1.2).all()
+    assert (flats["log_price_ratio"] == 0).all()
+
+
+@pytest.mark.parametrize("model", MODEL_NAMES)
+def test_nights_are_never_predicted_from_the_own_city(model):
+    flats = priced_cities()
+    before = europe.held_back_nights(flats, model, SETTINGS[model], INPUTS)
+    for _, fold in flats.groupby(europe.city_folds(flats)):
+        changed = flats.copy()
+        changed.loc[fold.index, "nights_share"] = np.random.default_rng(0).uniform(0, 1, len(fold))
+        after = europe.held_back_nights(changed, model, SETTINGS[model], INPUTS)
+        assert same(after.loc[fold.index], before.loc[fold.index])
+        assert not same(after, before)
+
+
+@pytest.mark.parametrize("model", MODEL_NAMES)
+def test_the_real_price_ratio_of_a_flat_does_not_reach_its_score(model):
+    """Only when it is asked for. The other folds may learn from it, the flat itself is a new one."""
+    flats = priced_cities()
+    settings = SETTINGS[model]
+    fold = europe.city_folds(flats) == 0
+    changed = flats.copy()
+    changed.loc[fold, "log_price_ratio"] += 1
+    before, after = (europe.held_back_nights(table, model, settings, INPUTS) for table in (flats, changed))
+    assert same(after[fold], before[fold])
+    flattered = [europe.held_back_nights(table, model, settings, INPUTS, True) for table in (flats, changed)]
+    assert not same(flattered[0][fold], flattered[1][fold])
+
+
+def test_real_price_ratios_flatter_the_nights():
+    flats = priced_cities()
+    honest = europe.held_back_nights(flats, "ridge", SETTINGS["ridge"], INPUTS)
+    flattered = europe.held_back_nights(flats, "ridge", SETTINGS["ridge"], INPUTS, real_ratio=True)
+    typical = pd.Series(0.0, index=flats.index)
+    errors = [europe.error_points(flats, predicted) for predicted in (flattered, honest, typical)]
+    assert errors == sorted(errors)
+
+
+def test_every_city_counts_the_same_in_the_error_of_nights():
+    flats = pd.DataFrame(
+        {"country": "A", "city": ["Big"] * 9 + ["Small"], "source": "wide", "nights_share": [0.4] * 10}
+    )
+    predicted = pd.Series([0.1] * 9 + [-0.3])  # 10 points too high in the big city, 30 too low in the small
+    assert europe.error_points(flats, predicted) == pytest.approx(20)
+
+
+def test_a_tirana_flat_stops_the_training_of_nights():
+    flats = priced_cities()
+    flats.loc[3, ["lat", "lng"]] = [41.33, 19.82]
+    with pytest.raises(ValueError, match="Tirana"):
+        europe.fit_nights(flats, "ridge", SETTINGS["ridge"], INPUTS)
+
+
+def test_the_same_nights_scores_twice_and_the_price_stays(root, monkeypatch):
+    monkeypatch.setattr(tune, "SEARCH", SMALL_SEARCH)
+    price_scores = tune.tune_price(root)
+    files = [root / europe.BEST_PARAMS, root / VALIDATION]
+    price = json.loads(files[0].read_text(encoding="utf-8"))["price"]
+    scores = tune.tune_nights(root)
+    first = [file.read_text(encoding="utf-8") for file in files]
+    tune.tune_nights(root)
+    assert [file.read_text(encoding="utf-8") for file in files] == first
+    settings, saved = (json.loads(text) for text in first)
+    assert settings["price"] == price
+    assert set(settings["nights"]) == {"europe", "similar"}
+    assert saved == {"price_other_cities": price_scores, "nights_other_cities": scores}
+
+    flats = priced_cities()
+    models = europe.train_nights(root)
+    for version, model in europe.train_nights(root).items():
+        assert same(model.predict(flats), models[version].predict(flats))

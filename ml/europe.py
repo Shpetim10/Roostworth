@@ -1,9 +1,14 @@
-"""Step 1: learn the price from the other cities, never from Tirana. The target is the logarithm of the rate
-divided by the typical (median) rate of the same city and source, so a model learns "20% dearer than usual
-here" and not dollars. Folds are whole cities, and every city counts the same.
+"""Step 1: learn the price and the nights from the other cities, never from Tirana. The target for the price
+is the logarithm of the rate divided by the typical (median) rate of the same city and source, so a model
+learns "20% dearer than usual here" and not dollars. The target for nights is the share of nights minus the
+typical share of the same city and source. Folds are whole cities, and every city counts the same.
+
+The nights model is chained to the price model. It gets the same inputs, the relative price that a price
+model predicts, and the logarithm of the real price divided by the predicted one. That price model has never
+seen the city of the flat. A new flat has no real price yet, so its ratio is 1 and the logarithm 0.
 
 There are two versions: "europe" learns from all other cities, "similar" only from the city-break cities in
-data/reference/similar_cities.json. Nights follow in a later task.
+data/reference/similar_cities.json.
 
 Input: the flats outside Tirana, the inputs that exist for every city, and the settings in
 ml/best_params.json, which tune.py finds.
@@ -28,6 +33,7 @@ SIMILAR_CITIES = Path("data/reference/similar_cities.json")
 
 FOLDS = 5
 CITY = ["country", "city"]  # two countries can share a city name
+PRICE_INPUTS = ["predicted_relative_rate", "log_price_ratio"]  # what the nights model gets from the price
 
 
 def read_inputs(root: Path = Path(".")) -> list[str]:
@@ -58,6 +64,12 @@ def relative_rate(flats: pd.DataFrame) -> pd.Series:
     return rate / rate.groupby([flats[name] for name in [*CITY, "source"]]).transform("median")
 
 
+def relative_nights(flats: pd.DataFrame) -> pd.Series:
+    """The share of nights minus the typical share of the same city and source. 0.1 is 10 points more."""
+    share = flats["nights_share"].astype("float64")
+    return share - share.groupby([flats[name] for name in [*CITY, "source"]]).transform("median")
+
+
 def city_weights(flats: pd.DataFrame) -> pd.Series:
     """The weight of each flat. Every city adds up to the same, and the average weight is 1."""
     city = city_of(flats)
@@ -73,12 +85,19 @@ def city_folds(flats: pd.DataFrame) -> pd.Series:
     return folds
 
 
-def fit_price(flats: pd.DataFrame, model: str, settings: dict, inputs: list[str]) -> Pipeline:
-    """A price model learned from these flats. It stops if one of them is in Tirana."""
+def fit_model(
+    flats: pd.DataFrame, target: pd.Series, model: str, settings: dict, inputs: list[str]
+) -> Pipeline:
+    """A model of the target learned from these flats. It stops if one of them is in Tirana."""
     if in_box(flats["lat"], flats["lng"]).any():
         raise ValueError("a Tirana flat is among the other cities")
     pipeline = build_pipeline(model, settings, inputs)
-    return pipeline.fit(flats, np.log(relative_rate(flats)), model__sample_weight=city_weights(flats))
+    return pipeline.fit(flats, target, model__sample_weight=city_weights(flats))
+
+
+def fit_price(flats: pd.DataFrame, model: str, settings: dict, inputs: list[str]) -> Pipeline:
+    """A price model learned from these flats."""
+    return fit_model(flats, np.log(relative_rate(flats)), model, settings, inputs)
 
 
 def predict_relative_rate(pipeline: Pipeline, flats: pd.DataFrame) -> pd.Series:
@@ -96,10 +115,56 @@ def held_back_price(flats: pd.DataFrame, model: str, settings: dict, inputs: lis
     return pd.concat(parts).loc[flats.index]
 
 
+def add_price(flats: pd.DataFrame, predicted: pd.Series, ratio: pd.Series | float = 1.0) -> pd.DataFrame:
+    """The flats with the two inputs that the nights model gets from the price: the predicted relative rate,
+    and the logarithm of the real rate divided by the predicted one. The ratio is 1 for a new flat."""
+    return flats.assign(**dict(zip(PRICE_INPUTS, [predicted, np.log(ratio)], strict=True)))
+
+
+def add_held_back_price(flats: pd.DataFrame, best: dict, inputs: list[str]) -> pd.DataFrame:
+    """The flats with their price inputs, from the best price model. It has never seen the city of a flat."""
+    model = best["best"]
+    predicted = held_back_price(flats, model, best["settings"][model], inputs)
+    return add_price(flats, predicted, relative_rate(flats) / predicted)
+
+
+def fit_nights(flats: pd.DataFrame, model: str, settings: dict, inputs: list[str]) -> Pipeline:
+    """A nights model learned from these flats, with their real price ratios."""
+    return fit_model(flats, relative_nights(flats), model, settings, [*inputs, *PRICE_INPUTS])
+
+
+def predict_relative_nights(pipeline: Pipeline, flats: pd.DataFrame) -> pd.Series:
+    """The predicted share of nights minus the typical share of the city."""
+    return pd.Series(pipeline.predict(flats), index=flats.index)
+
+
+def held_back_nights(
+    flats: pd.DataFrame, model: str, settings: dict, inputs: list[str], real_ratio: bool = False
+) -> pd.Series:
+    """The relative nights of each flat, predicted by a model that has never seen the nights of its city.
+    Each flat counts as a new one, with a price ratio of 1. The real ratio only shows how flattering it is."""
+    folds = city_folds(flats)
+    parts = []
+    for fold in range(FOLDS):
+        pipeline = fit_nights(flats[folds != fold], model, settings, inputs)
+        unseen = flats[folds == fold]
+        if not real_ratio:
+            unseen = add_price(unseen, unseen["predicted_relative_rate"])
+        parts.append(predict_relative_nights(pipeline, unseen))
+    return pd.concat(parts).loc[flats.index]
+
+
 def error_percent(flats: pd.DataFrame, predicted: pd.Series) -> float:
     """How far off a prediction is on average, up or down, in percent of the real rate, if the typical rate
     of the city is known. First the average of each city, then the average of the cities."""
     off = (predicted / relative_rate(flats) - 1).abs() * 100
+    return float(off.groupby(city_of(flats)).mean().mean())
+
+
+def error_points(flats: pd.DataFrame, predicted: pd.Series) -> float:
+    """How far off the nights are on average, up or down, in percentage points of a year, if the typical share
+    of the city is known. First the average of each city, then the average of the cities."""
+    off = (predicted - relative_nights(flats)).abs() * 100
     return float(off.groupby(city_of(flats)).mean().mean())
 
 
@@ -111,4 +176,16 @@ def train_price(root: Path = Path(".")) -> dict[str, Pipeline]:
     for version, flats in load_versions(root).items():
         model = best[version]["best"]
         models[version] = fit_price(flats, model, best[version]["settings"][model], inputs)
+    return models
+
+
+def train_nights(root: Path = Path(".")) -> dict[str, Pipeline]:
+    """The best nights model of each version, with its saved settings, learned from all its flats."""
+    best = json.loads((root / BEST_PARAMS).read_text(encoding="utf-8"))
+    inputs = read_inputs(root)
+    models = {}
+    for version, flats in load_versions(root).items():
+        flats = add_held_back_price(flats, best["price"][version], inputs)
+        nights = best["nights"][version]
+        models[version] = fit_nights(flats, nights["best"], nights["settings"][nights["best"]], inputs)
     return models
