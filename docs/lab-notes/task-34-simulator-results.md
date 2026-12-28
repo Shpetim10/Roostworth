@@ -91,3 +91,29 @@ variants, not trained model inference. Browser tests do not replace a manual scr
 No comparison, stress UI, explanations, charts, AI summary or Decision Card was added. No models,
 API schemas, financial formulas, homepage or unrelated page implementation changed. After verification,
 the user authorized a commit and push of `feature/simulator-results`. No merge was requested.
+
+## Follow-up: map link semantics (28 December 2026)
+
+The missing-pin action rendered Next.js `Link` through Base UI `Button` without disabling native
+button mode. Base UI's development-only check reported that the resulting anchor was not a native
+button. The production browser suite had not exposed that development diagnostic.
+
+On `fix/simulator-map-link`, the action now uses a native Next.js link with the installed
+`buttonVariants` styling, matching the homepage's existing convention. Shared Button defaults and
+the shadcn implementation are unchanged. The action keeps its appearance, focus styles and URL
+with the shared flat, with native link keyboard/navigation behaviour.
+
+The existing missing-pin regression test now checks that no `type="button"` attribute leaks onto
+the link, Enter navigates to the map preserving the flat, no prediction request is sent and no native
+button warning is emitted.
+
+Follow-up verification passed: lint, TypeScript, all 115 Vitest tests and the production build.
+The focused missing-pin Playwright test passed in all six existing viewport/theme projects.
+The actual development server on port 3000 was also checked independently in light/dark modes
+at 1280px and 375px: no Base UI native-button warning, and Enter navigation preserved the flat.
+The existing external package-lock build warning is unchanged. No Python files changed, so backend
+checks were not rerun. This verification initially left the fix local and uncommitted.
+
+The user subsequently authorized publishing Tasks 34 and 35 together. The saved correction was
+applied without applying the Task 18 stash, for a separate commit alongside Task 35. The combined
+frontend checks and six viewport/theme missing-pin regressions are recorded in the Task 35 note.

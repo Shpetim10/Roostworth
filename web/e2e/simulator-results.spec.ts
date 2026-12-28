@@ -93,6 +93,10 @@ test("four results preserve API ranges, sources, private costs and theme layout"
 
 test("missing pin links to the map with the flat and makes no prediction request", async ({ page }) => {
   let requests = 0;
+  const buttonWarnings: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().includes("native <button>")) buttonWarnings.push(message.text());
+  });
   await page.route("**/api/predict", () => {
     requests += 1;
   });
@@ -100,9 +104,16 @@ test("missing pin links to the map with the flat and makes no prediction request
   await expect(page.getByRole("heading", { name: "Choose a location first" })).toBeVisible();
   const link = page.getByRole("link", { name: "Choose on map", exact: true });
   await expect(link).toHaveAttribute("href", /\/map\?.*guests=7/);
+  await expect(link).not.toHaveAttribute("type", "button");
   await link.focus();
   await expect(link).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/map\?.*guests=7/);
+  await expect(
+    page.getByRole("heading", { name: "Where would this flat earn most?", exact: true }),
+  ).toBeVisible();
   expect(requests).toBe(0);
+  expect(buttonWarnings).toEqual([]);
 });
 
 test("missing costs prompt for input, and explicit zero recalculates without another API request", async ({

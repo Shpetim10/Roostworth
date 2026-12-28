@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useFlat, useMoney } from "@/components/app/flat-provider";
 import { NumberCard } from "@/components/app/number-card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { FINANCE_SETTINGS, profitFromIncome } from "@/lib/finance";
 import { euro, percent, range } from "@/lib/format";
 import { fetchPrediction, type Prediction } from "@/lib/prediction";
@@ -76,9 +76,9 @@ export function SimulatorResults() {
         <p className="mt-2 text-muted-foreground">
           Select a location on the map to predict this flat’s price, nights and income.
         </p>
-        <Button className="mt-4 min-h-11" render={<Link href={linkTo("/map")} />}>
+        <Link href={linkTo("/map")} className={buttonVariants({ className: "mt-4 min-h-11" })}>
           Choose on map
-        </Button>
+        </Link>
       </section>
     );
 
