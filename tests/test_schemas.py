@@ -68,13 +68,16 @@ def test_lists_match_the_reference_tables():
     assert set().union(*schemas.OPPOSITES) <= set(rent["features"])
 
 
-def test_pins_stay_on_the_drawn_map():
-    """If this fails after new data, the map has moved: change the limits in the contract too."""
+def test_pins_stay_on_the_drawn_map_and_where_we_know_the_places():
+    """The drawn map may be larger. The limits follow the places, because beyond them the models would count
+    zero places. If this fails after new data, change the limits in the contract too."""
     west, south, east, north = gpd.read_file("web/public/map/roads.geojson").total_bounds
+    places = features.read_places()
     for name, drawn in {"lat": (south, north), "lng": (west, east)}.items():
         limits = schemas.Pin.model_json_schema()["properties"][name]
-        assert drawn[0] <= limits["minimum"] <= drawn[0] + 0.002
-        assert drawn[1] - 0.002 <= limits["maximum"] <= drawn[1]
+        assert drawn[0] <= limits["minimum"] < limits["maximum"] <= drawn[1]
+        assert limits["minimum"] == pytest.approx(places[name].min(), abs=0.002)
+        assert limits["maximum"] == pytest.approx(places[name].max(), abs=0.002)
 
 
 def test_every_field_is_described_and_always_sent():
