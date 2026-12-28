@@ -157,4 +157,4 @@ Built by `python -m ml.split`. Both files are in Git.
 
 ## Scores on the tuning half
 
-`models/validation.json` holds one entry per version, for now `baseline`, built by `python -m ml.baseline`. It is in Git. `rate_error_eur`, `rate_error_percent` and `nights_error_points` are average errors, up or down, over all flats, each predicted from the other folds. Nights are in percentage points of a year.
+`models/validation.json` holds one entry per version, for now `baseline`, built by `python -m ml.baseline`. It is in Git. `rate_error_eur`, `rate_error_percent` and `nights_error_points` are average errors, up or down, over all flats, each predicted from the other folds. Nights are in percentage points of a year. `times_one_number` under `price_tirana` is a second comparison, explained in finding 1 of `docs/leak-report.md`. It does not replace the scores.

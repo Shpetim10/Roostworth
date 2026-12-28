@@ -2,16 +2,16 @@
 
 **In short:** we found no real leak. No Tirana flat is hidden in the other cities, and no price or night of the test half reaches a model or a score. But two things make the price model look better than it is: the baseline is easier to beat than it should be, and we have too few independent areas to be as sure as our interval says.
 
-For task 37, write "fix" or "accept" with a reason in the last column.
+The last column holds the decisions of 29 December 2026 (task 37). The rest of the report describes the state before the fixes of task 38.
 
 | | Finding | Likely effect | My suggestion | Decision |
 | --- | --- | --- | --- | --- |
-| 1 | The baseline aims at a different error than the one we score | Gain in price 4.1 points, only 1.5 to 2.8 in a fairer comparison | Fix | |
-| 2 | Ten cells count like four, so the intervals are too narrow | Error unchanged, but we sound too sure | Fix (words only) | |
-| 3 | `check_20.csv` shows the prices of 10 test flats | None on the scores so far | Fix before anyone opens it | |
-| 4 | We compared many versions on the same 123 flats | About 0.4 points for price, 0.2 for nights | Accept, and say it | |
-| 5 | Some test flats are close to tuning flats, one may be a double | Probably small, cannot be measured now | Accept, and say it | |
-| 6 | Smaller points | Up to 0.6 points in Tirana, 1.3 in the other cities | Accept | |
+| 1 | The baseline aims at a different error than the one we score | Gain in price 4.1 points, only 1.5 to 2.8 in a fairer comparison | Fix | **Fix.** Reported beside the scores. The baseline and the pass marks stay, they were fixed before the scores |
+| 2 | Ten cells count like four, so the intervals are too narrow | Error unchanged, but we sound too sure | Fix (words only) | **Fix.** The wording is now in `docs/decisions.md`. More code cannot create more areas |
+| 3 | `check_20.csv` shows the prices of 10 test flats | None on the scores so far | Fix before anyone opens it | **Fix.** The 20 flats were drawn again without the test half |
+| 4 | We compared many versions on the same 123 flats | About 0.4 points for price, 0.2 for nights | Accept, and say it | **Accept.** The effect is small. No more versions on the tuning half before the final test |
+| 5 | Some test flats are close to tuning flats, one may be a double | Probably small, cannot be measured now | Accept, and say it | **Accept.** A new division now would do more harm |
+| 6 | Smaller points | Up to 0.6 points in Tirana, 1.3 in the other cities | Accept | **Accept.** Too small to change a decision |
 
 All errors are averages on the tuning half (123 flats) with held-back cells, unless stated otherwise. "Points" are percentage points. A is the baseline, B is Tirana only, C is other cities without tuning, D is other cities with tuning, and E is step 1 plus only the level of Tirana.
 
