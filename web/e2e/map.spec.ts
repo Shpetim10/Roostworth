@@ -12,7 +12,7 @@ const live = { ...example, example: false, model_version: "test" };
 
 const mapOf = (page: Page) => page.getByRole("region", { name: "Yearly income by area", exact: true });
 
-/** Share of clearly wine-red pixels on the map itself. The background has almost none, the hexagons cover much of the map. */
+/** Detect the quieter burgundy tint at 45% opacity; the neutral/sage basemap has almost none. */
 async function wineShare(page: Page, area: Locator) {
   const picture = (await area.locator("canvas").screenshot()).toString("base64");
   return page.evaluate(async (data) => {
@@ -25,7 +25,7 @@ async function wineShare(page: Page, area: Locator) {
     const { data: pixels } = context.getImageData(0, 0, image.width, image.height);
     let wine = 0;
     for (let index = 0; index < pixels.length; index += 4)
-      if (pixels[index] - pixels[index + 1] > 38) wine += 1;
+      if (pixels[index] > 65 && pixels[index] - pixels[index + 1] > 20) wine += 1;
     return wine / (pixels.length / 4);
   }, picture);
 }

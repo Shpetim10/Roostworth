@@ -2,12 +2,13 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 
-import { Minus, Plus } from "lucide-react";
+import { LocateFixed, Minus, Plus } from "lucide-react";
 import { type AddLayerObject, type GeoJSONSource, Map as MapLibre, setWorkerUrl } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { COLOURS, dots, DRAWN_MAP, hexagons, type LayerName } from "@/lib/map";
+import { COLOURS, dots, hexagons, type LayerName } from "@/lib/map";
+import { BASEMAP_BOUNDS, CELL_OPACITY, HOME_BOUNDS, MAX_ZOOM, minimumMapZoom } from "@/lib/map-view";
 import type { Grid } from "@/lib/prediction";
 import { cn } from "@/lib/utils";
 
@@ -23,12 +24,12 @@ const colour = (name: string) =>
 
 /** Thin diagonal lines that continue from tile to tile. Drawn twice as large, for sharp screens. */
 function hatch(lineColour: string) {
-  const size = 14;
+  const size = 24;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const context = canvas.getContext("2d")!;
   context.strokeStyle = lineColour;
-  context.lineWidth = 2;
+  context.lineWidth = 1;
   for (const start of [-size, 0, size]) {
     context.moveTo(start - 2, size + 2);
     context.lineTo(start + size + 2, -2);
@@ -37,10 +38,10 @@ function hatch(lineColour: string) {
   return context.getImageData(0, 0, size, size);
 }
 
-/** Lines in the text colour stand out on the two lowest colours, in the page colour on the others. */
+/** Quiet neutral lines remain visible over the translucent burgundy scale in either theme. */
 const hatches = () => ({
   "hatch-low": hatch(colour("foreground")),
-  "hatch-high": hatch(colour("background")),
+  "hatch-high": hatch(colour("foreground")),
 });
 
 /** All layers in the colours of the current theme. */
@@ -48,41 +49,30 @@ function layers() {
   const cellColours = Array.from({ length: COLOURS }, (_, n) => [n, colour(`map-${n + 1}`)]).flat();
 
   return [
-    { id: "background", type: "background", paint: { "background-color": colour("muted") } },
+    { id: "background", type: "background", paint: { "background-color": colour("map-land") } },
     {
       id: "parks",
       type: "fill",
       source: "parks",
-      paint: { "fill-color": colour("chart-4"), "fill-opacity": 0.35 },
+      paint: { "fill-color": colour("map-park"), "fill-opacity": 0.8 },
     },
     {
       id: "water",
       type: "fill",
       source: "water",
       filter: ["!", ["in", ["get", "type"], ["literal", LINES]]],
-      paint: { "fill-color": colour("chart-3"), "fill-opacity": 0.5 },
+      paint: { "fill-color": colour("map-water"), "fill-opacity": 0.9 },
     },
     {
       id: "rivers",
       type: "line",
       source: "water",
       filter: ["in", ["get", "type"], ["literal", LINES]],
-      paint: { "line-color": colour("chart-3"), "line-opacity": 0.5, "line-width": 1.5 },
-    },
-    {
-      id: "small-roads",
-      type: "line",
-      source: "roads",
-      minzoom: 13,
-      filter: ["!", ["in", ["get", "type"], ["literal", MAIN_ROADS]]],
-      paint: { "line-color": colour("input"), "line-width": 0.75 },
-    },
-    {
-      id: "main-roads",
-      type: "line",
-      source: "roads",
-      filter: ["in", ["get", "type"], ["literal", MAIN_ROADS]],
-      paint: { "line-color": colour("chart-3"), "line-width": 1.5 },
+      paint: {
+        "line-color": colour("map-water"),
+        "line-opacity": 0.9,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 16, 3],
+      },
     },
     {
       id: "cells",
@@ -90,7 +80,7 @@ function layers() {
       source: "cells",
       paint: {
         "fill-color": ["match", ["get", "colour"], ...cellColours, colour("muted")],
-        "fill-opacity": 0.85,
+        "fill-opacity": CELL_OPACITY,
       },
     },
     {
@@ -100,14 +90,47 @@ function layers() {
       filter: ["get", "hatched"],
       paint: {
         "fill-pattern": ["match", ["get", "colour"], [0, 1], "hatch-low", "hatch-high"],
-        "fill-opacity": 0.3,
+        "fill-opacity": 0.14,
       },
     },
     {
       id: "cell-borders",
       type: "line",
       source: "cells",
-      paint: { "line-color": colour("background"), "line-width": 1 },
+      paint: { "line-color": colour("foreground"), "line-width": 0.5, "line-opacity": 0.22 },
+    },
+    {
+      id: "small-roads",
+      type: "line",
+      source: "roads",
+      minzoom: 11.5,
+      filter: ["!", ["in", ["get", "type"], ["literal", MAIN_ROADS]]],
+      paint: {
+        "line-color": colour("map-road"),
+        "line-opacity": 0.65,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.4, 16, 1.25],
+      },
+    },
+    {
+      id: "road-casing",
+      type: "line",
+      source: "roads",
+      filter: ["in", ["get", "type"], ["literal", MAIN_ROADS]],
+      paint: {
+        "line-color": colour("map-land"),
+        "line-opacity": 0.8,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 2, 16, 5],
+      },
+    },
+    {
+      id: "main-roads",
+      type: "line",
+      source: "roads",
+      filter: ["in", ["get", "type"], ["literal", MAIN_ROADS]],
+      paint: {
+        "line-color": colour("map-main-road"),
+        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.9, 16, 2.5],
+      },
     },
     {
       id: "selected-cell",
@@ -121,10 +144,11 @@ function layers() {
       type: "circle",
       source: "flats",
       paint: {
-        "circle-radius": 2.5,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 16, 2],
         "circle-color": colour("foreground"),
         "circle-stroke-color": colour("background"),
-        "circle-stroke-width": 1,
+        "circle-stroke-width": 0.5,
+        "circle-opacity": 0.7,
       },
     },
   ] as AddLayerObject[];
@@ -136,7 +160,6 @@ function createMap(container: HTMLElement) {
     data: new URL(`/map/${name}.geojson`, window.location.origin).href,
   });
   const empty = { type: "geojson" as const, data: { type: "FeatureCollection" as const, features: [] } };
-  const [west, south, east, north] = DRAWN_MAP;
 
   return new MapLibre({
     container,
@@ -152,10 +175,11 @@ function createMap(container: HTMLElement) {
       layers: layers() as never,
     },
     // Hexagons have their centre on the drawn map and reach about 500 m beyond it.
-    bounds: [west - 0.0065, south - 0.005, east + 0.0065, north + 0.005],
+    bounds: HOME_BOUNDS,
     fitBoundsOptions: { padding: 8 },
-    maxBounds: [west - 0.1, south - 0.1, east + 0.1, north + 0.1],
-    maxZoom: 16,
+    maxBounds: BASEMAP_BOUNDS,
+    minZoom: minimumMapZoom(container.clientWidth, container.clientHeight),
+    maxZoom: MAX_ZOOM,
     // A page that scrolls keeps scrolling over the map. Zooming takes Ctrl, Cmd or two fingers.
     cooperativeGestures: true,
     dragRotate: false,
@@ -181,6 +205,7 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
   /** Null until the map accepts data. */
   const [map, setMap] = useState<MapLibre | null>(null);
   const [failed, setFailed] = useState(false);
+  const [zoomLimits, setZoomLimits] = useState({ min: false, max: false });
 
   useEffect(() => {
     let created: MapLibre;
@@ -218,12 +243,25 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
     map.on("click", "cells", click);
     map.on("mouseenter", "cells", enter);
     map.on("mouseleave", "cells", leave);
-    const resize = new ResizeObserver(() => map.resize());
+    const limits = () =>
+      setZoomLimits({
+        min: map.getZoom() <= map.getMinZoom() + 0.01,
+        max: map.getZoom() >= map.getMaxZoom() - 0.01,
+      });
+    map.on("zoomend", limits);
+    limits();
+    const resize = new ResizeObserver(() => {
+      const element = container.current!;
+      map.setMinZoom(minimumMapZoom(element.clientWidth, element.clientHeight));
+      map.resize();
+      limits();
+    });
     resize.observe(container.current!);
     return () => {
       map.off("click", "cells", click);
       map.off("mouseenter", "cells", enter);
       map.off("mouseleave", "cells", leave);
+      map.off("zoomend", limits);
       resize.disconnect();
     };
   }, [map, selected, onSelect]);
@@ -263,11 +301,33 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
       {/* MapLibre sets position: relative on its container, so the size comes from the parent. */}
       <div ref={container} className={cn("size-full transition-opacity", dimmed && "opacity-50")} />
       <div className="absolute top-3 right-3 flex flex-col gap-2">
-        <Button variant="outline" size="icon-lg" aria-label="Zoom in" onClick={() => map?.zoomIn()}>
+        <Button
+          variant="outline"
+          size="icon-lg"
+          aria-label="Zoom in"
+          disabled={!map || zoomLimits.max}
+          onClick={() => map?.zoomIn({ duration: 0 })}
+        >
           <Plus aria-hidden="true" />
         </Button>
-        <Button variant="outline" size="icon-lg" aria-label="Zoom out" onClick={() => map?.zoomOut()}>
+        <Button
+          variant="outline"
+          size="icon-lg"
+          aria-label="Zoom out"
+          disabled={!map || zoomLimits.min}
+          onClick={() => map?.zoomOut({ duration: 0 })}
+        >
           <Minus aria-hidden="true" />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon-lg"
+          aria-label="Reset view"
+          title="Reset view to Tirana"
+          disabled={!map}
+          onClick={() => map?.fitBounds(HOME_BOUNDS, { padding: 8, duration: 0 })}
+        >
+          <LocateFixed aria-hidden="true" />
         </Button>
       </div>
       <p className="absolute right-0 bottom-0 rounded-tl-lg bg-card px-2 py-1 text-xs text-muted-foreground">

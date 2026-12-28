@@ -47,7 +47,7 @@ test("click a hexagon, inspect its values, close and reopen in both themes", asy
           const { data } = context.getImageData(0, 0, image.width, image.height);
           let coloured = 0;
           for (let index = 0; index < data.length; index += 4)
-            if (data[index] - data[index + 1] > 38) coloured += 1;
+            if (data[index] > 65 && data[index] - data[index + 1] > 20) coloured += 1;
           return coloured / (data.length / 4);
         }, picture);
       },

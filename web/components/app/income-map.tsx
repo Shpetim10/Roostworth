@@ -19,6 +19,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { count } from "@/lib/format";
 import { type LayerName, LAYERS, layersOf, legend } from "@/lib/map";
+import { CELL_OPACITY } from "@/lib/map-view";
 import { fetchGrid, type Grid } from "@/lib/prediction";
 
 // MapLibre needs a browser.
@@ -36,29 +37,40 @@ async function loadGrid(flat: Flat, signal: AbortSignal) {
 function Legend({ cells, layer }: { cells: Grid["cells"]; layer: LayerName }) {
   const { label, unit, predicted } = LAYERS[layer];
   const hatched = predicted && cells.some((cell) => cell.uncertain);
+  const entries = legend(cells, layer);
   return (
-    <div className="space-y-2">
+    <div className="max-w-2xl space-y-3 rounded-lg border bg-card p-4">
       <p>
         <span className="font-semibold text-foreground">{label}</span>, {unit}
       </p>
-      <ul aria-label="Legend" className="flex flex-wrap gap-x-4 gap-y-2 tabular-nums">
-        {legend(cells, layer).map(({ colour, text }) => (
-          <li key={colour} className="flex items-center gap-2">
-            {/* As see-through as the hexagons, so that both have the same colour. */}
-            <span
-              aria-hidden="true"
-              className="h-4 w-6 rounded-sm opacity-85"
-              style={{ backgroundColor: `var(--map-${colour + 1})` }}
-            />
-            {text}
+      <div className="flex justify-between gap-3 text-[12.5px] text-foreground">
+        <span>Lower values</span>
+        <span>Higher values</span>
+      </div>
+      <ul
+        aria-label="Legend"
+        className="grid gap-1.5 tabular-nums"
+        style={{ gridTemplateColumns: `repeat(${Math.max(entries.length, 1)}, minmax(0, 1fr))` }}
+      >
+        {entries.map(({ colour, text }) => (
+          <li key={colour} className="min-w-0 space-y-2">
+            <div aria-hidden="true" className="overflow-hidden rounded-sm border bg-[var(--map-land)]">
+              <span
+                className="block h-4"
+                style={{ backgroundColor: `var(--map-${colour + 1})`, opacity: CELL_OPACITY }}
+              />
+            </div>
+            <span className="block text-[11.5px] leading-relaxed text-foreground sm:text-[12.5px]">
+              {text}
+            </span>
           </li>
         ))}
       </ul>
       {hatched && (
-        <p className="flex items-center gap-2">
+        <p className="flex items-start gap-3 border-t pt-3">
           <span
             aria-hidden="true"
-            className="h-4 w-6 shrink-0 rounded-sm border bg-[repeating-linear-gradient(-45deg,var(--muted-foreground)_0_1px,transparent_1px_5px)]"
+            className="mt-0.5 h-5 w-8 shrink-0 rounded-sm border bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--foreground)_25%,transparent)_0_1px,transparent_1px_9px)]"
           />
           Hatched: few real flats nearby, so the model is guessing more.
         </p>
