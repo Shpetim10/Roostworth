@@ -315,3 +315,38 @@ export function stress(input: StressInput, changes: Partial<StressChanges> = {})
     paybackYears: paybackYears(input.purchasePrice, profit),
   };
 }
+
+export type SimulatorScenario = StressResult & { active: boolean };
+
+/** Zero shifts use the calibrated income supplied by the API exactly. Active scenarios
+ * use stress()'s arithmetic bounds, which are not statistical prediction intervals.
+ * Unknown costs must not hide public rate/nights/income or imply a zero-cost profit.
+ */
+export function simulatorScenario(
+  input: StressInput & { income: FinanceInput },
+  changes: StressChanges,
+): SimulatorScenario {
+  const active = Object.values(changes).some((value) => value !== 0);
+  const adjusted = active ? stress({ ...input, yearlyCosts: input.yearlyCosts ?? 0 }, changes) : null;
+  const nightlyRate = active ? (adjusted?.nightlyRate ?? null) : (input.nightlyRate ?? null);
+  const nightsShare = active ? (adjusted?.nightsShare ?? null) : (input.nightsShare ?? null);
+  const income = active ? (adjusted?.income ?? null) : (input.income ?? null);
+  const yearlyCosts =
+    input.yearlyCosts == null ? null : active ? (adjusted?.yearlyCosts ?? null) : input.yearlyCosts;
+  const profit = profitFromIncome(income, yearlyCosts);
+  const tenant = rentProfit(input.monthlyRent, input.ownerCosts);
+  const rate = isRange(nightlyRate) ? nightlyRate.likely : nightlyRate;
+  return {
+    active,
+    nightlyRate,
+    nightsShare,
+    yearlyCosts,
+    income,
+    airbnbProfit: profit,
+    rentProfit: tenant,
+    profitDifference: profitDifference(profit, tenant),
+    breakEvenNights: breakEvenNights(tenant, yearlyCosts, rate),
+    returnOnInvestment: returnOnInvestment(profit, input.purchasePrice),
+    paybackYears: paybackYears(input.purchasePrice, profit),
+  };
+}

@@ -7,9 +7,10 @@ import { useEffect, useState } from "react";
 import { useFlat, useMoney } from "@/components/app/flat-provider";
 import { NumberCard } from "@/components/app/number-card";
 import { RentalComparison } from "@/components/app/rental-comparison";
+import { NO_STRESS, StressTest } from "@/components/app/stress-test";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { FINANCE_SETTINGS, profitFromIncome } from "@/lib/finance";
+import { FINANCE_SETTINGS, simulatorScenario } from "@/lib/finance";
 import { euro, percent, range } from "@/lib/format";
 import { fetchPrediction, type Prediction } from "@/lib/prediction";
 
@@ -39,7 +40,6 @@ export function ResultsLoading() {
 
 export function SimulatorResults() {
   const { flat, pin, linkTo } = useFlat();
-  const { money } = useMoney();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   // Explicitly select public inputs. Money is never part of the request or its identity.
@@ -103,47 +103,76 @@ export function SimulatorResults() {
       </section>
     );
 
-  const prediction = result.data;
-  const profit = profitFromIncome(prediction.income, money.yearlyCosts);
+  // A new public prediction starts a fresh temporary scenario.
+  return <SimulatorOutput key={key} prediction={result.data} />;
+}
+
+function SimulatorOutput({ prediction }: { prediction: Prediction }) {
+  const { money } = useMoney();
+  const [changes, setChanges] = useState(NO_STRESS);
+  const scenario = simulatorScenario(
+    {
+      nightlyRate: prediction.rate,
+      nightsShare: prediction.nights,
+      income: prediction.income,
+      yearlyCosts: money.yearlyCosts,
+      purchasePrice: money.purchasePrice,
+      monthlyRent: money.ownRent,
+      ownerCosts: money.ownerCosts,
+    },
+    changes,
+  );
+  const profit = scenario.airbnbProfit;
   const profitRange = typeof profit === "object" && profit !== null ? profit : null;
+  const rate = typeof scenario.nightlyRate === "object" ? scenario.nightlyRate : null;
+  const nights = typeof scenario.nightsShare === "object" ? scenario.nightsShare : null;
+  const income = typeof scenario.income === "object" ? scenario.income : null;
+  const adjustedRange = scenario.active ? "Scenario bounds: " : "";
   const area = prediction.area;
 
   return (
     <div className="min-w-0 space-y-6">
+      <StressTest changes={changes} onChange={setChanges} />
       <section aria-label="Prediction results" className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
           <h2 className="font-semibold">
             {prediction.example ? "Example prediction" : "Prediction for your flat"}
           </h2>
           {prediction.example && <Badge variant="outline">Example data</Badge>}
+          {scenario.active && <Badge variant="outline">Adjusted scenario</Badge>}
         </div>
         {prediction.example && (
           <p className="rounded-lg border bg-muted p-3 text-[12.5px] text-muted-foreground">
-            These are made-up example values, not a live prediction for your flat. Any calculated profit below
-            uses this example income.
+            These are made-up example values, not a live prediction for your flat. Any calculated profit below{" "}
+            {scenario.active
+              ? "uses an adjusted scenario from these example prices and bookings."
+              : "uses this example income."}
           </p>
         )}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           <NumberCard
             title="Price per night"
-            value={euro(prediction.rate.likely)}
+            value={rate ? euro(rate.likely) : undefined}
             unit="EUR per night"
-            range={range(prediction.rate.low, prediction.rate.high, euro)}
-            source="predicted"
+            range={rate ? adjustedRange + range(rate.low, rate.high, euro) : undefined}
+            source={scenario.active ? "calculated" : "predicted"}
+            empty={!rate ? "Adjusted nightly price is unavailable for these inputs." : undefined}
           />
           <NumberCard
             title="Nights booked"
-            value={percent(prediction.nights.likely)}
+            value={nights ? percent(nights.likely) : undefined}
             unit="of the year"
-            range={range(prediction.nights.low, prediction.nights.high, percent)}
-            source="predicted"
+            range={nights ? adjustedRange + range(nights.low, nights.high, percent) : undefined}
+            source={scenario.active ? "calculated" : "predicted"}
+            empty={!nights ? "Adjusted bookings are unavailable for these inputs." : undefined}
           />
           <NumberCard
             title="Yearly income"
-            value={euro(prediction.income.likely)}
+            value={income ? euro(income.likely) : undefined}
             unit="EUR per year"
-            range={range(prediction.income.low, prediction.income.high, euro)}
-            source="predicted"
+            range={income ? adjustedRange + range(income.low, income.high, euro) : undefined}
+            source={scenario.active ? "calculated" : "predicted"}
+            empty={!income ? "Adjusted income is unavailable for these inputs." : undefined}
           >
             <p>Before tax and costs. Cleaning fees are excluded.</p>
             <p>{SURVIVOR_WARNING}</p>
@@ -152,7 +181,7 @@ export function SimulatorResults() {
             title="Yearly profit"
             value={profitRange ? euro(profitRange.likely) : undefined}
             unit="EUR per year"
-            range={profitRange ? range(profitRange.low, profitRange.high, euro) : undefined}
+            range={profitRange ? adjustedRange + range(profitRange.low, profitRange.high, euro) : undefined}
             source="calculated"
             empty={
               !profitRange
@@ -162,6 +191,12 @@ export function SimulatorResults() {
                 : undefined
             }
           >
+            {scenario.active && typeof scenario.yearlyCosts === "number" && (
+              <p>
+                Adjusted yearly costs:{" "}
+                <span className="tabular-nums">{euro(scenario.yearlyCosts, "en", 2)} / year</span>.
+              </p>
+            )}
             <p>
               After {percent(FINANCE_SETTINGS.tax)} tax on income and your yearly costs. The tax assumption
               covers private rental investment income, not all accommodation businesses.
@@ -174,7 +209,11 @@ export function SimulatorResults() {
         >
           <p className="flex items-start gap-2">
             <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            <span>Ranges express uncertainty. Real results can fall outside them.</span>
+            <span>
+              {scenario.active
+                ? "Scenario bounds are arithmetic combinations, not calibrated model prediction ranges. Reset restores the original prediction."
+                : "Ranges express uncertainty. Real results can fall outside them."}
+            </span>
           </p>
           <p>
             <span className="tabular-nums">{area.evidence}</span> real listings within 1 km. Typical price
@@ -200,7 +239,7 @@ export function SimulatorResults() {
           </p>
         </aside>
       </section>
-      <RentalComparison prediction={prediction} />
+      <RentalComparison prediction={prediction} scenario={scenario} />
     </div>
   );
 }

@@ -6,15 +6,12 @@ import { NumberCard } from "@/components/app/number-card";
 import { SourceLabel } from "@/components/app/source-label";
 import { Badge } from "@/components/ui/badge";
 import {
-  breakEvenNights,
   FINANCE_SETTINGS,
   paybackYears,
-  profitDifference,
-  profitFromIncome,
-  rentProfit,
   returnOnInvestment,
   type FinanceResult,
   type PaybackResult,
+  type SimulatorScenario,
 } from "@/lib/finance";
 import { moneySchema } from "@/lib/flat";
 import { decimal, euro, percent, range } from "@/lib/format";
@@ -39,7 +36,15 @@ function Difference({ value }: { value: number | null }) {
 }
 
 /** Bars are visual only: the labelled values and ranges remain readable without colour. */
-function ProfitBars({ airbnb, tenant }: { airbnb: FinanceResult; tenant: number | null }) {
+function ProfitBars({
+  airbnb,
+  tenant,
+  adjusted,
+}: {
+  airbnb: FinanceResult;
+  tenant: number | null;
+  adjusted: boolean;
+}) {
   const rows = [
     { name: "Airbnb", result: airbnb, colour: "bg-primary" },
     { name: "Tenant", result: tenant, colour: "bg-highlight" },
@@ -73,7 +78,7 @@ function ProfitBars({ airbnb, tenant }: { airbnb: FinanceResult; tenant: number 
               </div>
               {typeof result === "object" && result !== null && (
                 <dd className="text-[12.5px] text-muted-foreground tabular-nums">
-                  Range: {range(result.low, result.high, moneyText)} / year
+                  {adjusted ? "Scenario bounds" : "Range"}: {range(result.low, result.high, moneyText)} / year
                 </dd>
               )}
             </div>
@@ -94,11 +99,13 @@ function InvestmentCard({
   result,
   payback = false,
   missing,
+  adjusted = false,
 }: {
   title: string;
   result: FinanceResult | PaybackResult;
   payback?: boolean;
   missing: boolean;
+  adjusted?: boolean;
 }) {
   const value = likely(result);
   const format = payback ? decimal : returnText;
@@ -111,7 +118,9 @@ function InvestmentCard({
       unit={payback ? "years" : "per year"}
       range={
         bounds && bounds.low !== null && bounds.high !== null
-          ? range(bounds.low, bounds.high, format) + (payback ? " years" : " per year")
+          ? (adjusted ? "Scenario bounds: " : "") +
+            range(bounds.low, bounds.high, format) +
+            (payback ? " years" : " per year")
           : undefined
       }
       empty={
@@ -130,18 +139,29 @@ function InvestmentCard({
           {bounds.high === null ? "no meaningful payback" : `${decimal(bounds.high)} years`}.
         </p>
       )}
-      {bounds && <p>The main value is the likely estimate.</p>}
+      {bounds && (
+        <p>
+          {adjusted
+            ? "The main value is the adjusted likely estimate; bounds are not a calibrated prediction interval."
+            : "The main value is the likely estimate."}
+        </p>
+      )}
     </NumberCard>
   );
 }
 
-export function RentalComparison({ prediction }: { prediction: Prediction }) {
+export function RentalComparison({
+  prediction,
+  scenario,
+}: {
+  prediction: Prediction;
+  scenario: SimulatorScenario;
+}) {
   const { money, setMoney } = useMoney();
-  // Use the calibrated API income range, never products of marginal rate/nights bounds.
-  const airbnb = profitFromIncome(prediction.income, money.yearlyCosts);
-  const tenant = rentProfit(money.ownRent, money.ownerCosts);
-  const difference = profitDifference(airbnb, tenant);
-  const threshold = breakEvenNights(tenant, money.yearlyCosts, prediction.rate.likely);
+  const airbnb = scenario.airbnbProfit;
+  const tenant = likely(scenario.rentProfit);
+  const difference = scenario.profitDifference;
+  const threshold = likely(scenario.breakEvenNights);
   const hasPrice = money.purchasePrice !== null && money.purchasePrice > 0;
 
   return (
@@ -155,6 +175,7 @@ export function RentalComparison({ prediction }: { prediction: Prediction }) {
             Airbnb or a tenant
           </h2>
           {prediction.example && <Badge variant="outline">Example data</Badge>}
+          {scenario.active && <Badge variant="outline">Adjusted scenario</Badge>}
         </div>
         <div className="max-w-sm space-y-2">
           <FlatNumberField
@@ -168,7 +189,7 @@ export function RentalComparison({ prediction }: { prediction: Prediction }) {
           />
           <SourceLabel source="entered" />
         </div>
-        <ProfitBars airbnb={airbnb} tenant={tenant} />
+        <ProfitBars airbnb={airbnb} tenant={tenant} adjusted={scenario.active} />
         <div aria-live="polite" aria-atomic="true" className="space-y-2 text-sm" data-testid="rental-verdict">
           <Difference value={likely(difference)} />
           <p className="tabular-nums">
@@ -189,12 +210,15 @@ export function RentalComparison({ prediction }: { prediction: Prediction }) {
           </p>
           <p>
             The tax assumption covers private rental investment income, not all accommodation businesses.
-            Break-even uses the likely nightly rate. These are estimates, not guaranteed earnings.
+            Break-even uses the {scenario.active ? "adjusted " : ""}likely nightly rate. These are estimates,
+            not guaranteed earnings.
           </p>
           <p>
-            {prediction.example
-              ? "Airbnb calculations use made-up example income, not a live prediction. "
-              : "Airbnb ranges use the model’s income range. "}
+            {scenario.active
+              ? "Airbnb calculations use an adjusted scenario; its bounds are not calibrated model prediction ranges. "
+              : prediction.example
+                ? "Airbnb calculations use made-up example income, not a live prediction. "
+                : "Airbnb ranges use the model’s income range. "}
             Tenant results use your entered rent; no uncertainty range is available for that input.
           </p>
         </div>
@@ -205,6 +229,7 @@ export function RentalComparison({ prediction }: { prediction: Prediction }) {
             Is it worth buying?
           </h2>
           {prediction.example && <Badge variant="outline">Example data</Badge>}
+          {scenario.active && <Badge variant="outline">Adjusted scenario</Badge>}
         </div>
         {!hasPrice ? (
           <p className="rounded-lg border bg-card p-4 text-sm">
@@ -214,8 +239,9 @@ export function RentalComparison({ prediction }: { prediction: Prediction }) {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <InvestmentCard
               title="Airbnb annual return"
-              result={returnOnInvestment(airbnb, money.purchasePrice)}
+              result={scenario.returnOnInvestment}
               missing={airbnb === null}
+              adjusted={scenario.active}
             />
             <InvestmentCard
               title="Tenant annual return"
@@ -224,9 +250,10 @@ export function RentalComparison({ prediction }: { prediction: Prediction }) {
             />
             <InvestmentCard
               title="Airbnb payback"
-              result={paybackYears(money.purchasePrice, airbnb)}
+              result={scenario.paybackYears}
               payback
               missing={airbnb === null}
+              adjusted={scenario.active}
             />
             <InvestmentCard
               title="Tenant payback"
@@ -237,8 +264,8 @@ export function RentalComparison({ prediction }: { prediction: Prediction }) {
           </div>
         )}
         <p className="text-[12.5px] text-muted-foreground">
-          Returns and payback assume the same yearly profit continues. Airbnb bounds follow its income range;
-          actual outcomes can fall outside them.
+          Returns and payback assume the same yearly profit continues. Airbnb bounds follow its{" "}
+          {scenario.active ? "adjusted scenario" : "income range"}; actual outcomes can fall outside them.
         </p>
       </section>
     </>
