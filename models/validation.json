@@ -261,6 +261,123 @@
         }
       }
     },
+    "times_one_number": {
+      "versions": {
+        "baseline": {
+          "rate_error_eur": {
+            "value": 17.32,
+            "low": 11.2,
+            "high": 30.25
+          },
+          "rate_error_percent": {
+            "value": 22.74,
+            "low": 19.57,
+            "high": 28.86
+          },
+          "zones": {
+            "centre": {
+              "flats": 77,
+              "rate_error_eur": 13.92,
+              "rate_error_percent": 21.32
+            },
+            "middle": {
+              "flats": 32,
+              "rate_error_eur": 25.19,
+              "rate_error_percent": 25.47
+            },
+            "edge": {
+              "flats": 14,
+              "rate_error_eur": 18.04,
+              "rate_error_percent": 24.32
+            }
+          }
+        },
+        "tirana_only": {
+          "rate_error_eur": {
+            "value": 18.47,
+            "low": 12.58,
+            "high": 30.58
+          },
+          "rate_error_percent": {
+            "value": 24.25,
+            "low": 21.12,
+            "high": 31.31
+          },
+          "zones": {
+            "centre": {
+              "flats": 77,
+              "rate_error_eur": 15.35,
+              "rate_error_percent": 23.16
+            },
+            "middle": {
+              "flats": 32,
+              "rate_error_eur": 25.78,
+              "rate_error_percent": 25.73
+            },
+            "edge": {
+              "flats": 14,
+              "rate_error_eur": 18.94,
+              "rate_error_percent": 26.86
+            }
+          }
+        },
+        "other_cities_tuned": {
+          "rate_error_eur": {
+            "value": 14.92,
+            "low": 9.96,
+            "high": 28.2
+          },
+          "rate_error_percent": {
+            "value": 19.91,
+            "low": 18.07,
+            "high": 25.76
+          },
+          "zones": {
+            "centre": {
+              "flats": 77,
+              "rate_error_eur": 12.08,
+              "rate_error_percent": 18.74
+            },
+            "middle": {
+              "flats": 32,
+              "rate_error_eur": 20.87,
+              "rate_error_percent": 20.73
+            },
+            "edge": {
+              "flats": 14,
+              "rate_error_eur": 16.96,
+              "rate_error_percent": 24.48
+            }
+          }
+        }
+      },
+      "gain_of_tuning_over": {
+        "baseline": {
+          "rate_error_eur": {
+            "value": 2.4,
+            "low": -0.52,
+            "high": 3.4
+          },
+          "rate_error_percent": {
+            "value": 2.83,
+            "low": -0.38,
+            "high": 5.98
+          }
+        },
+        "tirana_only": {
+          "rate_error_eur": {
+            "value": 3.55,
+            "low": 1.2,
+            "high": 4.47
+          },
+          "rate_error_percent": {
+            "value": 4.34,
+            "low": 1.94,
+            "high": 7.48
+          }
+        }
+      }
+    },
     "tried": {
       "tirana_only": [
         {

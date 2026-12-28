@@ -15,7 +15,6 @@ Output: a low and a high value around each prediction, and the coverage in model
 """
 
 import json
-from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -43,12 +42,13 @@ from ml.tirana import (
     RATE,
     STEP_1,
     STEP_1_NIGHTS,
-    Target,
+    Predict,
+    Settle,
     add_step_1,
     add_step_1_nights,
-    choose,
     draw_cells,
     predict_level,
+    settle_options,
     tuned_nights_options,
     tuned_options,
     with_interval,
@@ -60,11 +60,6 @@ QUANTILE_MODEL = (
     "hist_gradient_boosting"  # the best step 1 model for all of Europe, and it can do percentiles
 )
 FIRST = {"rate": STEP_1["europe"], "nights": STEP_1_NIGHTS["europe"]}
-
-# Predicts the unseen flats after learning from the known ones.
-Predict = Callable[[pd.DataFrame, pd.DataFrame], pd.Series]
-# Makes every choice of a version on the known flats, and returns how it then predicts.
-Settle = Callable[[pd.DataFrame], Predict]
 
 
 def train_percentiles(root: Path = Path(".")) -> dict[str, dict[str, Pipeline]]:
@@ -210,25 +205,15 @@ def settle_again(settle: Settle) -> Predict:
     return lambda known, unseen: settle(known)(known, unseen)
 
 
-def settle_tuned(options: list[dict], target: Target) -> Settle:
-    """Other cities with tuning."""
-
-    def settle(known: pd.DataFrame) -> Predict:
-        option, _ = choose(known, options, target)
-        return lambda known, unseen: target.predict(target.fit(known, option), unseen, option)
-
-    return settle
-
-
 def versions(root: Path = Path(".")) -> dict[str, dict[str, Settle]]:
     """The versions that get a range: the tuned price, and for nights the three that task 39 decides on.
     The baseline and the one that corrects only the level have nothing to choose."""
     return {
-        "rate": {"other_cities_tuned": settle_tuned(tuned_options(root), RATE)},
+        "rate": {"other_cities_tuned": settle_options(tuned_options(root), RATE)},
         "nights": {
             "baseline": lambda _: lambda known, unseen: predict_baseline(known, unseen)["nights_share"],
             "other_cities_level": lambda _: predict_level,
-            "other_cities_tuned": settle_tuned(tuned_nights_options(), NIGHTS),
+            "other_cities_tuned": settle_options(tuned_nights_options(), NIGHTS),
         },
     }
 
