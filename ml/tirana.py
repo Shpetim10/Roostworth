@@ -12,6 +12,10 @@ as a new one, without a real price, so step 1 gets a price ratio of 1. The error
 saved beside it, only to show how flattering they would be. For nights there is one more version, which
 corrects only the level. It was added after the results of the others were known.
 
+An error in percent rewards a guess that is a little too low. The baseline does not use that, so beside the
+scores there is a second comparison, in which each version is multiplied by one number that does. It shows how
+much of the gain is left. The number is not used in the app.
+
 Input: the step 1 models, the tuning half, and the typical price and nights of the other cities.
 Output: the fitted corrections, their settings in ml/best_params.json, and the four versions with their errors
 in models/validation.json.
@@ -26,7 +30,7 @@ import numpy as np
 import pandas as pd
 from sklearn.pipeline import Pipeline
 
-from ml.baseline import FOLDS, cell_folds, held_back_baseline, save_scores
+from ml.baseline import FOLDS, cell_folds, held_back_baseline, predict_baseline, save_scores
 from ml.contract import CURRENCY
 from ml.europe import (
     BEST_PARAMS,
@@ -47,6 +51,7 @@ SEED = 42
 DRAWS = 1000
 ALPHAS = [1, 10, 100, 1000, 10000]  # the same as for Ridge in step 1
 INTERVAL = ["value", "low", "high"]
+NUMBERS = np.arange(70, 121) / 100  # what a version may be multiplied by in the second comparison
 STEP_1 = {"europe": "step_1_europe", "similar": "step_1_similar"}
 STEP_1_NIGHTS = {"europe": "step_1_nights_europe", "similar": "step_1_nights_similar"}
 
@@ -199,6 +204,51 @@ def held_back(flats: pd.DataFrame, options: list[dict], target: Target) -> pd.Se
     return pd.concat(parts).loc[flats.index]
 
 
+# Predicts the unseen flats after learning from the known ones.
+Predict = Callable[[pd.DataFrame, pd.DataFrame], pd.Series]
+# Makes every choice of a version on the known flats, and returns how it then predicts.
+Settle = Callable[[pd.DataFrame], Predict]
+
+
+def settle_options(options: list[dict], target: Target) -> Settle:
+    """A version that has to choose among options."""
+
+    def settle(known: pd.DataFrame) -> Predict:
+        option, _ = choose(known, options, target)
+        return lambda known, unseen: target.predict(target.fit(known, option), unseen, option)
+
+    return settle
+
+
+def rate_versions(root: Path = Path(".")) -> dict[str, Settle]:
+    """The versions of the rate that learn from Tirana. The baseline has nothing to choose."""
+    return {
+        "baseline": lambda _: lambda known, unseen: predict_baseline(known, unseen)["rate_usd"],
+        "tirana_only": settle_options(tirana_only_options(root), RATE),
+        "other_cities_tuned": settle_options(tuned_options(root), RATE),
+    }
+
+
+def best_number(real: pd.Series, predicted: pd.Series) -> float:
+    """The number that gives the lowest error in percent when every prediction is multiplied by it."""
+    errors = [(predicted * number / real - 1).abs().mean() for number in NUMBERS]
+    return float(NUMBERS[np.argmin(errors)])
+
+
+def held_back_times_number(flats: pd.DataFrame, settle: Settle) -> pd.Series:
+    """The rate of each flat, multiplied by one number. The fold of a flat has no say in either. As in
+    held_back_ranges() of ml/ranges.py, the choices of a version are made once on the known flats."""
+    folds = cell_folds(flats)
+    parts = []
+    for fold in range(FOLDS):
+        known, unseen = flats[folds != fold], flats[folds == fold]
+        predict, inner = settle(known), cell_folds(known)
+        first = [predict(known[inner != part], known[inner == part]) for part in range(FOLDS)]
+        number = best_number(known["rate_usd"], pd.concat(first).loc[known.index])
+        parts.append(predict(known, unseen) * number)
+    return pd.concat(parts).loc[flats.index]
+
+
 def held_back_rate(flats: pd.DataFrame, options: list[dict]) -> pd.Series:
     """The rate of each flat in dollars, from models that have not seen it."""
     return held_back(flats, options, RATE)
@@ -336,6 +386,7 @@ def compare_versions(root: Path = Path(".")) -> dict:
         "other_cities_similar": np.exp(flats[STEP_1["similar"]]) * typical["similar"],
         "other_cities_tuned": held_back_rate(flats, options["other_cities_tuned"]),
     }
+    fairer = {name: held_back_times_number(flats, settle) for name, settle in rate_versions(root).items()}
     chosen, tried = choose_all(flats, options, RATE)
     scores = {
         "flats": len(flats),
@@ -345,6 +396,7 @@ def compare_versions(root: Path = Path(".")) -> dict:
             name: round(rate * eur_per_usd, 2) for name, rate in typical.items()
         },
         **score_versions(flats, predicted, eur_per_usd),
+        "times_one_number": score_versions(flats, fairer, eur_per_usd),
         "tried": tried,
     }
     save_settings(root, "price_tirana", chosen)
@@ -405,6 +457,11 @@ def print_scores(result: dict) -> None:
         print("gain of tuning over", version, gain)
     for version, gain in result.get("gain_of_level_over", {}).items():
         print("gain of the level only over", version, gain)
+    fairer = result.get("times_one_number", {"versions": {}, "gain_of_tuning_over": {}})
+    for version, version_scores in fairer["versions"].items():
+        print("times one number", version, version_scores["rate_error_percent"])
+    for version, gain in fairer["gain_of_tuning_over"].items():
+        print("times one number, gain of tuning over", version, gain)
     for version, version_scores in result.get("with_real_ratios", {}).items():
         print("with real price ratios", version, version_scores["nights_error_points"])
     for version, tries in result["tried"].items():

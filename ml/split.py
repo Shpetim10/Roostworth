@@ -16,11 +16,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ml.contract import MONTHS, in_box, read_table, yearly
+from ml.contract import MONTHS, TEST_CELLS, in_box, read_table, yearly
 from ml.features import FEATURES
 from ml.load import CALENDAR, SOURCES
 
-TEST_CELLS = Path("data/processed/test_cells.json")
 PRICE_FACTOR = Path("data/processed/price_factor.json")
 
 SEED = 42

@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from ml import tirana
-from ml.baseline import VALIDATION, cell_folds
+from ml.baseline import VALIDATION, cell_folds, held_back_baseline
 from ml.contract import CURRENCY
 from ml.europe import BEST_PARAMS
 from ml.features import FEATURE_LIST
@@ -143,6 +143,37 @@ def test_the_typical_rate_counts_every_city_the_same():
         }
     )
     assert tirana.typical_rate(flats) == 60
+
+
+def test_the_number_with_the_lowest_percent_error_is_found():
+    real = pd.Series([80.0, 90.0, 45.0], index=[7, 3, 5])
+    assert tirana.best_number(real, real / 0.9) == pytest.approx(0.9)
+    # Half the flats cost 50 and half 100. In percent, a guess of 100 for a flat of 50 is the worst mistake.
+    real = pd.Series([50.0, 100.0] * 5)
+    assert tirana.best_number(real, pd.Series(75.0, index=real.index)) < 0.75
+
+
+def test_a_flat_has_no_say_in_the_number_it_is_multiplied_by(root):
+    flats = tuning_flats()
+    for settle in tirana.rate_versions(root).values():
+        before = tirana.held_back_times_number(flats, settle)
+        assert before.index.equals(flats.index)
+        for _, fold in flats.groupby(cell_folds(flats)):
+            changed = flats.copy()
+            changed.loc[fold.index, "rate_usd"] = np.random.default_rng(0).uniform(1, 1e6, len(fold))
+            after = tirana.held_back_times_number(changed, settle)
+            pd.testing.assert_series_equal(after.loc[fold.index], before.loc[fold.index])
+            assert not after.equals(before)
+
+
+def test_the_fairer_comparison_is_saved_beside_the_scores_and_does_not_change_them(root):
+    flats = tuning_flats()
+    scores = tirana.compare_versions(root)
+    fairer = scores["times_one_number"]
+    assert set(fairer["versions"]) == {"baseline", "tirana_only", "other_cities_tuned"}
+    assert set(fairer["gain_of_tuning_over"]) == {"baseline", "tirana_only"}
+    as_built = tirana.percent_off(flats, held_back_baseline(flats)["rate_usd"]).mean()
+    assert scores["versions"]["baseline"]["rate_error_percent"]["value"] == pytest.approx(as_built, abs=0.005)
 
 
 def test_whole_cells_are_drawn():
