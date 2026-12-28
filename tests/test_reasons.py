@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from api.schemas import Amenity, Reason
+from api.schemas import Amenity, Reason, Upgrade
 from ml import reasons
 from ml.features import AMENITY_COLUMNS
 from ml.pipelines import build_pipeline
@@ -163,3 +163,43 @@ def test_an_input_left_empty_is_called_so(monkeypatch, fitted):
 def test_amenities_are_called_as_in_the_contract():
     labels = {reasons.label_of(name).replace(" ", "_") for name in AMENITY_COLUMNS}
     assert labels == set(get_args(Amenity))
+
+
+def nights_from_amenities(flats):
+    """Made-up nights that depend on an amenity and on the predicted price, as a nights model may."""
+    return 0.4 + 0.1 * flats["amenity_pool"] - 0.05 * flats["step_1_europe"]
+
+
+def test_an_amenity_the_flat_already_has_never_appears(fitted):
+    step_1, correction, _ = fitted
+    flats = made_up_flats(20, 7)
+    flats.loc[flats.index[0], list(AMENITY_COLUMNS)] = 1.0
+    flats.loc[flats.index[1], list(AMENITY_COLUMNS)] = 0.0
+    for number, flat in flats.iterrows():
+        listed = reasons.upgrades(
+            step_1, correction, OPTION, nights_from_amenities, flats.loc[[number]], EUR_PER_USD
+        )
+        lacking = {name.removeprefix("amenity_") for name in AMENITY_COLUMNS if flat[name] == 0}
+        assert len(listed) == len(lacking)
+        assert {Upgrade(**upgrade).amenity for upgrade in listed} == lacking
+
+
+def test_an_upgrade_is_the_same_flat_predicted_again_with_one_amenity_more(fitted):
+    step_1, correction, _ = fitted
+    flat = made_up_flats(1, 8).assign(amenity_pool=0.0, amenity_gym=0.0)
+    before = flat.copy()
+
+    def rate_and_income(flats):
+        rate = rate_in_euros(step_1, correction, flats).iloc[0]
+        nights = nights_from_amenities(add_step_1(flats, {"europe": step_1})).iloc[0]
+        return rate, rate * nights * 365
+
+    listed = reasons.upgrades(step_1, correction, OPTION, nights_from_amenities, flat, EUR_PER_USD)
+    pd.testing.assert_frame_equal(flat, before)
+    rate, income = rate_and_income(flat)
+    gains = {upgrade["amenity"]: upgrade for upgrade in listed}
+    for name in ("pool", "gym"):
+        better_rate, better_income = rate_and_income(flat.assign(**{f"amenity_{name}": 1.0}))
+        assert gains[name]["rate_gain"] == pytest.approx(better_rate - rate)
+        assert gains[name]["income_gain"] == pytest.approx(better_income - income)
+    assert gains["pool"]["income_gain"] > 0

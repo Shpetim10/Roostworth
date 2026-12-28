@@ -9,11 +9,17 @@ in proportion. All location inputs form one step.
 
 The steps describe what the model does with the inputs. They do not prove that an input causes the price.
 
-Input: the step 1 model, the fitted correction with its option, the tuning half and one flat.
-Output: a base and steps in euros that add up to the predicted rate.
+Upgrades answer another question: what would the same flat earn with one amenity more? The prediction is made
+again for each amenity the flat lacks. The gains are differences between similar flats, not proof that buying
+the item causes them.
+
+Input: the step 1 model, the fitted correction with its option, the tuning half and one flat. For upgrades
+also the nights model.
+Output: a base and steps in euros that add up to the predicted rate, and the gain of each upgrade in euros.
 """
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +31,7 @@ from sklearn.pipeline import Pipeline
 from ml.contract import CURRENCY
 from ml.europe import BEST_PARAMS, train_price
 from ml.features import AMENITY_COLUMNS, DISTANCES
+from ml.income import likely_income
 from ml.split import load_tuning
 from ml.tirana import STEP_1, add_step_1, fit_rate, predict_rate
 from ml.zones import nearest_zone, read_zones
@@ -114,6 +121,41 @@ def explain_rate(
     empty = flat.iloc[0][parts.index].isna()
     labels = [label_of(name) + NOT_GIVEN * bool(empty[name]) for name in parts.index]
     return base, euro_steps(base, parts.set_axis(labels))
+
+
+def upgrades(
+    step_1: Pipeline,
+    correction: Pipeline,
+    option: dict,
+    predict_nights: Callable[[pd.DataFrame], pd.Series],
+    flat: pd.DataFrame,
+    eur_per_usd: float,
+) -> list[dict]:
+    """The change in rate and in yearly income, in euros, for each amenity the flat lacks. Each one is
+    switched on alone, so the gains of two amenities do not simply add up. They can be below zero.
+
+    These are differences between similar flats, not proof that buying the item causes the gain. Flats with a
+    dishwasher may also be better in ways the data does not show.
+
+    The flat is a table with one row. The nights are predicted again too, from flats that have the column of
+    step 1, because a nights model can use the amenities and the predicted price.
+    """
+    lacking = [name for name in AMENITY_COLUMNS if flat[name].iloc[0] == 0]
+    # Row 0 is the flat as it is, row 1 has the first missing amenity, and so on.
+    flats = pd.concat([flat] * (len(lacking) + 1), ignore_index=True)
+    for row, name in enumerate(lacking, start=1):
+        flats.loc[row, name] = 1.0
+    flats = add_step_1(flats, {option["step_1"]: step_1})
+    rate = predict_rate(correction, flats, option) * eur_per_usd
+    income = likely_income(rate, predict_nights(flats))
+    return [
+        {
+            "amenity": name.removeprefix("amenity_"),
+            "rate_gain": float(rate[row] - rate[0]),
+            "income_gain": float(income[row] - income[0]),
+        }
+        for row, name in enumerate(lacking, start=1)
+    ]
 
 
 def in_words(flat: pd.Series, base: float, steps: list[dict]) -> str:
