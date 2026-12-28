@@ -74,15 +74,17 @@ export const moneySchema = z.strictObject({
 });
 export type Money = z.infer<typeof moneySchema>;
 
+/** Where the form starts. Shortest stay and cleaning fee are typical values of the Tirana tuning half: left
+ * empty, the model fills in those of other cities, which usually lowers the price. */
 export const DEFAULT_FLAT: Flat = {
   bedrooms: 2,
   guests: 4,
   beds: 2,
   baths: 1,
   amenities: ["wifi", "air_conditioning", "washer"],
-  min_nights: null,
+  min_nights: 1,
   professional_management: null,
-  cleaning_fee: null,
+  cleaning_fee: 8,
 };
 
 export const NO_MONEY: Money = { purchasePrice: null, yearlyCosts: null, ownerCosts: null, ownRent: null };
@@ -95,6 +97,11 @@ function valid<T>(schema: z.ZodType<T>, value: unknown, fallback: T): T {
 function readNumber(params: URLSearchParams, name: string): number | undefined {
   const text = params.get(name)?.trim();
   return text ? Number(text) : undefined;
+}
+
+/** For fields that may be empty: "min_nights=" was left empty by the user, no min_nights at all is missing. */
+function readOptional(params: URLSearchParams, name: string): number | null | undefined {
+  return params.get(name)?.trim() === "" ? null : readNumber(params, name);
 }
 
 // Each amount is checked alone, so one broken value does not cost the user the others.
@@ -110,7 +117,8 @@ function readMoney(value: (name: keyof Money) => unknown): Money {
 
 // The address
 
-/** The part after the ?. Leaves out professional_management, which the app always sends empty. */
+/** The part after the ?. Leaves out professional_management, which the app always sends empty. A field the
+ * user left empty stays in it without a value, because a missing one gets its default. */
 export function placeToQuery({ flat, pin }: Place): string {
   const params = new URLSearchParams({
     bedrooms: String(flat.bedrooms),
@@ -118,9 +126,9 @@ export function placeToQuery({ flat, pin }: Place): string {
     beds: String(flat.beds),
     baths: String(flat.baths),
     amenities: flat.amenities.join(" "),
+    min_nights: String(flat.min_nights ?? ""),
+    cleaning_fee: String(flat.cleaning_fee ?? ""),
   });
-  if (flat.min_nights !== null) params.set("min_nights", String(flat.min_nights));
-  if (flat.cleaning_fee !== null) params.set("cleaning_fee", String(flat.cleaning_fee));
   if (pin) {
     params.set("lat", String(pin.lat));
     params.set("lng", String(pin.lng));
@@ -144,9 +152,13 @@ export function queryToPlace(query: string): Place {
         params.get("amenities")?.split(" ").filter(Boolean),
         DEFAULT_FLAT.amenities,
       ),
-      min_nights: valid(shape.min_nights, number("min_nights"), DEFAULT_FLAT.min_nights),
+      min_nights: valid(shape.min_nights, readOptional(params, "min_nights"), DEFAULT_FLAT.min_nights),
       professional_management: DEFAULT_FLAT.professional_management,
-      cleaning_fee: valid(shape.cleaning_fee, number("cleaning_fee"), DEFAULT_FLAT.cleaning_fee),
+      cleaning_fee: valid(
+        shape.cleaning_fee,
+        readOptional(params, "cleaning_fee"),
+        DEFAULT_FLAT.cleaning_fee,
+      ),
     },
     pin: valid(pinSchema.nullable(), { lat: number("lat"), lng: number("lng") }, null),
   };

@@ -69,6 +69,26 @@ test("edits supported fields and all amenities through the shared contract", asy
   await expect(page.getByRole("checkbox")).toHaveCount(30);
 });
 
+test("minimum stay and cleaning fee start with a value and can be cleared", async ({ page }) => {
+  const stay = page.getByRole("textbox", { name: "Minimum stay (nights)", exact: true });
+  const fee = page.getByRole("textbox", { name: "Cleaning fee (€ / stay)", exact: true });
+  // Visible while the section is still closed.
+  await expect(page.getByText("Minimum stay: 1 night. Cleaning fee: €8 per stay.")).toBeVisible();
+  await page.getByRole("button", { name: "More details" }).click();
+  await expect(stay).toHaveValue("1");
+  await expect(fee).toHaveValue("8");
+  await stay.fill("");
+  await fee.fill("");
+  await expect(page.getByText("Minimum stay: not given. Cleaning fee: not given.")).toBeVisible();
+  await expect.poll(() => new URL(page.url()).searchParams.get("cleaning_fee")).toBe("");
+  await page.reload();
+  await openForm(page);
+  await expect(page.getByText("Minimum stay: not given. Cleaning fee: not given.")).toBeVisible();
+  await page.getByRole("button", { name: "More details" }).click();
+  await expect(stay).toHaveValue("");
+  await expect(fee).toHaveValue("");
+});
+
 test("invalid drafts leave the last valid shared values intact", async ({ page }) => {
   await page.getByRole("textbox", { name: "Guests", exact: true }).fill("5");
   await page.getByRole("textbox", { name: "Guests", exact: true }).fill("17");
