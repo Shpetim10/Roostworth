@@ -1,0 +1,246 @@
+"use client";
+
+import { FlatNumberField } from "@/components/app/flat-number-field";
+import { useMoney } from "@/components/app/flat-provider";
+import { NumberCard } from "@/components/app/number-card";
+import { SourceLabel } from "@/components/app/source-label";
+import { Badge } from "@/components/ui/badge";
+import {
+  breakEvenNights,
+  FINANCE_SETTINGS,
+  paybackYears,
+  profitDifference,
+  profitFromIncome,
+  rentProfit,
+  returnOnInvestment,
+  type FinanceResult,
+  type PaybackResult,
+} from "@/lib/finance";
+import { moneySchema } from "@/lib/flat";
+import { decimal, euro, percent, range } from "@/lib/format";
+import type { Prediction } from "@/lib/prediction";
+
+const likely = (value: FinanceResult | PaybackResult): number | null =>
+  typeof value === "number" ? value : (value?.likely ?? null);
+const moneyText = (value: number) => euro(value, "en", 2);
+const returnText = (value: number) => percent(value, "en", 2);
+
+function Difference({ value }: { value: number | null }) {
+  if (value === null) return <p>Enter yearly costs and monthly rent to compare the two options.</p>;
+  if (value === 0) return <p>Both options leave the same yearly net profit.</p>;
+  const amount = Math.abs(value);
+  return (
+    <p>
+      {value > 0 ? "Airbnb" : "A tenant"} leaves{" "}
+      <span className="tabular-nums">{amount < 0.01 ? "less than €0.01" : moneyText(amount)}</span> more per
+      year at the likely estimate.
+    </p>
+  );
+}
+
+/** Bars are visual only: the labelled values and ranges remain readable without colour. */
+function ProfitBars({ airbnb, tenant }: { airbnb: FinanceResult; tenant: number | null }) {
+  const rows = [
+    { name: "Airbnb", result: airbnb, colour: "bg-primary" },
+    { name: "Tenant", result: tenant, colour: "bg-highlight" },
+  ];
+  const values = rows.map(({ result }) => likely(result) ?? 0);
+  const signed = values.some((value) => value < 0);
+  const maximum = Math.max(...values.map(Math.abs), 1);
+  return (
+    <div className="space-y-2">
+      <dl aria-label="Yearly net profit comparison" className="space-y-5">
+        {rows.map(({ name, result, colour }) => {
+          const value = likely(result);
+          const width = (Math.abs(value ?? 0) / maximum) * (signed ? 50 : 100);
+          return (
+            <div key={name} className="space-y-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+                <dt className="font-semibold">{name}</dt>
+                <dd className="tabular-nums">
+                  {value === null ? "Enter the missing inputs" : `${moneyText(value)} / year`}
+                </dd>
+              </div>
+              <div aria-hidden="true" className="relative h-3 overflow-hidden rounded-sm bg-muted">
+                {signed && <span className="absolute inset-y-0 left-1/2 z-10 border-l border-foreground" />}
+                <span
+                  className={`absolute inset-y-0 rounded-sm ${colour}`}
+                  style={{
+                    width: `${width}%`,
+                    left: `${signed ? (value !== null && value < 0 ? 50 - width : 50) : 0}%`,
+                  }}
+                />
+              </div>
+              {typeof result === "object" && result !== null && (
+                <dd className="text-[12.5px] text-muted-foreground tabular-nums">
+                  Range: {range(result.low, result.high, moneyText)} / year
+                </dd>
+              )}
+            </div>
+          );
+        })}
+      </dl>
+      {signed && (
+        <p className="text-[12.5px] text-muted-foreground">
+          Zero is at the centre. Losses extend left; profits extend right.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function InvestmentCard({
+  title,
+  result,
+  payback = false,
+  missing,
+}: {
+  title: string;
+  result: FinanceResult | PaybackResult;
+  payback?: boolean;
+  missing: boolean;
+}) {
+  const value = likely(result);
+  const format = payback ? decimal : returnText;
+  const bounds = typeof result === "object" && result !== null ? result : null;
+  return (
+    <NumberCard
+      title={title}
+      source="calculated"
+      value={value === null ? undefined : format(value)}
+      unit={payback ? "years" : "per year"}
+      range={
+        bounds && bounds.low !== null && bounds.high !== null
+          ? range(bounds.low, bounds.high, format) + (payback ? " years" : " per year")
+          : undefined
+      }
+      empty={
+        value === null
+          ? missing
+            ? "Enter the missing rental inputs to calculate this result."
+            : payback
+              ? "No meaningful payback at zero or negative yearly profit."
+              : "Return is unavailable for these inputs."
+          : undefined
+      }
+    >
+      {bounds && (bounds.low === null || bounds.high === null) && (
+        <p>
+          Low: {bounds.low === null ? "no meaningful payback" : `${decimal(bounds.low)} years`}; high:{" "}
+          {bounds.high === null ? "no meaningful payback" : `${decimal(bounds.high)} years`}.
+        </p>
+      )}
+      {bounds && <p>The main value is the likely estimate.</p>}
+    </NumberCard>
+  );
+}
+
+export function RentalComparison({ prediction }: { prediction: Prediction }) {
+  const { money, setMoney } = useMoney();
+  // Use the calibrated API income range, never products of marginal rate/nights bounds.
+  const airbnb = profitFromIncome(prediction.income, money.yearlyCosts);
+  const tenant = rentProfit(money.ownRent, money.ownerCosts);
+  const difference = profitDifference(airbnb, tenant);
+  const threshold = breakEvenNights(tenant, money.yearlyCosts, prediction.rate.likely);
+  const hasPrice = money.purchasePrice !== null && money.purchasePrice > 0;
+
+  return (
+    <>
+      <section
+        aria-labelledby="rental-comparison-title"
+        className="min-w-0 space-y-5 rounded-lg border bg-card p-4 sm:p-6"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 id="rental-comparison-title" className="font-display text-2xl">
+            Airbnb or a tenant
+          </h2>
+          {prediction.example && <Badge variant="outline">Example data</Badge>}
+        </div>
+        <div className="max-w-sm space-y-2">
+          <FlatNumberField
+            label="Monthly rent (€ / month)"
+            value={money.ownRent}
+            schema={moneySchema.shape.ownRent}
+            nullable
+            onValueChange={(ownRent) => setMoney({ ownRent })}
+            message="Enter €0 or more, or leave this blank."
+            helper="The same rent as Own monthly rent in your flat form. Stored only in this browser."
+          />
+          <SourceLabel source="entered" />
+        </div>
+        <ProfitBars airbnb={airbnb} tenant={tenant} />
+        <div aria-live="polite" aria-atomic="true" className="space-y-2 text-sm" data-testid="rental-verdict">
+          <Difference value={likely(difference)} />
+          <p className="tabular-nums">
+            {threshold === null
+              ? "Break-even occupancy is unavailable. Enter valid rent, yearly costs and a positive nightly rate."
+              : threshold >= 1
+                ? "Not even with every night booked."
+                : `Airbnb wins only above ${percent(threshold, "en", 2)} of nights booked.`}
+          </p>
+        </div>
+        <SourceLabel source="calculated" />
+        <div className="space-y-2 text-[12.5px] text-muted-foreground">
+          <p>
+            Net profits include {percent(FINANCE_SETTINGS.tax)} tax on income. Tenant profit also allows{" "}
+            {percent(FINANCE_SETTINGS.emptyWeeks)} vacancy and{" "}
+            {euro(money.ownerCosts ?? FINANCE_SETTINGS.ownerCosts)} / year in owner costs
+            {money.ownerCosts === null ? " (default)" : " (you entered)"}.
+          </p>
+          <p>
+            The tax assumption covers private rental investment income, not all accommodation businesses.
+            Break-even uses the likely nightly rate. These are estimates, not guaranteed earnings.
+          </p>
+          <p>
+            {prediction.example
+              ? "Airbnb calculations use made-up example income, not a live prediction. "
+              : "Airbnb ranges use the model’s income range. "}
+            Tenant results use your entered rent; no uncertainty range is available for that input.
+          </p>
+        </div>
+      </section>
+      <section aria-labelledby="investment-title" className="min-w-0 space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 id="investment-title" className="font-display text-2xl">
+            Is it worth buying?
+          </h2>
+          {prediction.example && <Badge variant="outline">Example data</Badge>}
+        </div>
+        {!hasPrice ? (
+          <p className="rounded-lg border bg-card p-4 text-sm">
+            Enter a purchase price greater than €0 in your flat form to see annual returns and payback.
+          </p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <InvestmentCard
+              title="Airbnb annual return"
+              result={returnOnInvestment(airbnb, money.purchasePrice)}
+              missing={airbnb === null}
+            />
+            <InvestmentCard
+              title="Tenant annual return"
+              result={returnOnInvestment(tenant, money.purchasePrice)}
+              missing={tenant === null}
+            />
+            <InvestmentCard
+              title="Airbnb payback"
+              result={paybackYears(money.purchasePrice, airbnb)}
+              payback
+              missing={airbnb === null}
+            />
+            <InvestmentCard
+              title="Tenant payback"
+              result={paybackYears(money.purchasePrice, tenant)}
+              payback
+              missing={tenant === null}
+            />
+          </div>
+        )}
+        <p className="text-[12.5px] text-muted-foreground">
+          Returns and payback assume the same yearly profit continues. Airbnb bounds follow its income range;
+          actual outcomes can fall outside them.
+        </p>
+      </section>
+    </>
+  );
+}

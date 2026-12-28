@@ -24,6 +24,11 @@ export function count(value: number, locale: Locale = "en"): string {
   return number(value, locale, 0);
 }
 
+/** A decimal quantity, such as a payback period in years. */
+export function decimal(value: number, locale: Locale = "en", decimals = 1): string {
+  return number(value, locale, decimals);
+}
+
 /** Takes a share from 0 to 1: percent(0.641, "en", 1) is "64.1%". */
 export function percent(share: number, locale: Locale = "en", decimals = 0): string {
   return `${number(share * 100, locale, decimals)}%`;

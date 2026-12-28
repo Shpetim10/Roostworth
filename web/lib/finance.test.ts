@@ -11,6 +11,7 @@ import {
   incomeTax,
   paybackYears,
   profitFromIncome,
+  profitDifference,
   rentIncome,
   rentProfit,
   returnOnInvestment,
@@ -21,6 +22,28 @@ const RANGE = { low: 47, likely: 55, high: 63 };
 const NIGHTS = { low: 0.44, likely: 0.52, high: 0.6 };
 const BAD_AMOUNTS = [-1, NaN, Infinity, -Infinity, null, undefined];
 const BAD_PRICES = [0, ...BAD_AMOUNTS];
+
+describe("yearly rental profit difference", () => {
+  test.each([
+    [5000, 3000, 2000],
+    [3000, 5000, -2000],
+    [0, 0, 0],
+    [-100, -200, 100],
+  ])("%s minus %s is %s", (airbnb, tenant, expected) => {
+    expect(profitDifference(airbnb, tenant)).toBe(expected);
+  });
+  test("preserves calibrated income bounds and subtracts tenant profit", () => {
+    const profit = profitFromIncome({ low: 8300, likely: 10439, high: 12700 }, 3200);
+    expect(profitDifference(profit, 5514)).toEqual({ low: -1659, likely: 159.14999999999964, high: 2081 });
+  });
+  test("missing, non-finite and overflowing inputs remain unavailable", () => {
+    for (const input of [null, undefined, NaN, Infinity]) {
+      expect(profitDifference(input, 100)).toBeNull();
+      expect(profitDifference(100, input)).toBeNull();
+    }
+    expect(profitDifference(Number.MAX_VALUE, -Number.MAX_VALUE)).toBeNull();
+  });
+});
 
 describe("the existing worked examples, without changing their expected figures", () => {
   test("settings agree with the fixture", () => {
