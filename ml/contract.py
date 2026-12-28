@@ -7,12 +7,13 @@ are in the source: the factor for older Tirana prices is measured and applied by
 
 Input: the tables in data/raw/, data/sources.json and data/reference/currency.json.
 Output: data/processed/flats.parquet and the counted filters in data/processed/filters.json, otherwise an
-error naming what failed. Also downloads/check_20.csv, 20 flats to check by eye.
+error naming what failed. Also downloads/check_20.csv, 20 flats to check by eye, none of the test half.
 """
 
 import json
 from pathlib import Path
 
+import h3
 import numpy as np
 import pandas as pd
 import pandera.pandas as pa
@@ -24,6 +25,9 @@ CURRENCY = Path("data/reference/currency.json")
 FLATS = Path("data/processed/flats.parquet")
 FILTERS = Path("data/processed/filters.json")
 CHECK_20 = Path("downloads/check_20.csv")
+TEST_CELLS = Path("data/processed/test_cells.json")  # written by ml/split.py
+
+H3_RESOLUTION = 8
 
 MONTHS = 12
 MAX_BLOCKED_DAYS = 180
@@ -212,11 +216,19 @@ def read_table(path: Path, columns: list[str] | None = None) -> pd.DataFrame:
 
 
 def write_check(root: Path, flats: pd.DataFrame, eur_per_usd: float) -> bool:
-    """Write 20 random Tirana flats to check by eye. A file a person has started to fill in is kept."""
+    """Write 20 random Tirana flats to check by eye, with their prices, so none of the test half. Before the
+    halves exist nothing is written. A file a person has started to fill in is kept."""
     path = root / CHECK_20
+    if not (root / TEST_CELLS).exists():
+        return False
     if path.exists() and pd.read_csv(path, dtype=str)[CHECK_COLUMNS].notna().any(axis=None):
         return False
     tirana = flats[flats["is_tirana"]]
+    closed = json.loads((root / TEST_CELLS).read_text(encoding="utf-8"))
+    cells = [
+        h3.latlng_to_cell(*place, H3_RESOLUTION) for place in zip(tirana["lat"], tirana["lng"], strict=True)
+    ]
+    tirana = tirana[~pd.Series(cells, index=tirana.index, dtype="object").isin(closed)]
     sample = tirana.sample(min(20, len(tirana)), random_state=42)
     ids = pd.read_parquet(root / ID_MAP).set_index("flat_id")["listing_id"]
     if not pd.api.types.is_string_dtype(ids):
@@ -263,4 +275,7 @@ if __name__ == "__main__":
     in_tirana = table["is_tirana"].map({True: "tirana", False: "other_cities"})
     print("\nMissing values")
     print(table.isna().groupby(in_tirana).sum().T.to_string())
-    print(f"\n{CHECK_20}:", "written" if check_written else "kept, because it has been filled in")
+    print(
+        f"\n{CHECK_20}:",
+        "written" if check_written else "not written. It is filled in, or run ml.split first",
+    )

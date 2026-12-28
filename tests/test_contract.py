@@ -2,11 +2,14 @@
 
 import json
 
+import h3
 import pandas as pd
 import pandera.errors
 import pytest
 
 from ml import contract, load
+from ml.features import H3_RESOLUTION
+from ml.split import TEST_CELLS
 
 EUR_PER_USD = 0.5  # not the real rate, so that a rate written into the code would show
 LONG_ID = "1234567890123456789"  # a float would lose its last digits
@@ -23,7 +26,7 @@ class Sample:
     """Listings and calendars. Every flat is a good one unless the test changes something."""
 
     def __init__(self):
-        self.listings, self.months = [], []
+        self.listings, self.months, self.test_cells = [], [], []
 
     def add(self, flat_id, source="wide", city="Town", rate=50.0, nights=10, months=12, **extra):
         lat, lng = extra.pop("position", CENTRE if city == "Tirana" else (50.0, 10.0))
@@ -83,6 +86,8 @@ class Sample:
         flats = sorted({row["flat_id"] for row in self.listings})
         ids = [str(int(LONG_ID) + number) for number in range(len(flats))]
         pd.DataFrame({"listing_id": ids, "flat_id": flats}).to_parquet(root / contract.ID_MAP)
+        (root / TEST_CELLS).parent.mkdir(parents=True, exist_ok=True)
+        (root / TEST_CELLS).write_text(json.dumps(self.test_cells), encoding="utf-8")
         return root
 
 
@@ -281,3 +286,24 @@ def test_the_check_file_keeps_every_digit_and_the_answers(tmp_path):
     table.to_csv(path, index=False)
     build(tmp_path, sample)
     assert pd.read_csv(path, dtype=str).loc[0, "note"] == "looks right"
+
+
+def test_the_check_file_never_shows_a_flat_of_the_test_half(tmp_path):
+    far = (41.35, 19.85)
+    sample = Sample()
+    for number in range(15):
+        sample.add(f"tuning{number:02}", city="Tirana", rate=80.0)
+        sample.add(f"test{number:02}", city="Tirana", rate=90.0, position=far)
+    sample.test_cells = [h3.latlng_to_cell(*far, H3_RESOLUTION)]
+    build(tmp_path, sample)
+    table = pd.read_csv(tmp_path / contract.CHECK_20, dtype=str)
+    assert len(table) == 15
+    assert set(table["rate_eur"].astype(float)) == {40.0}
+
+
+def test_without_halves_there_is_no_check_file(tmp_path):
+    """Nobody can tell yet which flats have to stay closed."""
+    root = Sample().add("t", city="Tirana").write(tmp_path)
+    (root / TEST_CELLS).unlink()
+    assert contract.build_flats(root)[2] is False
+    assert not (root / contract.CHECK_20).exists()

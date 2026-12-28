@@ -13,7 +13,7 @@ import h3
 import numpy as np
 import pandas as pd
 
-from ml.contract import FLATS
+from ml.contract import FLATS, H3_RESOLUTION
 from ml.load import PLACES
 from ml.zones import km_between, km_to_each, nearest_zone, read_zones
 
@@ -21,7 +21,6 @@ FEATURES = Path("data/processed/features.parquet")
 FEATURE_LIST = Path("ml/feature_list.json")
 
 SKANDERBEG_SQUARE = (41.3275, 19.8187)
-H3_RESOLUTION = 8
 NEARBY_KM = 0.5
 CENTRE_KM, MIDDLE_KM = 1.0, 1.5
 # Empty bedrooms up to this size mean a studio. Larger flats stay empty.
