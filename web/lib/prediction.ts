@@ -42,7 +42,15 @@ const predictionSchema = z.object({
 export type Grid = Pick<components["schemas"]["GridAnswer"], "example" | "flats" | "learned_from"> & {
   cells: Pick<
     components["schemas"]["GridCell"],
-    "cell" | "uncertain" | "rate" | "nights" | "income" | "typical_rent"
+    | "cell"
+    | "uncertain"
+    | "rate"
+    | "nights"
+    | "income"
+    | "typical_rent"
+    | "evidence"
+    | "typical_error"
+    | "distance_zone"
   >[];
 };
 
@@ -53,6 +61,9 @@ const gridSchema = z.object({
       z.object({
         cell: cellSchema,
         uncertain: z.boolean(),
+        evidence: z.int().nonnegative(),
+        typical_error: amount,
+        distance_zone: z.enum(["centre", "middle", "edge"]),
         rate: range,
         nights: shareRange,
         income: range,

@@ -110,6 +110,13 @@ function layers() {
       paint: { "line-color": colour("background"), "line-width": 1 },
     },
     {
+      id: "selected-cell",
+      type: "line",
+      source: "cells",
+      filter: ["==", ["get", "cell"], ""],
+      paint: { "line-color": colour("foreground"), "line-width": 4 },
+    },
+    {
       id: "flats",
       type: "circle",
       source: "flats",
@@ -160,10 +167,16 @@ function createMap(container: HTMLElement) {
   });
 }
 
-type HexagonMapProps = { grid: Grid | undefined; layer: LayerName; dimmed: boolean };
+type HexagonMapProps = {
+  grid: Grid | undefined;
+  layer: LayerName;
+  dimmed: boolean;
+  selected: string | null;
+  onSelect: (cell: string) => void;
+};
 
 /** Draws the background at once, and hexagons and dots as soon as there is an answer. */
-export function HexagonMap({ grid, layer, dimmed }: HexagonMapProps) {
+export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonMapProps) {
   const container = useRef<HTMLDivElement>(null);
   /** Null until the map accepts data. */
   const [map, setMap] = useState<MapLibre | null>(null);
@@ -188,6 +201,32 @@ export function HexagonMap({ grid, layer, dimmed }: HexagonMapProps) {
       created.remove();
     };
   }, []);
+
+  useEffect(() => {
+    if (!map) return;
+    map.setFilter("selected-cell", ["==", ["get", "cell"], selected ?? ""]);
+    const click = (event: import("maplibre-gl").MapLayerMouseEvent) => {
+      const cell: unknown = event.features?.[0]?.properties.cell;
+      if (typeof cell === "string") onSelect(cell);
+    };
+    const enter = () => {
+      map.getCanvas().style.cursor = "pointer";
+    };
+    const leave = () => {
+      map.getCanvas().style.cursor = "";
+    };
+    map.on("click", "cells", click);
+    map.on("mouseenter", "cells", enter);
+    map.on("mouseleave", "cells", leave);
+    const resize = new ResizeObserver(() => map.resize());
+    resize.observe(container.current!);
+    return () => {
+      map.off("click", "cells", click);
+      map.off("mouseenter", "cells", enter);
+      map.off("mouseleave", "cells", leave);
+      resize.disconnect();
+    };
+  }, [map, selected, onSelect]);
 
   useEffect(() => {
     if (!map) return;

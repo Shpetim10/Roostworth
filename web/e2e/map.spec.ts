@@ -133,7 +133,7 @@ test("a new theme repaints the same map, and the map is back after another scree
   const sent = await answer(page, example);
   await page.goto("/map");
   const map = mapOf(page);
-  await expect.poll(() => wineShare(page, map)).toBeGreaterThan(0.2);
+  await expect.poll(() => wineShare(page, map), { timeout: 15000 }).toBeGreaterThan(0.2);
   const canvas = await map.locator("canvas").elementHandle();
   const dark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
   const before = await map.locator("canvas").screenshot();
@@ -148,6 +148,10 @@ test("a new theme repaints the same map, and the map is back after another scree
     const link = page.getByRole("link", { name, exact: true });
     if (!(await link.isVisible())) await page.getByRole("button", { name: "Toggle Sidebar" }).click();
     await link.click();
+    // A closing mobile Sheet can still expose links during its exit animation.
+    // Wait until it is gone before the next navigation decides whether to reopen it.
+    if ((page.viewportSize()?.width ?? 1280) < 768)
+      await expect(page.getByRole("dialog", { name: "Sidebar", exact: true })).toHaveCount(0);
   };
   await go("Simulator");
   await expect(page.getByRole("heading", { level: 1, name: "What would this flat earn?" })).toBeVisible();

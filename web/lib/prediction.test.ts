@@ -65,10 +65,19 @@ test("asks for the map with the flat only and reads the official example", async
   expect(result.example).toBe(true);
   expect(result.cells).toHaveLength(grid.cells.length);
   expect(result.flats).toEqual(grid.flats);
+  for (const [index, cell] of result.cells.entries()) {
+    expect(cell.evidence).toBe(grid.cells[index].evidence);
+    expect(cell.typical_error).toBe(grid.cells[index].typical_error);
+    expect(cell.distance_zone).toBe(grid.cells[index].distance_zone);
+  }
 });
 
 test.each([
   ["no cells", { ...grid, cells: [] }],
+  ["missing evidence", { ...grid, cells: [{ ...grid.cells[0], evidence: undefined }] }],
+  ["fractional evidence", { ...grid, cells: [{ ...grid.cells[0], evidence: 1.5 }] }],
+  ["negative error", { ...grid, cells: [{ ...grid.cells[0], typical_error: -0.1 }] }],
+  ["an unknown zone", { ...grid, cells: [{ ...grid.cells[0], distance_zone: "unknown" }] }],
   ["a cell that is not H3 resolution 8", { ...grid, cells: [{ ...grid.cells[0], cell: "tirana" }] }],
   [
     "an income out of order",

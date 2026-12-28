@@ -147,6 +147,7 @@ export function hexagons(cells: Cell[], name: LayerName) {
       return {
         type: "Feature" as const,
         properties: {
+          cell: cell.cell,
           colour: number === null ? null : colourOf(number),
           // Few Airbnb flats nearby say nothing about the rent.
           hatched: predicted && cell.uncertain,

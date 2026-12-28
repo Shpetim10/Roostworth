@@ -1,16 +1,22 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { cellToLatLng } from "h3-js";
 import { RotateCcw, TriangleAlert } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { useFlat } from "@/components/app/flat-provider";
+import { HexagonDetails } from "@/components/app/hexagon-details";
+import { HexagonList } from "@/components/app/hexagon-list";
 import { SourceLabel } from "@/components/app/source-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { Flat } from "@/lib/flat";
+import { type Flat, pinSchema, placeToQuery, queryToPlace } from "@/lib/flat";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
 import { count } from "@/lib/format";
 import { type LayerName, LAYERS, layersOf, legend } from "@/lib/map";
 import { fetchGrid, type Grid } from "@/lib/prediction";
@@ -83,7 +89,20 @@ function Origin({ grid, layer }: { grid: Grid; layer: LayerName }) {
 }
 
 export function IncomeMap() {
-  const { flat } = useFlat();
+  const { flat, setPin } = useFlat();
+  const router = useRouter();
+  const mobile = useIsMobile();
+  const [selected, setSelected] = useState<string | null>(null);
+  const [list, setList] = useState(false);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const select = (cell: string) => {
+    returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setSelected(cell);
+  };
+  const close = () => {
+    setSelected(null);
+    requestAnimationFrame(() => returnFocus.current?.focus());
+  };
   const [chosen, setChosen] = useState<LayerName>("income");
   const { data, isError, isFetching, refetch } = useQuery({
     // Only the flat. Money never becomes part of a request.
@@ -96,6 +115,17 @@ export function IncomeMap() {
   const available = data ? layersOf(data.cells) : [];
   // The rent disappears for large flats. The choice comes back with the rent.
   const layer = !data || available.includes(chosen) ? chosen : "income";
+  const selectedCell =
+    !isFetching && !isError ? data?.cells.find((cell) => cell.cell === selected) : undefined;
+  const testHere = () => {
+    if (!selectedCell) return;
+    const [lat, lng] = cellToLatLng(selectedCell.cell);
+    const pin = pinSchema.parse({ lat, lng });
+    setPin(pin);
+    // Read the updated shared address, not linkTo's previous render snapshot.
+    const place = queryToPlace(window.location.search);
+    router.push(`/simulate?${placeToQuery({ ...place, pin })}`);
+  };
 
   return (
     <section aria-labelledby="income-map" aria-busy={isFetching} className="min-w-0 space-y-3">
@@ -124,33 +154,63 @@ export function IncomeMap() {
           ))}
         </ToggleGroup>
       )}
-      <div className="relative h-[60vh] min-h-96 overflow-hidden rounded-lg border bg-muted">
-        <HexagonMap grid={data} layer={layer} dimmed={isFetching} />
-        {isFetching && (
-          <p
-            role="status"
-            className="absolute top-3 left-3 rounded-lg border bg-card px-3 py-2 text-sm text-card-foreground"
-          >
-            {data ? "Updating predictions…" : "Loading predictions…"}
-          </p>
-        )}
-        {isError && (
-          <div className="absolute inset-0 grid place-items-center p-4">
-            <div className="max-w-sm rounded-lg border bg-card p-6 text-sm text-card-foreground">
-              <div role="alert">
-                <TriangleAlert aria-hidden="true" className="mb-3 size-5 text-muted-foreground" />
-                <h3 className="font-semibold">Predictions unavailable</h3>
-                <p className="mt-2 text-muted-foreground">
-                  Check that the local prediction service is running, then try again. Your flat details are
-                  saved.
-                </p>
+      <Button variant="outline" className="min-h-11" onClick={() => setList(!list)}>
+        {list ? "Show as map" : "Show as list"}
+      </Button>
+      {list && data?.example && (
+        <p className="text-[12.5px] text-muted-foreground">
+          Example data: all area values and listing counts below are made up.
+        </p>
+      )}
+      <div
+        className={cn("grid min-w-0 gap-4", selectedCell && !mobile && "lg:grid-cols-[minmax(0,1fr)_20rem]")}
+      >
+        <div
+          className={cn(
+            "relative min-w-0",
+            list ? "rounded-lg border" : "h-[60vh] min-h-96 overflow-hidden rounded-lg border bg-muted",
+          )}
+        >
+          {list ? (
+            data && <HexagonList cells={data.cells} selected={selected} onSelect={select} />
+          ) : (
+            <HexagonMap
+              grid={data}
+              layer={layer}
+              dimmed={isFetching}
+              selected={selectedCell?.cell ?? null}
+              onSelect={select}
+            />
+          )}
+          {isFetching && (
+            <p
+              role="status"
+              className="absolute top-3 left-3 rounded-lg border bg-card px-3 py-2 text-sm text-card-foreground"
+            >
+              {data ? "Updating predictions…" : "Loading predictions…"}
+            </p>
+          )}
+          {isError && (
+            <div className="absolute inset-0 grid place-items-center p-4">
+              <div className="max-w-sm rounded-lg border bg-card p-6 text-sm text-card-foreground">
+                <div role="alert">
+                  <TriangleAlert aria-hidden="true" className="mb-3 size-5 text-muted-foreground" />
+                  <h3 className="font-semibold">Predictions unavailable</h3>
+                  <p className="mt-2 text-muted-foreground">
+                    Check that the local prediction service is running, then try again. Your flat details are
+                    saved.
+                  </p>
+                </div>
+                <Button variant="outline" className="mt-4 min-h-11" onClick={() => refetch()}>
+                  <RotateCcw aria-hidden="true" />
+                  Try again
+                </Button>
               </div>
-              <Button variant="outline" className="mt-4 min-h-11" onClick={() => refetch()}>
-                <RotateCcw aria-hidden="true" />
-                Try again
-              </Button>
             </div>
-          </div>
+          )}
+        </div>
+        {selectedCell && data && (
+          <HexagonDetails cell={selectedCell} example={data.example} onClose={close} onTest={testHere} />
         )}
       </div>
       {data && (

@@ -90,6 +90,7 @@ test("the rent layer is missing while no cell has a rent", () => {
 test("every cell of the answer becomes a closed hexagon around its own centre, longitude first", () => {
   const { features } = hexagons(example.cells, "income");
   expect(features).toHaveLength(example.cells.length);
+  expect(features.map((feature) => feature.properties.cell)).toEqual(example.cells.map((cell) => cell.cell));
   features.forEach(({ geometry }, index) => {
     const { cell } = example.cells[index];
     expect(isValidCell(cell)).toBe(true);
