@@ -120,6 +120,14 @@ function FormFields({ wide = false }: { wide?: boolean }) {
           >
             More details <ChevronDown aria-hidden="true" className="group-data-panel-open:rotate-180" />
           </CollapsibleTrigger>
+          {/* Both change the price, so they can be seen while the section is closed. */}
+          <p className="text-[12.5px] text-muted-foreground tabular-nums">
+            Minimum stay:{" "}
+            {flat.min_nights === null
+              ? "not given"
+              : `${flat.min_nights} ${flat.min_nights === 1 ? "night" : "nights"}`}
+            . Cleaning fee: {flat.cleaning_fee === null ? "not given" : `€${flat.cleaning_fee} per stay`}.
+          </p>
           <CollapsibleContent keepMounted>
             <div className="space-y-5 pt-4">
               <div className="grid grid-cols-2 items-start gap-4">
@@ -129,7 +137,7 @@ function FormFields({ wide = false }: { wide?: boolean }) {
                   schema={shape.min_nights}
                   nullable
                   integer
-                  helper="Leave blank if unknown."
+                  helper="We start with a typical Tirana value."
                   onValueChange={(min_nights) => setFlat({ min_nights })}
                   message="Enter 1 to 30 whole nights, or leave this blank."
                 />
@@ -138,7 +146,7 @@ function FormFields({ wide = false }: { wide?: boolean }) {
                   value={flat.cleaning_fee}
                   schema={shape.cleaning_fee}
                   nullable
-                  helper="Leave blank if unknown."
+                  helper="We start with a typical Tirana value."
                   onValueChange={(cleaning_fee) => setFlat({ cleaning_fee })}
                   message="Enter a cleaning fee from €0 to €200, or leave this blank."
                 />

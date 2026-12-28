@@ -86,6 +86,20 @@ describe("the address", () => {
     }
   });
 
+  test("a field left empty stays empty, a missing one gets its default", () => {
+    const place = { flat: { ...FLAT, min_nights: null, cleaning_fee: null }, pin: PIN };
+    expect(queryToPlace(placeToQuery(place))).toEqual(place);
+    expect(readShareLink(new URL(shareLink("http://localhost:3000/card", place, MONEY)).hash)?.place).toEqual(
+      place,
+    );
+
+    const params = new URLSearchParams(placeToQuery(place));
+    params.delete("min_nights");
+    params.delete("cleaning_fee");
+    const { min_nights, cleaning_fee } = DEFAULT_FLAT;
+    expect(queryToPlace(params.toString()).flat).toEqual({ ...FLAT, min_nights, cleaning_fee });
+  });
+
   test("an empty address is the default flat without a pin", () => {
     expect(queryToPlace("")).toEqual({ flat: DEFAULT_FLAT, pin: null });
   });
