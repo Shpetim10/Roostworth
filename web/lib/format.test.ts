@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 
-import { count, euro, percent, range } from "./format";
+import { count, decimal, euro, percent, range } from "./format";
+
+test("decimal quantities preserve a displayed fraction in both locales", () => {
+  expect(decimal(21.765)).toBe("21.8");
+  expect(decimal(21.765, "sq", 2)).toBe("21,77");
+});
 
 describe("euro", () => {
   test("English", () => {

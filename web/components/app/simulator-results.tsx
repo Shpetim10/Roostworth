@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { useFlat, useMoney } from "@/components/app/flat-provider";
 import { NumberCard } from "@/components/app/number-card";
+import { RentalComparison } from "@/components/app/rental-comparison";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FINANCE_SETTINGS, profitFromIncome } from "@/lib/finance";
@@ -108,95 +109,98 @@ export function SimulatorResults() {
   const area = prediction.area;
 
   return (
-    <section aria-label="Prediction results" className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
-        <h2 className="font-semibold">
-          {prediction.example ? "Example prediction" : "Prediction for your flat"}
-        </h2>
-        {prediction.example && <Badge variant="outline">Example data</Badge>}
-      </div>
-      {prediction.example && (
-        <p className="rounded-lg border bg-muted p-3 text-[12.5px] text-muted-foreground">
-          These are made-up example values, not a live prediction for your flat. Any calculated profit below
-          uses this example income.
-        </p>
-      )}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-        <NumberCard
-          title="Price per night"
-          value={euro(prediction.rate.likely)}
-          unit="EUR per night"
-          range={range(prediction.rate.low, prediction.rate.high, euro)}
-          source="predicted"
-        />
-        <NumberCard
-          title="Nights booked"
-          value={percent(prediction.nights.likely)}
-          unit="of the year"
-          range={range(prediction.nights.low, prediction.nights.high, percent)}
-          source="predicted"
-        />
-        <NumberCard
-          title="Yearly income"
-          value={euro(prediction.income.likely)}
-          unit="EUR per year"
-          range={range(prediction.income.low, prediction.income.high, euro)}
-          source="predicted"
-        >
-          <p>Before tax and costs. Cleaning fees are excluded.</p>
-          <p>{SURVIVOR_WARNING}</p>
-        </NumberCard>
-        <NumberCard
-          title="Yearly profit"
-          value={profitRange ? euro(profitRange.likely) : undefined}
-          unit="EUR per year"
-          range={profitRange ? range(profitRange.low, profitRange.high, euro) : undefined}
-          source="calculated"
-          empty={
-            !profitRange
-              ? money.yearlyCosts === null
-                ? "Enter your yearly costs in the flat form to calculate profit."
-                : "Profit cannot be calculated from these inputs. Check your yearly costs."
-              : undefined
-          }
-        >
-          <p>
-            After {percent(FINANCE_SETTINGS.tax)} tax on income and your yearly costs. The tax assumption
-            covers private rental investment income, not all accommodation businesses.
+    <div className="min-w-0 space-y-6">
+      <section aria-label="Prediction results" className="min-w-0 space-y-4">
+        <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
+          <h2 className="font-semibold">
+            {prediction.example ? "Example prediction" : "Prediction for your flat"}
+          </h2>
+          {prediction.example && <Badge variant="outline">Example data</Badge>}
+        </div>
+        {prediction.example && (
+          <p className="rounded-lg border bg-muted p-3 text-[12.5px] text-muted-foreground">
+            These are made-up example values, not a live prediction for your flat. Any calculated profit below
+            uses this example income.
           </p>
-        </NumberCard>
-      </div>
-      <aside
-        aria-label="Prediction context"
-        className="space-y-3 rounded-lg border bg-muted p-4 text-[12.5px] text-muted-foreground"
-      >
-        <p className="flex items-start gap-2">
-          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          <span>Ranges express uncertainty. Real results can fall outside them.</span>
-        </p>
-        <p>
-          <span className="tabular-nums">{area.evidence}</span> real listings within 1 km. Typical price error
-          in this {area.distance_zone} zone:{" "}
-          <span className="tabular-nums">{percent(area.typical_error, "en", 1)}</span>; Tirana overall:{" "}
-          <span className="tabular-nums">{percent(area.typical_error_city, "en", 1)}</span>.
-        </p>
-        {area.uncertain && (
+        )}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <NumberCard
+            title="Price per night"
+            value={euro(prediction.rate.likely)}
+            unit="EUR per night"
+            range={range(prediction.rate.low, prediction.rate.high, euro)}
+            source="predicted"
+          />
+          <NumberCard
+            title="Nights booked"
+            value={percent(prediction.nights.likely)}
+            unit="of the year"
+            range={range(prediction.nights.low, prediction.nights.high, percent)}
+            source="predicted"
+          />
+          <NumberCard
+            title="Yearly income"
+            value={euro(prediction.income.likely)}
+            unit="EUR per year"
+            range={range(prediction.income.low, prediction.income.high, euro)}
+            source="predicted"
+          >
+            <p>Before tax and costs. Cleaning fees are excluded.</p>
+            <p>{SURVIVOR_WARNING}</p>
+          </NumberCard>
+          <NumberCard
+            title="Yearly profit"
+            value={profitRange ? euro(profitRange.likely) : undefined}
+            unit="EUR per year"
+            range={profitRange ? range(profitRange.low, profitRange.high, euro) : undefined}
+            source="calculated"
+            empty={
+              !profitRange
+                ? money.yearlyCosts === null
+                  ? "Enter your yearly costs in the flat form to calculate profit."
+                  : "Profit cannot be calculated from these inputs. Check your yearly costs."
+                : undefined
+            }
+          >
+            <p>
+              After {percent(FINANCE_SETTINGS.tax)} tax on income and your yearly costs. The tax assumption
+              covers private rental investment income, not all accommodation businesses.
+            </p>
+          </NumberCard>
+        </div>
+        <aside
+          aria-label="Prediction context"
+          className="space-y-3 rounded-lg border bg-muted p-4 text-[12.5px] text-muted-foreground"
+        >
           <p className="flex items-start gap-2">
-            <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            <span>Few real listings are nearby. This prediction is less certain.</span>
+            <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <span>Ranges express uncertainty. Real results can fall outside them.</span>
           </p>
-        )}
-        {area.typical_error > area.typical_error_city && (
           <p>
-            Price error in this area is higher than the Tirana average. Treat the prediction with extra
-            caution.
+            <span className="tabular-nums">{area.evidence}</span> real listings within 1 km. Typical price
+            error in this {area.distance_zone} zone:{" "}
+            <span className="tabular-nums">{percent(area.typical_error, "en", 1)}</span>; Tirana overall:{" "}
+            <span className="tabular-nums">{percent(area.typical_error_city, "en", 1)}</span>.
           </p>
-        )}
-        <p className="break-words">
-          {prediction.example ? "Example" : "Model"} version: {prediction.model_version}. Data through{" "}
-          <time dateTime={prediction.data_date}>{prediction.data_date}</time>.
-        </p>
-      </aside>
-    </section>
+          {area.uncertain && (
+            <p className="flex items-start gap-2">
+              <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <span>Few real listings are nearby. This prediction is less certain.</span>
+            </p>
+          )}
+          {area.typical_error > area.typical_error_city && (
+            <p>
+              Price error in this area is higher than the Tirana average. Treat the prediction with extra
+              caution.
+            </p>
+          )}
+          <p className="break-words">
+            {prediction.example ? "Example" : "Model"} version: {prediction.model_version}. Data through{" "}
+            <time dateTime={prediction.data_date}>{prediction.data_date}</time>.
+          </p>
+        </aside>
+      </section>
+      <RentalComparison prediction={prediction} />
+    </div>
   );
 }

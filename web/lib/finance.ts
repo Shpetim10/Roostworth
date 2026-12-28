@@ -147,6 +147,19 @@ export function rentProfit(
   return profitFromIncome(rentIncome(monthlyRent), ownerCosts ?? FINANCE_SETTINGS.ownerCosts);
 }
 
+/** Signed yearly advantage of Airbnb over a tenant, preserving supplied income bounds. */
+export function profitDifference(airbnb: Scalar, tenant: Scalar): number | null;
+export function profitDifference(airbnb: FinanceInput, tenant: FinanceInput): FinanceResult;
+export function profitDifference(airbnb: FinanceInput, tenant: FinanceInput): FinanceResult {
+  return calculate(
+    [
+      [airbnb, "signed"],
+      [tenant, "signed"],
+    ],
+    (airbnb, tenant) => airbnb - tenant,
+  );
+}
+
 /** Values above 1 are retained: the contract says they mean Airbnb cannot win at feasible occupancy.
  * A negative algebraic threshold is not an occupancy share and returns null.
  */
