@@ -68,6 +68,7 @@
 | 27 Dec 2026 | Task 33: retain the 15% tax assumption for private rental income classified as investment income | The team's independent verification passed all 35 checks against Task 32 commit `716c414`. The legal basis and scope are recorded below; this rate is not universal for Airbnb businesses |
 | 28 Dec 2026 | Task 27, income errors: the price error is a factor and the nights error is a number of points, as in the ranges of task 26. Nights stay between 0 and 1 | One way of measuring errors for all three ranges. The low end can therefore be 0 euros, as it already can be 0 nights |
 | 28 Dec 2026 | Task 27, income is scored with all three versions of nights that task 39 chooses from. Until then the baseline for nights counts, as decided in task 25 | The choice of nights decides the income more than the price does. With the baseline for nights, the income is not better than the simple rule: 4,562 against 4,433 euros |
+| 28 Dec 2026 | Task 30, the typical Tirana flat where the reasons start is the average of the tuning half on the log scale: 51.29 euros. An input the user left empty is called "(not given)" in its step | Every contribution is measured from the same average, so the steps add up. A flat made of the middle value of every input would cost only 41 euros, below about three quarters of the prices we predict for the tuning flats. An empty input still moves the price, so the user should see why |
 
 ## Task 33: rental income tax verification — 27 December 2026
 

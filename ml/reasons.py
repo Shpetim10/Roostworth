@@ -1,7 +1,165 @@
-"""Explain a predicted rate as euro steps from a typical Tirana flat to this flat, adding up the parts of
-step 1 and of the Tirana correction. All location inputs form one step. Also give the change in rate and
-income for each amenity the flat lacks. These are differences between similar flats, not proof of cause.
+"""Explain a predicted rate as euro steps from a typical Tirana flat to this flat.
 
-Input: the fitted models and one flat.
-Output: a base and steps that add up to the predicted rate, and the upgrades.
+The prediction adds two parts on the log scale: step 1 from the other cities and the Tirana correction. Both
+are divided into one contribution per input, with SHAP for a tree model and exactly for Ridge. A contribution
+says how far the input moves the rate away from the average of the tuning flats, so the base is the
+prediction of a typical Tirana flat. The correction also has a slope on step 1 itself, which makes every
+contribution of step 1 a little larger or smaller. The euro difference between base and rate is then shared
+in proportion. All location inputs form one step.
+
+The steps describe what the model does with the inputs. They do not prove that an input causes the price.
+
+Input: the step 1 model, the fitted correction with its option, the tuning half and one flat.
+Output: a base and steps in euros that add up to the predicted rate.
 """
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import shap
+from sklearn.linear_model import Ridge
+from sklearn.pipeline import Pipeline
+
+from ml.contract import CURRENCY
+from ml.europe import BEST_PARAMS, train_price
+from ml.features import AMENITY_COLUMNS, DISTANCES
+from ml.split import load_tuning
+from ml.tirana import STEP_1, add_step_1, fit_rate, predict_rate
+from ml.zones import nearest_zone, read_zones
+
+LARGEST = 8
+LOCATION = "location"
+EVERYTHING_ELSE = "everything else"
+NOT_GIVEN = " (not given)"
+LABELS = {
+    **{column: name.lower() for column, name in AMENITY_COLUMNS.items()},
+    "min_nights": "shortest stay",
+    "cleaning_fee_usd": "cleaning fee",
+    "professional_management": "professional manager",
+}
+
+
+def label_of(name: str) -> str:
+    """What the step of an input is called. Distance, nearby places and rent level are all location."""
+    if name in [*DISTANCES, "zone_rent_level"] or name.startswith("places_"):
+        return LOCATION
+    return LABELS.get(name, name)
+
+
+def input_order(pipeline: Pipeline) -> list[str]:
+    """The inputs in the order in which the model gets them. The pipeline puts the long-tailed ones first."""
+    parts = pipeline["columns"].transformers_
+    return [name for part, _, columns in parts if part != "remainder" for name in columns]
+
+
+def contributions(pipeline: Pipeline, known: pd.DataFrame, flats: pd.DataFrame) -> pd.DataFrame:
+    """How far each input moves the prediction of each flat away from the average prediction of the known
+    flats. One column per input. The columns add up to the whole difference."""
+    prepare, model = pipeline[:-1], pipeline[-1]
+    typical, wanted = prepare.transform(known), prepare.transform(flats)
+    if isinstance(model, Ridge):
+        parts = model.coef_ * (wanted - typical.mean(axis=0))
+    else:
+        # The other way, "interventional", rounds the splits of the trees to 32 bits. Many Tirana flats have a
+        # cleaning fee exactly on a split, so they took the wrong branch and the steps did not add up.
+        explainer = shap.TreeExplainer(model, feature_perturbation="tree_path_dependent")
+        parts = explainer.shap_values(wanted) - explainer.shap_values(typical).mean(axis=0)
+    return pd.DataFrame(parts, index=flats.index, columns=input_order(pipeline))
+
+
+def rate_contributions(
+    step_1: Pipeline, correction: Pipeline, option: dict, known: pd.DataFrame, flats: pd.DataFrame
+) -> pd.DataFrame:
+    """The contributions of step 1 and the correction to the logarithm of the rate, added up per input. The
+    flats need the column of step 1."""
+    first, second = contributions(step_1, known, flats), contributions(correction, known, flats)
+    column = STEP_1[option["step_1"]]
+    place = input_order(correction).index(column)
+    slope = correction["model"].coef_[place] / correction["scale"].scale_[place]
+    return (first * (1 + slope)).add(second.drop(columns=column), fill_value=0)
+
+
+def euro_steps(base: float, parts: pd.Series) -> list[dict]:
+    """The largest steps and everything else, from contributions on the log scale with their labels.
+
+    One unit on the log scale is worth (rate - base) / log(rate / base) euros. That lies between base and
+    rate, also if large contributions cancel. If they cancel completely it is the base.
+    """
+    total = parts.sum()
+    euros = parts.groupby(level=0).sum() * base * (np.expm1(total) / total if total else 1.0)
+    euros = euros.sort_values(key=lambda step: -step.abs(), kind="stable")
+    steps = {**euros.iloc[:LARGEST], EVERYTHING_ELSE: euros.iloc[LARGEST:].sum()}
+    return [{"label": label, "euros": float(step)} for label, step in steps.items()]
+
+
+def explain_rate(
+    step_1: Pipeline,
+    correction: Pipeline,
+    option: dict,
+    known: pd.DataFrame,
+    flat: pd.DataFrame,
+    eur_per_usd: float,
+) -> tuple[float, list[dict]]:
+    """The rate of a typical Tirana flat in euros, and the steps from there to the rate of this flat. The flat
+    is a table with one row, the known flats are those the correction learned from.
+
+    An input the user left empty is filled in by the pipeline, which can move the rate. Its label says so.
+    """
+    models = {option["step_1"]: step_1}
+    known, flat = add_step_1(known, models), add_step_1(flat, models)
+    base = float(np.exp(np.log(predict_rate(correction, known, option)).mean())) * eur_per_usd
+    parts = rate_contributions(step_1, correction, option, known, flat).iloc[0]
+    empty = flat.iloc[0][parts.index].isna()
+    labels = [label_of(name) + NOT_GIVEN * bool(empty[name]) for name in parts.index]
+    return base, euro_steps(base, parts.set_axis(labels))
+
+
+def in_words(flat: pd.Series, base: float, steps: list[dict]) -> str:
+    """The steps as plain sentences. The cleaning fee is in dollars, as in the inputs of the model."""
+    columns = {label: column for column, label in LABELS.items()}
+    lines = [f"A typical Tirana flat costs {base:.2f} euros per night."]
+    for step in steps:
+        label, euros = step["label"], step["euros"]
+        column = columns.get(label, label)
+        if column in AMENITY_COLUMNS:
+            about = f"{'With' if flat[column] else 'Without'} {label}"
+        elif column in flat:
+            unit = " dollars" if column == "cleaning_fee_usd" else ""
+            about = f"{label.capitalize()} {flat[column]:g}{unit}"
+        else:
+            about = label.capitalize()
+        lines.append(f"{about}: {'adds' if euros >= 0 else 'takes away'} {abs(euros):.2f} euros.")
+    lines.append(f"Together: {base + sum(step['euros'] for step in steps):.2f} euros per night.")
+    return "\n  ".join(lines)
+
+
+def show_reasons(root: Path = Path(".")) -> None:
+    """Three very different tuning flats: the lowest and the highest predicted rate, and the farthest out."""
+    settings = json.loads((root / BEST_PARAMS).read_text(encoding="utf-8"))
+    option = settings["price_tirana"]["other_cities_tuned"]
+    eur_per_usd = json.loads((root / CURRENCY).read_text(encoding="utf-8"))["eur_per_usd"]
+    models = train_price(root)
+    known = add_step_1(load_tuning(root), models)
+    correction = fit_rate(known, option)
+    rate = predict_rate(correction, known, option)
+    chosen = {
+        "Lowest predicted rate": rate.idxmin(),
+        "Farthest from the centre": known["distance_km"].idxmax(),
+        "Highest predicted rate": rate.idxmax(),
+    }
+    for name, number in chosen.items():
+        flat = known.loc[[number]]
+        base, steps = explain_rate(models[option["step_1"]], correction, option, known, flat, eur_per_usd)
+        row = flat.iloc[0]
+        zone = nearest_zone(flat["lat"], flat["lng"], read_zones(root))["zone"].iloc[0]
+        print(
+            f"\n{name}. Bedrooms: {row['bedrooms']:g}, guests: {row['guests']:g}, "
+            f"{row['distance_km']:.1f} km from Skanderbeg Square, nearest rent zone: {zone}"
+        )
+        print("  " + in_words(row, base, steps))
+
+
+if __name__ == "__main__":
+    show_reasons()
