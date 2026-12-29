@@ -1,11 +1,11 @@
-"""Predict one flat from the saved models. Loads them once, only if they are the files that train.py described
-in models/manifest.json, and never trains.
+"""Predict one flat, at a pin or in every hexagon, from the saved models. Loads them once, only if they are
+the files that train.py described in models/manifest.json, and never trains.
 
 The models work in US dollars, the answer is in euros.
 
-Input: the files in models/, the places in data/map/, the reference tables in data/reference/, and a flat at a
-pin. No listing data is read.
-Output: the answer of /predict.
+Input: the files in models/, the places in data/map/, the reference tables in data/reference/, and a flat.
+No listing data is read.
+Output: the answers of /predict and /predict-grid.
 """
 
 import hashlib
@@ -20,21 +20,26 @@ import sklearn
 
 from api.schemas import (
     AreaFacts,
+    Flat,
     FlatAtPin,
+    GridAnswer,
+    GridCell,
+    GridRequest,
+    LearnedFrom,
     PredictAnswer,
-    Range,
     Reason,
-    ShareRange,
+    RoundedPin,
     Upgrade,
 )
 from ml.baseline import VALIDATION, look_up_baseline
-from ml.contract import CURRENCY, H3_RESOLUTION
-from ml.features import AMENITY_COLUMNS, ROOMS, SKANDERBEG_SQUARE, read_places, tirana_columns
-from ml.hexagons import FEW_FLATS
+from ml.contract import CURRENCY
+from ml.features import AMENITY_COLUMNS, ROOMS, location_inputs, read_places
+from ml.hexagons import has_centre_on_the_map
 from ml.income import PRICE_VERSION
 from ml.reasons import explain_rate, upgrades
-from ml.trained import FILES, HEX_TABLE, MANIFEST, MODELS, predict_ranges
-from ml.zones import km_between, read_zones
+from ml.rent import RentEstimator
+from ml.trained import DOTS, FILES, HEX_TABLE, MANIFEST, MODELS, SAVED, predict_ranges
+from ml.zones import read_zones
 
 
 class WrongModels(RuntimeError):
@@ -53,7 +58,7 @@ def check_models(root: Path = Path(".")) -> dict:
             f"The models were saved with scikit-learn {manifest['scikit_learn_version']}, but "
             f"{sklearn.__version__} is installed. Run: python -m pip install -r requirements.txt"
         )
-    for file in [*FILES.values(), HEX_TABLE]:
+    for file in SAVED:
         path = root / MODELS / file
         if not path.exists():
             raise WrongModels(f"{MODELS / file} is missing. {again}")
@@ -80,47 +85,62 @@ class Predictor:
         self.price, self.nights, self.ranges = (
             joblib.load(root / MODELS / FILES[name]) for name in ("price", "nights", "ranges")
         )
-        self.evidence = pd.read_parquet(root / MODELS / HEX_TABLE).set_index("cell")["evidence"]
-        self.places, self.zones = read_places(root), read_zones(root)
+        self.hexagons = pd.read_parquet(root / MODELS / HEX_TABLE).set_index("cell", drop=False)
+        self.on_the_map = self.hexagons[self.hexagons["cell"].map(has_centre_on_the_map)]
+        dots = pd.read_parquet(root / MODELS / DOTS)
+        self.dots = [RoundedPin(**dot) for dot in dots.to_dict("records")]
+        self.places, self.zones, self.rent = read_places(root), read_zones(root), RentEstimator(root)
         self.eur_per_usd = json.loads((root / CURRENCY).read_text(encoding="utf-8"))["eur_per_usd"]
-        scores = json.loads((root / VALIDATION).read_text(encoding="utf-8"))["price_tirana"]["versions"]
-        self.errors = scores[PRICE_VERSION]
+        scores = json.loads((root / VALIDATION).read_text(encoding="utf-8"))
+        self.errors = scores["price_tirana"]["versions"][PRICE_VERSION]
+        others = scores["price_other_cities"]["europe"]
+        self.learned_from = LearnedFrom(
+            tirana_flats=scores["price_tirana"]["flats"],
+            other_city_flats=others["flats"],
+            other_cities=others["cities"],
+        )
 
-    def describe(self, request: FlatAtPin) -> pd.DataFrame:
-        """The inputs of the models, as ml/features.py makes them. What the user left empty stays empty."""
-        flat, pin = request.flat, request.pin
-        km = float(km_between(pin.lat, pin.lng, *SKANDERBEG_SQUARE))
-        fee, manager = flat.cleaning_fee, flat.professional_management
+    def describe(self, flat: Flat, places: pd.DataFrame) -> pd.DataFrame:
+        """The flat in each of these places, with the inputs of the models as ml/features.py makes them. What
+        the user left empty stays empty."""
+        fee = flat.cleaning_fee
         numbers = {
             **{name: getattr(flat, name) for name in ROOMS},
             "min_nights": flat.min_nights,
-            "professional_management": manager,
+            "professional_management": flat.professional_management,
             "cleaning_fee_usd": None if fee is None else fee / self.eur_per_usd,
             **{column: column.removeprefix("amenity_") in flat.amenities for column in AMENITY_COLUMNS},
-            "distance_km": km,
-            "distance_relative": km / self.price.typical_km,
         }
-        here = tirana_columns(pin.lat, pin.lng, self.places, self.zones)
-        return pd.concat([pd.DataFrame([numbers]).astype("float64"), here], axis=1)
+        same = pd.DataFrame([numbers] * len(places)).astype("float64")
+        return pd.concat([same, places.reset_index(drop=True)], axis=1)
 
-    def area(self, cell: str) -> AreaFacts:
-        """What we know about a hexagon, measured from its centre."""
-        here = tirana_columns(*h3.cell_to_latlng(cell), self.places, self.zones).iloc[0]
-        evidence = int(self.evidence[cell])
-        return AreaFacts(
-            cell=cell,
-            distance_zone=here["distance_zone"],
-            zone_rent_level=here["zone_rent_level"],
-            evidence=evidence,
-            uncertain=evidence < FEW_FLATS,
-            typical_error=self.errors["zones"][here["distance_zone"]]["rate_error_percent"] / 100,
-            typical_error_city=self.errors["rate_error_percent"]["value"] / 100,
-        )
+    def earnings(self, flats: pd.DataFrame) -> list[dict]:
+        """Rate and income in euros and the nights, each with its range, for each flat."""
+        found = predict_ranges(self.price, self.nights, self.ranges, flats)
+        rows = {
+            "rate": (found["rate"] * self.eur_per_usd).to_dict("records"),
+            "nights": found["nights"].to_dict("records"),
+            "income": (found["income"] * self.eur_per_usd).to_dict("records"),
+        }
+        return [dict(zip(rows, row, strict=True)) for row in zip(*rows.values(), strict=True)]
+
+    def area(self, cell: str) -> dict:
+        """The fields of AreaFacts: what we know about a hexagon, measured from its centre."""
+        here = self.hexagons.loc[cell]
+        zone = here["distance_zone"]
+        return {
+            **{name: here[name] for name in ("cell", "distance_zone", "zone_rent_level")},
+            "evidence": int(here["evidence"]),
+            "uncertain": bool(here["uncertain"]),
+            "typical_error": self.errors["zones"][zone]["rate_error_percent"] / 100,
+            "typical_error_city": self.errors["rate_error_percent"]["value"] / 100,
+        }
 
     def predict(self, request: FlatAtPin) -> PredictAnswer:
         """Everything /predict answers, in euros and not rounded."""
-        flat, price = self.describe(request), self.price
-        found = predict_ranges(price, self.nights, self.ranges, flat)
+        price, pin = self.price, request.pin
+        here = location_inputs(pin.lat, pin.lng, self.places, self.zones, price.typical_km)
+        flat = self.describe(request.flat, here)
         parts = (price.step_1[price.option["step_1"]], price.correction, price.option)
         base, steps = explain_rate(*parts, price.averages, flat, self.eur_per_usd)
         gains = upgrades(
@@ -130,12 +150,28 @@ class Predictor:
             example=False,
             model_version=self.version,
             data_date=self.data_date,
-            rate=Range(**(found["rate"].iloc[0] * self.eur_per_usd)),
-            nights=ShareRange(**found["nights"].iloc[0]),
-            income=Range(**(found["income"].iloc[0] * self.eur_per_usd)),
+            **self.earnings(flat)[0],
             baseline_rate=look_up_baseline(price.baseline, flat)["rate_usd"].iloc[0] * self.eur_per_usd,
             base_rate=base,
             reasons=[Reason(**step) for step in steps],
             upgrades=[Upgrade(**gain) for gain in gains],
-            area=self.area(h3.latlng_to_cell(request.pin.lat, request.pin.lng, H3_RESOLUTION)),
+            area=AreaFacts(**self.area(here["cell"].iloc[0])),
+        )
+
+    def predict_grid(self, request: GridRequest) -> GridAnswer:
+        """Everything /predict-grid answers. All hexagons are predicted at once."""
+        cells = self.on_the_map["cell"]
+        lat, lng = zip(*map(h3.cell_to_latlng, cells), strict=True)
+        rents = self.rent.typical_rents(lat, lng, request.flat.bedrooms) or [None] * len(cells)
+        earnings = self.earnings(self.describe(request.flat, self.on_the_map))
+        return GridAnswer(
+            example=False,
+            model_version=self.version,
+            data_date=self.data_date,
+            cells=[
+                GridCell(**self.area(cell), **earned, typical_rent=rent)
+                for cell, earned, rent in zip(cells, earnings, rents, strict=True)
+            ],
+            flats=self.dots,
+            learned_from=self.learned_from,
         )

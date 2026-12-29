@@ -158,11 +158,18 @@ Integrated with the latest main at `db57003`, preserving its live prediction and
 training implementations and saved models. Main now explicitly records the Task 39
 decision to retain Tasks 57 and 58. Task 58 remains outside this implementation.
 
-The schema-test conflict preserves both main's known-places extent checks and the
-original prediction boundary, visual coverage, inclusive-corner and outside-pin
-checks from the feature branch. The Windows newline correction in the road
-drop-order test is retained. API, ML, data, models, generated API types and finance
-formulas are identical to the latest main.
+The initial merge combined the schema-test checks from both branches. Following
+the request to use Shpetim's existing fix in `24c140d`, the final schema-test file
+is restored exactly from `origin/main`; the duplicate local boundary-test changes
+are not retained. The separate Windows newline correction in the road drop-order
+test is retained: it measures serialized text using the exporter's existing units
+without changing the drop-order assertions or exporter.
+
+Main advanced to `40b829f` during validation. Its Task 42 implementation was
+merged intact. API, ML, data, models, generated API types, Task 42 tests and
+documentation, and finance formulas are identical to that upstream main. No
+Task 42 implementation or test was replaced with a local version. Existing
+stashes remain untouched.
 
 Merge validation: Ruff and formatting passed; frontend lint, TypeScript, all 202
 unit tests and the production build passed. Six explicit-apply browser scenarios
@@ -173,3 +180,15 @@ parallel checks and 0.59 seconds in an isolated rerun, against the unchanged 0.5
 second laptop limit. That benchmark and the backend are unchanged from main; no
 threshold was relaxed and no test was skipped to obtain a passing result. This
 remains a local performance limitation, not a claim that every check passed.
+
+After incorporating Task 42, TypeScript and all 202 frontend unit tests passed
+again. The selected Python integration suites (`test_schemas`, `test_map`,
+`test_rent`, `test_predict`, `test_examples`) had 152 passes and one failure:
+`test_an_answer_is_fast[ask-0.5]`, with a median of 0.6684 seconds against the
+unchanged 0.5 second limit. The map latency check passed. Shpetim's benchmark,
+backend implementation and performance limits remain unchanged.
+
+Final validation after restoring Shpetim's schema test: all 41 schema/map tests,
+Ruff, formatting, frontend lint and the production build passed. The protected
+upstream files were compared directly with `origin/main`, and the Task 57 UI
+was compared with its previously tested merge; both comparisons matched exactly.

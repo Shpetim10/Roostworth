@@ -62,6 +62,45 @@
         }
       }
     },
+    "/predict-grid": {
+      "post": {
+        "summary": "The same flat in every hexagon",
+        "description": "Predict the flat at the centre of every hexagon of the map, with the dots of our real flats.",
+        "operationId": "endpoint_predict_grid_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GridRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GridAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/rent-estimate": {
       "post": {
         "summary": "Long-term rent of one flat",
@@ -84,44 +123,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RentAnswer"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/predict-grid": {
-      "post": {
-        "summary": "The same flat in every hexagon",
-        "operationId": "endpoint_predict_grid_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GridRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GridAnswer"
                 }
               }
             }

@@ -19,9 +19,11 @@ from ml.contract import CURRENCY, TEST_CELLS
 from ml.europe import BEST_PARAMS, SIMILAR_CITIES
 from ml.features import FEATURE_LIST, FEATURES
 from ml.income import income_range, incomes_of_the_app
+from ml.load import PLACES
 from ml.reasons import explain_rate
 from ml.split import DISTANCE_ZONES
 from ml.trained import predict_ranges
+from ml.zones import RENT_ZONES
 from tests.test_europe import INPUTS, city
 
 REPOSITORY = Path(__file__).resolve().parents[1]
@@ -96,6 +98,9 @@ def write(root, tirana_table):
     for path, content in files.items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text(json.dumps(content), encoding="utf-8")
+    for path in (PLACES, RENT_ZONES):  # the real ones, they are in Git and say nothing about a flat
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_bytes((REPOSITORY / path).read_bytes())
     table.to_parquet(root / FEATURES, index=False)
     return root
 
@@ -257,7 +262,7 @@ def test_the_manifest_describes_the_files(trained):
     ]
     assert manifest["scikit_learn_version"] == train.sklearn.__version__
     assert manifest["code_version"]
-    assert set(manifest["sha256"]) == {*train.FILES.values(), train.HEX_TABLE}
+    assert set(manifest["sha256"]) == set(train.SAVED)
     for file, fingerprint in manifest["sha256"].items():
         content = (trained / train.MODELS / file).read_bytes()
         assert train.hashlib.sha256(content).hexdigest() == fingerprint
@@ -265,8 +270,11 @@ def test_the_manifest_describes_the_files(trained):
 
 def test_the_hexagons_count_the_flats_of_both_halves(trained):
     table = pd.read_parquet(trained / train.MODELS / train.HEX_TABLE)
-    assert list(table) == ["cell", "evidence"]  # a count, and nothing about a single flat
-    assert table["evidence"].max() == len(tirana_flats())
+    dots = pd.read_parquet(trained / train.MODELS / train.DOTS)
+    assert not {"flat_id", "rate_usd", "nights_share", "income_usd"} & {*table, *dots}
+    assert table["evidence"].max() == len(dots) == len(tirana_flats())
+    assert (table["uncertain"] == (table["evidence"] < 10)).all()
+    assert list(dots) == ["lat", "lng"]
 
 
 def test_missing_tirana_settings_stop_it_with_a_clear_message(root, monkeypatch):

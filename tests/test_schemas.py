@@ -69,43 +69,15 @@ def test_lists_match_the_reference_tables():
 
 
 def test_pins_stay_on_the_drawn_map_and_where_we_know_the_places():
-    """Extra visual context must not expand prediction limits beyond the original known-places area."""
-    prediction = {"lat": (41.290, 41.354), "lng": (19.773, 19.861)}
-    properties = schemas.Pin.model_json_schema()["properties"]
-    assert {
-        name: (properties[name]["minimum"], properties[name]["maximum"]) for name in prediction
-    } == prediction
-
-    # Preserve main's check: the model must not count zero places beyond the known geography.
+    """The drawn map may be larger. The limits follow the places, because beyond them the models would count
+    zero places. If this fails after new data, change the limits in the contract too."""
+    west, south, east, north = gpd.read_file("web/public/map/roads.geojson").total_bounds
     places = features.read_places()
-    for name, (minimum, maximum) in prediction.items():
-        assert minimum == pytest.approx(places[name].min(), abs=0.002)
-        assert maximum == pytest.approx(places[name].max(), abs=0.002)
-
-    # Both the configured viewport and the exported geography surround the prediction area.
-    basemaps = {
-        "viewport": json.loads(Path("web/lib/basemap.json").read_text(encoding="utf-8"))["bounds"],
-        "roads": gpd.read_file("web/public/map/roads.geojson").total_bounds,
-    }
-    for source, (west, south, east, north) in basemaps.items():
-        assert west < prediction["lng"][0] < prediction["lng"][1] < east, source
-        assert south < prediction["lat"][0] < prediction["lat"][1] < north, source
-
-    # The original boundary is inclusive, including all four corners.
-    for lat in prediction["lat"]:
-        for lng in prediction["lng"]:
-            schemas.Pin(lat=lat, lng=lng)
-
-    # Pins just across each original edge remain invalid, even inside both visual bounds.
-    for name, (minimum, maximum) in prediction.items():
-        for outside in (minimum - 0.000001, maximum + 0.000001):
-            place = {**PIN, name: outside}
-            for west, south, east, north in basemaps.values():
-                assert west < place["lng"] < east
-                assert south < place["lat"] < north
-            with pytest.raises(ValidationError) as error:
-                schemas.Pin(**place)
-            assert any(issue["loc"] == (name,) for issue in error.value.errors())
+    for name, drawn in {"lat": (south, north), "lng": (west, east)}.items():
+        limits = schemas.Pin.model_json_schema()["properties"][name]
+        assert drawn[0] <= limits["minimum"] < limits["maximum"] <= drawn[1]
+        assert limits["minimum"] == pytest.approx(places[name].min(), abs=0.002)
+        assert limits["maximum"] == pytest.approx(places[name].max(), abs=0.002)
 
 
 def test_every_field_is_described_and_always_sent():
