@@ -80,6 +80,33 @@ def test_pins_stay_on_the_drawn_map_and_where_we_know_the_places():
         assert limits["maximum"] == pytest.approx(places[name].max(), abs=0.002)
 
 
+def test_original_prediction_limits_and_corners_are_preserved():
+    """Visual map expansion must not change the agreed inclusive prediction box."""
+    prediction = {"lat": (41.290, 41.354), "lng": (19.773, 19.861)}
+    properties = schemas.Pin.model_json_schema()["properties"]
+    assert {
+        name: (properties[name]["minimum"], properties[name]["maximum"]) for name in prediction
+    } == prediction
+    for lat in prediction["lat"]:
+        for lng in prediction["lng"]:
+            schemas.Pin(lat=lat, lng=lng)
+
+
+@pytest.mark.parametrize(
+    ("axis", "outside"),
+    [("lat", 41.289999), ("lat", 41.354001), ("lng", 19.772999), ("lng", 19.861001)],
+)
+def test_visual_context_just_outside_each_prediction_edge_is_not_predictable(axis, outside):
+    """Being visible on the expanded map does not make a pin valid for prediction."""
+    west, south, east, north = json.loads(Path("web/lib/basemap.json").read_text(encoding="utf-8"))["bounds"]
+    place = {**PIN, axis: outside}
+    assert west < place["lng"] < east
+    assert south < place["lat"] < north
+    with pytest.raises(ValidationError) as error:
+        schemas.Pin(**place)
+    assert any(issue["loc"] == (axis,) for issue in error.value.errors())
+
+
 def test_every_field_is_described_and_always_sent():
     for name, schema in app.openapi()["components"]["schemas"].items():
         assert schema["additionalProperties"] is False, name
