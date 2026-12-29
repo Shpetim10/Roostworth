@@ -22,6 +22,7 @@ import sklearn
 
 from ml.baseline import VALIDATION, baseline_medians
 from ml.europe import BEST_PARAMS, train_nights, train_price
+from ml.features import typical_km
 from ml.income import NIGHTS_VERSION, PRICE_VERSION, held_back_errors
 from ml.load import MANIFEST as RAW_MANIFEST
 from ml.load import SOURCES
@@ -142,6 +143,7 @@ def train(root: Path = Path(".")) -> dict:
             option=option,
             baseline=baseline_medians(flats),
             averages=averages_of(first, correction, option, flats),
+            typical_km=typical_km(flats),
         ),
         "nights": NightsModel(step_1_nights["europe"], nights_level(flats)),
         "ranges": train_ranges(flats, measured, root),

@@ -104,6 +104,12 @@ def distance_columns(flats: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"distance_km": km, "distance_relative": km / km.groupby(city).transform("median")})
 
 
+def typical_km(flats: pd.DataFrame) -> float:
+    """The typical distance that distance_relative divides by, worked back from flats of one city. It counts
+    every flat of the city, also those not in this table."""
+    return float((flats["distance_km"] / flats["distance_relative"]).median())
+
+
 def distance_zone(km) -> np.ndarray:
     return np.select([np.asarray(km) < CENTRE_KM, np.asarray(km) <= MIDDLE_KM], ["centre", "middle"], "edge")
 

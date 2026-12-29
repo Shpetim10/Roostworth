@@ -68,6 +68,8 @@ def write(root, tirana_table):
     """Every file that train.py reads, except the scores."""
     others = [city(f"City {number}", "C", 50 + 30 * number, 60, number) for number in range(6)]
     table = pd.concat([tirana_table, *others], ignore_index=True)
+    typical = table.groupby(["is_tirana", "country", "city"])["distance_km"].transform("median")
+    table["distance_relative"] = table["distance_km"] / typical
     table["income_usd"] = table["rate_usd"] * table["nights_share"] * 365
     files = {
         FEATURE_LIST: {"every_city": INPUTS, "tirana_only": ["zone_rent_level"]},
@@ -218,6 +220,15 @@ def test_the_saved_models_are_the_measured_ones(trained, asked):
     share = known["nights_share"].to_numpy() - around.errors["nights"]
     again = income_range(rate, share, around.errors)
     assert again.to_numpy() == pytest.approx(app.to_numpy())
+
+
+def test_the_saved_distance_gives_a_new_flat_its_relative_distance(trained):
+    """It is the middle distance of all Tirana flats, as in the table the models learned from."""
+    price = joblib.load(trained / train.MODELS / train.FILES["price"])
+    assert price.typical_km == pytest.approx(tirana_flats()["distance_km"].median())
+    known = split.load_tuning(trained)
+    relative = known["distance_km"] / price.typical_km
+    assert relative.to_numpy() == pytest.approx(known["distance_relative"].to_numpy())
 
 
 def test_ranges_are_in_order(trained, asked):

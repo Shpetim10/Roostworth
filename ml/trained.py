@@ -29,6 +29,7 @@ class PriceModel:
     option: dict  # the settings of the correction, with the version of step 1 it uses
     baseline: pd.DataFrame  # for look_up_baseline() of ml/baseline.py
     averages: Averages  # for explain_rate() of ml/reasons.py
+    typical_km: float  # distance_relative of a new flat is its distance_km divided by this
 
     def add_step_1(self, flats: pd.DataFrame) -> pd.DataFrame:
         """The flats with the first prediction, which every other prediction needs."""
