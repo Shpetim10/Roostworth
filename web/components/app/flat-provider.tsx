@@ -70,6 +70,30 @@ export function useFlat() {
 const storage = () => window.localStorage;
 const listeners = new Set<() => void>();
 let money: Money | null = null;
+const RENT_SOURCE_KEY = "roostworth-rent-source";
+type RentSource = "entered" | "reference" | "example-reference";
+let rentSource: RentSource | null = null;
+
+function currentRentSource(): RentSource {
+  if (rentSource !== null) return rentSource;
+  rentSource = "entered";
+  try {
+    const saved: unknown = JSON.parse(storage().getItem(RENT_SOURCE_KEY) ?? "null");
+    if (
+      typeof saved === "object" &&
+      saved !== null &&
+      "value" in saved &&
+      "source" in saved &&
+      typeof saved.value === "number" &&
+      saved.value === currentMoney().ownRent &&
+      (saved.source === "reference" || saved.source === "example-reference")
+    )
+      rentSource = saved.source;
+  } catch {
+    /* Unavailable storage leaves the amount usable with no reference attribution. */
+  }
+  return rentSource;
+}
 
 function currentMoney(): Money {
   money ??= loadMoney(storage);
@@ -77,19 +101,34 @@ function currentMoney(): Money {
 }
 
 /** Changes some amounts. Negative amounts change nothing. */
-function setMoney(changes: Partial<Money>) {
+function setMoney(changes: Partial<Money>, source?: RentSource) {
   const result = moneySchema.safeParse({ ...currentMoney(), ...changes });
   if (!result.success) return;
+  currentRentSource();
   money = result.data;
   saveMoney(money, storage);
+  if ("ownRent" in changes) {
+    rentSource = source ?? "entered";
+    try {
+      if (rentSource === "entered") storage().removeItem(RENT_SOURCE_KEY);
+      else storage().setItem(RENT_SOURCE_KEY, JSON.stringify({ value: money.ownRent, source: rentSource }));
+    } catch {
+      /* Like money storage, provenance storage is best effort. */
+    }
+  }
   listeners.forEach((listener) => listener());
+}
+
+function setReferenceRent(value: number, example: boolean) {
+  setMoney({ ownRent: value }, example ? "example-reference" : "reference");
 }
 
 function subscribe(listener: () => void) {
   // Another tab changed the money, or cleared the storage.
   const reload = (event: StorageEvent) => {
-    if (event.key !== null && event.key !== MONEY_KEY) return;
+    if (event.key !== null && event.key !== MONEY_KEY && event.key !== RENT_SOURCE_KEY) return;
     money = null;
+    rentSource = null;
     listener();
   };
   listeners.add(listener);
@@ -102,7 +141,12 @@ function subscribe(listener: () => void) {
 
 /** What the user typed, in euros. Never put it in an address, a request or a log. */
 export function useMoney() {
-  return { money: useSyncExternalStore(subscribe, currentMoney, () => NO_MONEY), setMoney };
+  return {
+    money: useSyncExternalStore(subscribe, currentMoney, () => NO_MONEY),
+    rentSource: useSyncExternalStore(subscribe, currentRentSource, () => "entered" as const),
+    setMoney,
+    setReferenceRent,
+  };
 }
 
 /** Opens share links: the flat moves behind the ?, the money into this browser, and the # disappears. */
