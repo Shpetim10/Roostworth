@@ -13,14 +13,15 @@ Upgrades answer another question: what would the same flat earn with one amenity
 again for each amenity the flat lacks. The gains are differences between similar flats, not proof that buying
 the item causes them.
 
-Input: the step 1 model, the fitted correction with its option, the tuning half and one flat. For upgrades
-also the nights model.
+Input: the step 1 model, the fitted correction with its option, the averages over the tuning half and one
+flat. For upgrades also the nights model.
 Output: a base and steps in euros that add up to the predicted rate, and the gain of each upgrade in euros.
 """
 
 import json
 from collections.abc import Callable
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -61,27 +62,40 @@ def input_order(pipeline: Pipeline) -> list[str]:
     return [name for part, _, columns in parts if part != "remainder" for name in columns]
 
 
-def contributions(pipeline: Pipeline, known: pd.DataFrame, flats: pd.DataFrame) -> pd.DataFrame:
-    """How far each input moves the prediction of each flat away from the average prediction of the known
-    flats. One column per input. The columns add up to the whole difference."""
-    prepare, model = pipeline[:-1], pipeline[-1]
-    typical, wanted = prepare.transform(known), prepare.transform(flats)
+class Averages(NamedTuple):
+    """Where the reasons start, over the flats the correction learned from. No single flat is in it."""
+
+    step_1: pd.Series  # the average part of each input in step 1
+    correction: pd.Series  # the same in the correction
+    rate: float  # the rate of a typical flat in dollars
+
+
+def parts_of(pipeline: Pipeline, flats: pd.DataFrame) -> pd.DataFrame:
+    """What each input adds to the prediction of each flat, up to a constant. One column per input."""
+    model, prepared = pipeline[-1], pipeline[:-1].transform(flats)
     if isinstance(model, Ridge):
-        parts = model.coef_ * (wanted - typical.mean(axis=0))
+        parts = model.coef_ * prepared
     else:
         # The other way, "interventional", rounds the splits of the trees to 32 bits. Many Tirana flats have a
         # cleaning fee exactly on a split, so they took the wrong branch and the steps did not add up.
-        explainer = shap.TreeExplainer(model, feature_perturbation="tree_path_dependent")
-        parts = explainer.shap_values(wanted) - explainer.shap_values(typical).mean(axis=0)
+        parts = shap.TreeExplainer(model, feature_perturbation="tree_path_dependent").shap_values(prepared)
     return pd.DataFrame(parts, index=flats.index, columns=input_order(pipeline))
 
 
+def averages_of(step_1: Pipeline, correction: Pipeline, option: dict, known: pd.DataFrame) -> Averages:
+    """The averages over the flats the correction learned from. They need the column of step 1."""
+    rate = float(np.exp(np.log(predict_rate(correction, known, option)).mean()))
+    return Averages(parts_of(step_1, known).mean(), parts_of(correction, known).mean(), rate)
+
+
 def rate_contributions(
-    step_1: Pipeline, correction: Pipeline, option: dict, known: pd.DataFrame, flats: pd.DataFrame
+    step_1: Pipeline, correction: Pipeline, option: dict, averages: Averages, flats: pd.DataFrame
 ) -> pd.DataFrame:
-    """The contributions of step 1 and the correction to the logarithm of the rate, added up per input. The
-    flats need the column of step 1."""
-    first, second = contributions(step_1, known, flats), contributions(correction, known, flats)
+    """How far each input moves the logarithm of the rate of each flat away from the average, step 1 and the
+    correction added up. One column per input. The columns add up to the whole difference. The flats need the
+    column of step 1."""
+    first = parts_of(step_1, flats) - averages.step_1
+    second = parts_of(correction, flats) - averages.correction
     column = STEP_1[option["step_1"]]
     place = input_order(correction).index(column)
     slope = correction["model"].coef_[place] / correction["scale"].scale_[place]
@@ -105,19 +119,18 @@ def explain_rate(
     step_1: Pipeline,
     correction: Pipeline,
     option: dict,
-    known: pd.DataFrame,
+    averages: Averages,
     flat: pd.DataFrame,
     eur_per_usd: float,
 ) -> tuple[float, list[dict]]:
     """The rate of a typical Tirana flat in euros, and the steps from there to the rate of this flat. The flat
-    is a table with one row, the known flats are those the correction learned from.
+    is a table with one row.
 
     An input the user left empty is filled in by the pipeline, which can move the rate. Its label says so.
     """
-    models = {option["step_1"]: step_1}
-    known, flat = add_step_1(known, models), add_step_1(flat, models)
-    base = float(np.exp(np.log(predict_rate(correction, known, option)).mean())) * eur_per_usd
-    parts = rate_contributions(step_1, correction, option, known, flat).iloc[0]
+    flat = add_step_1(flat, {option["step_1"]: step_1})
+    base = averages.rate * eur_per_usd
+    parts = rate_contributions(step_1, correction, option, averages, flat).iloc[0]
     empty = flat.iloc[0][parts.index].isna()
     labels = [label_of(name) + NOT_GIVEN * bool(empty[name]) for name in parts.index]
     return base, euro_steps(base, parts.set_axis(labels))
@@ -185,6 +198,7 @@ def show_reasons(root: Path = Path(".")) -> None:
     models = train_price(root)
     known = add_step_1(load_tuning(root), models)
     correction = fit_rate(known, option)
+    averages = averages_of(models[option["step_1"]], correction, option, known)
     rate = predict_rate(correction, known, option)
     chosen = {
         "Lowest predicted rate": rate.idxmin(),
@@ -193,7 +207,7 @@ def show_reasons(root: Path = Path(".")) -> None:
     }
     for name, number in chosen.items():
         flat = known.loc[[number]]
-        base, steps = explain_rate(models[option["step_1"]], correction, option, known, flat, eur_per_usd)
+        base, steps = explain_rate(models[option["step_1"]], correction, option, averages, flat, eur_per_usd)
         row = flat.iloc[0]
         zone = nearest_zone(flat["lat"], flat["lng"], read_zones(root))["zone"].iloc[0]
         print(
