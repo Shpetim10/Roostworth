@@ -8,7 +8,7 @@
 
 | File | Content |
 | --- | --- |
-| `model.joblib` | Step 1 for the price, the correction with its option, the medians of the baseline, the averages where the reasons start |
+| `model.joblib` | Step 1 for the price, the correction with its option, the medians of the baseline, the averages where the reasons start, the middle distance of the Tirana flats to the centre |
 | `nights.joblib` | Step 1 for nights and the level of Tirana, 32.2% of the nights |
 | `ranges.joblib` | The 10th and 90th percentile models, the two widening numbers (-0.0252 for the price, 0.0275 for nights), 123 pairs of errors |
 | `manifest.json` | Data date, sources with their rows, commit of the code, scikit-learn version, SHA-256 of the three files |
@@ -32,6 +32,6 @@ The classes are in `ml/trained.py`. `predict_ranges()` there gives low, likely a
 ## Good to know for later tasks
 
 - **Task 41:** load the three files, compare their SHA-256 and the scikit-learn version with the manifest, then call `predict_ranges()`. Everything is in dollars. `explain_rate()` returns euros. For `upgrades()`, `predict_nights` must add the first prediction itself: `lambda flats: nights.predict(price.add_step_1(flats))`.
-- **Tasks 41 and 42, still missing:** the input `distance_relative` is the distance divided by the middle distance of all Tirana flats. That number is not in any saved file, because task 40 does not name it. Without it `/predict` would have to read `features.parquet`, which is not in Git. A flat also needs `distance_zone` and `zone_rent_level`.
+- **Tasks 41 and 42:** the input `distance_relative` is `distance_km` divided by `typical_km` of the price model, the middle distance of all Tirana flats (0.85 km). Task 40 does not name this number. We added it, because `/predict` would otherwise need `features.parquet`, which is not in Git. It is worked back from the tuning flats, so the test half stays closed. A flat also needs `distance_zone` and `zone_rent_level`.
 - **The medians for rare sizes come from very few flats.** The tuning half has two studios and two flats with four bedrooms, so their saved median is the middle of two real prices.
 - **Task 53** adds the groups to `train.py`.
