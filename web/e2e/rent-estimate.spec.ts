@@ -154,6 +154,8 @@ test("explicit apply updates finances, keeps stress and private inputs, persists
   await getEstimate(page).click();
   await expect(result(page)).toBeVisible();
   await expect(monthly(page)).toHaveValue("600");
+  await expect(result(page).getByRole("button", { name: "Use this rent" })).toBeDisabled();
+  await monthly(page).fill(""); // Task 58: entered rent wins until explicitly cleared.
   await result(page).getByRole("button", { name: "Use this rent" }).click();
   await expect(monthly(page)).toHaveValue(String(estimate.rent.likely));
   await expect(comparison(page)).toContainText("Example reference rent applied");

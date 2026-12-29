@@ -262,6 +262,24 @@ export function compareOwnRent(
   return "high_but_possible";
 }
 
+/** Task 58 presentation amounts; existing comparison and vacancy formulas stay authoritative. */
+export function ownRentAnalysis(
+  ownRent: Money["ownRent"] | undefined,
+  reference: Range | null | undefined,
+): { category: RentComparison; yearlyDifference: number | null; extraEmptyMonths: number | null } | null {
+  const category = compareOwnRent(ownRent, reference);
+  if (category === null || ownRent == null || reference == null) return null;
+  return {
+    category,
+    // Asking-rent gap at twelve fully occupied months, not a promised profit gain.
+    yearlyDifference:
+      category === "below_estimate"
+        ? finite((reference.likely - ownRent) * FINANCE_SETTINGS.monthsPerYear)
+        : null,
+    extraEmptyMonths: ownRent > reference.likely ? emptyMonths(finite(ownRent / reference.likely - 1)) : null,
+  };
+}
+
 export type StressInput = {
   nightlyRate: FinanceInput;
   nightsShare: FinanceInput;
