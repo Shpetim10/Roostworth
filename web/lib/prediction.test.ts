@@ -3,13 +3,16 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import type { components } from "./api-types";
 import { DEFAULT_FLAT } from "./flat";
-import { fetchGrid, fetchPrediction } from "./prediction";
+import { fetchGrid, fetchPrediction, fetchSimilar } from "./prediction";
 
 const example: components["schemas"]["PredictAnswer"] = JSON.parse(
   readFileSync(new URL("../../api/examples/predict.json", import.meta.url), "utf8"),
 );
 const grid: components["schemas"]["GridAnswer"] = JSON.parse(
   readFileSync(new URL("../../api/examples/predict-grid.json", import.meta.url), "utf8"),
+);
+const similar: components["schemas"]["SimilarAnswer"] = JSON.parse(
+  readFileSync(new URL("../../api/examples/similar.json", import.meta.url), "utf8"),
 );
 const body = JSON.stringify({ flat: DEFAULT_FLAT, pin: { lat: 41.327, lng: 19.819 } });
 
@@ -94,3 +97,22 @@ test("a failed map request is an error, not an empty map", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({}, { status: 503 })));
   await expect(fetchGrid(DEFAULT_FLAT, new AbortController().signal)).rejects.toThrow();
 });
+
+test("asks for similar flats with the flat and pin only, and reads the official example", async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json(similar));
+  vi.stubGlobal("fetch", fetch);
+  const pin = { lat: 41.327, lng: 19.819 };
+  const result = await fetchSimilar(DEFAULT_FLAT, pin, new AbortController().signal);
+  expect(fetch.mock.calls[0][0]).toBe("/api/similar");
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ flat: DEFAULT_FLAT, pin });
+  expect(result).toEqual({ example: true, flats: similar.flats });
+});
+
+test.each([{ flats: [] }, { flats: [{ ...similar.flats[0], nights: 1.2 }] }])(
+  "rejects malformed similar flats",
+  async (change) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ ...similar, ...change })));
+    const pin = { lat: 41.327, lng: 19.819 };
+    await expect(fetchSimilar(DEFAULT_FLAT, pin, new AbortController().signal)).rejects.toThrow();
+  },
+);
