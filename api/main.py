@@ -2,6 +2,7 @@
 its made-up example from api/examples/, with example set to true.
 """
 
+from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
@@ -12,15 +13,30 @@ from fastapi.responses import JSONResponse
 
 from api import schemas
 from api.schemas import ApiError, Health
+from ml.predict import Predictor
 from ml.rent import NoRentEstimate, RentEstimator
 
-app = FastAPI(title="Roostworth API", version="0.1.0")
-
+ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = Path(__file__).parent / "examples"
+
+
+@lru_cache
+def get_predictor() -> Predictor:
+    """Load the saved models once, independently of the server's working directory."""
+    return Predictor(ROOT)
+
+
+@asynccontextmanager
+async def load_models(_: FastAPI):
+    """Load before the first request. If a file is not the one we trained, the service does not start."""
+    get_predictor()
+    yield
+
+
+app = FastAPI(title="Roostworth API", version="0.1.0", lifespan=load_models)
 
 # Not real yet. Path: what it does, what it is sent, what it answers.
 POST_STUBS = {
-    "/predict": ("Price, nights and income of one flat", schemas.FlatAtPin, schemas.PredictAnswer),
     "/predict-grid": ("The same flat in every hexagon", schemas.GridRequest, schemas.GridAnswer),
     "/season": ("The twelve months of one flat", schemas.FlatAtPin, schemas.SeasonAnswer),
     "/segment": ("The group a flat competes with", schemas.SegmentRequest, schemas.SegmentAnswer),
@@ -42,14 +58,28 @@ async def invalid_input(_: Request, error: RequestValidationError) -> JSONRespon
 
 
 @app.get("/health")
-def health() -> Health:
-    return Health(status="ok", model_version=None, data_date=None)
+def health(predictor: Annotated[Predictor, Depends(get_predictor)]) -> Health:
+    return Health(status="ok", model_version=predictor.version, data_date=predictor.data_date)
+
+
+@app.post(
+    "/predict",
+    summary="Price, nights and income of one flat",
+    operation_id="endpoint_predict_post",
+    response_model=schemas.PredictAnswer,
+    responses={422: {"model": ApiError}},
+)
+def predict(
+    request: schemas.FlatAtPin, predictor: Annotated[Predictor, Depends(get_predictor)]
+) -> schemas.PredictAnswer:
+    """Predict from the saved models, with the reasons, the upgrades and what we know about the area."""
+    return predictor.predict(request)
 
 
 @lru_cache
 def get_rent_estimator() -> RentEstimator:
     """Load the reference snapshot once, independently of the server's working directory."""
-    return RentEstimator(Path(__file__).resolve().parents[1])
+    return RentEstimator(ROOT)
 
 
 @app.post(

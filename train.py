@@ -7,7 +7,7 @@ ranges would then differ from those in models/validation.json, nothing is saved.
 
 Input: data/processed/features.parquet, the halves of Tirana, ml/best_params.json, models/validation.json,
 data/sources.json and data/raw/manifest.json.
-Output: model.joblib, nights.joblib, ranges.joblib and manifest.json in models/.
+Output: model.joblib, nights.joblib, ranges.joblib, hex_table.parquet and manifest.json in models/.
 """
 
 import hashlib
@@ -23,6 +23,7 @@ import sklearn
 from ml.baseline import VALIDATION, baseline_medians
 from ml.europe import BEST_PARAMS, train_nights, train_price
 from ml.features import typical_km
+from ml.hexagons import build_hex_table
 from ml.income import NIGHTS_VERSION, PRICE_VERSION, held_back_errors
 from ml.load import MANIFEST as RAW_MANIFEST
 from ml.load import SOURCES
@@ -30,11 +31,8 @@ from ml.ranges import distances, learn_widening, settle_again, train_percentiles
 from ml.reasons import averages_of
 from ml.split import load_tuning
 from ml.tirana import add_step_1, add_step_1_nights, fit_rate, nights_level
-from ml.trained import NightsModel, PriceModel, RangeModel
+from ml.trained import FILES, HEX_TABLE, MANIFEST, MODELS, NightsModel, PriceModel, RangeModel
 
-MODELS = Path("models")
-MANIFEST = MODELS / "manifest.json"
-FILES = {"price": "model.joblib", "nights": "nights.joblib", "ranges": "ranges.joblib"}
 SHIPPED = {"rate": PRICE_VERSION, "nights": NIGHTS_VERSION}
 CODE = ["ml", "train.py", "requirements.txt"]
 ROUNDING = 0.0001  # validation.json has four decimals
@@ -148,13 +146,16 @@ def train(root: Path = Path(".")) -> dict:
         "nights": NightsModel(step_1_nights["europe"], nights_level(flats)),
         "ranges": train_ranges(flats, measured, root),
     }
+    hex_table = build_hex_table(root)
 
     (root / MODELS).mkdir(parents=True, exist_ok=True)
-    fingerprints = {}
     for name, file in FILES.items():
-        path = root / MODELS / file
-        joblib.dump(models[name], path, compress=3)
-        fingerprints[file] = hashlib.sha256(path.read_bytes()).hexdigest()
+        joblib.dump(models[name], root / MODELS / file, compress=3)
+    hex_table.to_parquet(root / MODELS / HEX_TABLE, index=False)
+    fingerprints = {
+        file: hashlib.sha256((root / MODELS / file).read_bytes()).hexdigest()
+        for file in [*FILES.values(), HEX_TABLE]
+    }
     manifest = {
         "data_date": data_date,
         "sources": sources,

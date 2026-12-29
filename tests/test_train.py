@@ -257,10 +257,16 @@ def test_the_manifest_describes_the_files(trained):
     ]
     assert manifest["scikit_learn_version"] == train.sklearn.__version__
     assert manifest["code_version"]
-    assert set(manifest["sha256"]) == set(train.FILES.values())
+    assert set(manifest["sha256"]) == {*train.FILES.values(), train.HEX_TABLE}
     for file, fingerprint in manifest["sha256"].items():
         content = (trained / train.MODELS / file).read_bytes()
         assert train.hashlib.sha256(content).hexdigest() == fingerprint
+
+
+def test_the_hexagons_count_the_flats_of_both_halves(trained):
+    table = pd.read_parquet(trained / train.MODELS / train.HEX_TABLE)
+    assert list(table) == ["cell", "evidence"]  # a count, and nothing about a single flat
+    assert table["evidence"].max() == len(tirana_flats())
 
 
 def test_missing_tirana_settings_stop_it_with_a_clear_message(root, monkeypatch):
