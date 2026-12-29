@@ -1,0 +1,48 @@
+{
+  "data_date": "2026-11-30",
+  "sources": [
+    {
+      "source": "airroi-kaggle-europe",
+      "last_month": "2026-01",
+      "listings": 95329,
+      "calendar_months": 1115174
+    },
+    {
+      "source": "airroi-tirana",
+      "last_month": "2026-11",
+      "listings": 100,
+      "calendar_months": 1179
+    },
+    {
+      "source": "airroi-belgrade",
+      "last_month": "2026-11",
+      "listings": 100,
+      "calendar_months": 1146
+    },
+    {
+      "source": "airroi-novi-sad",
+      "last_month": "2026-11",
+      "listings": 100,
+      "calendar_months": 1177
+    },
+    {
+      "source": "airroi-sofia",
+      "last_month": "2026-11",
+      "listings": 100,
+      "calendar_months": 1187
+    },
+    {
+      "source": "airroi-skopje",
+      "last_month": "2026-11",
+      "listings": 100,
+      "calendar_months": 1200
+    }
+  ],
+  "code_version": "dfa2f5735da17730ecb84393fea20c13c56a01cb",
+  "scikit_learn_version": "1.10.0",
+  "sha256": {
+    "model.joblib": "2cffd6770d968af402bf37015db8ada821388602da1c57021de8bdf097cfeb9b",
+    "nights.joblib": "3f5373f38e44eaf441bf19e00e29ffbb594d0c3bc7b62ad7ca9ac1c16aab044a",
+    "ranges.joblib": "aab661d92e294c823b5e6c7d7f81f8c24b9887c3ec47ba72f49e83ddf5d7631d"
+  }
+}
