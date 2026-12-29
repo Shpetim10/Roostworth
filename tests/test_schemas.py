@@ -69,12 +69,37 @@ def test_lists_match_the_reference_tables():
 
 
 def test_pins_stay_on_the_drawn_map():
-    """If this fails after new data, the map has moved: change the limits in the contract too."""
-    west, south, east, north = gpd.read_file("web/public/map/roads.geojson").total_bounds
-    for name, drawn in {"lat": (south, north), "lng": (west, east)}.items():
-        limits = schemas.Pin.model_json_schema()["properties"][name]
-        assert drawn[0] <= limits["minimum"] <= drawn[0] + 0.002
-        assert drawn[1] - 0.002 <= limits["maximum"] <= drawn[1]
+    """Extra visual context must never expand the original prediction/pin boundaries."""
+    prediction = {"lat": (41.290, 41.354), "lng": (19.773, 19.861)}
+    properties = schemas.Pin.model_json_schema()["properties"]
+    assert {
+        name: (properties[name]["minimum"], properties[name]["maximum"]) for name in prediction
+    } == prediction
+
+    # Both the configured viewport and the exported geography surround the prediction area.
+    basemaps = {
+        "viewport": json.loads(Path("web/lib/basemap.json").read_text(encoding="utf-8"))["bounds"],
+        "roads": gpd.read_file("web/public/map/roads.geojson").total_bounds,
+    }
+    for source, (west, south, east, north) in basemaps.items():
+        assert west < prediction["lng"][0] < prediction["lng"][1] < east, source
+        assert south < prediction["lat"][0] < prediction["lat"][1] < north, source
+
+    # The original boundary is inclusive, including all four corners.
+    for lat in prediction["lat"]:
+        for lng in prediction["lng"]:
+            schemas.Pin(lat=lat, lng=lng)
+
+    # Pins just across each original edge remain invalid, even inside both visual bounds.
+    for name, (minimum, maximum) in prediction.items():
+        for outside in (minimum - 0.000001, maximum + 0.000001):
+            place = {**PIN, name: outside}
+            for west, south, east, north in basemaps.values():
+                assert west < place["lng"] < east
+                assert south < place["lat"] < north
+            with pytest.raises(ValidationError) as error:
+                schemas.Pin(**place)
+            assert any(issue["loc"] == (name,) for issue in error.value.errors())
 
 
 def test_every_field_is_described_and_always_sent():
