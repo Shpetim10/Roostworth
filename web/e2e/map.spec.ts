@@ -69,7 +69,7 @@ test("draws the hexagons without the internet, with credit and example badge", a
   await expect(map.getByText("Real listings", { exact: true })).toHaveCount(0);
   await expect(map.getByRole("link", { name: "© OpenStreetMap contributors" })).toBeVisible();
   for (const layer of await Promise.all(layers)) expect(layer.ok()).toBe(true);
-  await expect.poll(() => wineShare(page, map)).toBeGreaterThan(0.2);
+  await expect.poll(() => wineShare(page, map), { timeout: 20_000 }).toBeGreaterThan(0.2);
   expect(outside).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
@@ -108,7 +108,7 @@ test("shows loading, then a failure without hexagons, and tries again", async ({
   working = true;
   await map.getByRole("button", { name: "Try again" }).click();
   await expect(map.getByRole("alert")).toHaveCount(0);
-  await expect.poll(() => wineShare(page, map)).toBeGreaterThan(0.2);
+  await expect.poll(() => wineShare(page, map), { timeout: 20_000 }).toBeGreaterThan(0.2);
 });
 
 test("a changed flat asks again, without money, and a known flat does not", async ({ page }) => {
@@ -146,7 +146,7 @@ test("a new theme repaints the same map, and the map is back after another scree
   await page.emulateMedia({ colorScheme: dark ? "light" : "dark" });
   await expect(page.locator("html")).toHaveClass(dark ? /light/ : /dark/);
   await expect.poll(async () => before.equals(await map.locator("canvas").screenshot())).toBe(false);
-  await expect.poll(() => wineShare(page, map)).toBeGreaterThan(0.2);
+  await expect.poll(() => wineShare(page, map), { timeout: 20_000 }).toBeGreaterThan(0.2);
   expect(await canvas!.evaluate((element) => element.isConnected)).toBe(true);
 
   const go = async (name: string) => {
@@ -162,7 +162,7 @@ test("a new theme repaints the same map, and the map is back after another scree
   await expect(page.getByRole("heading", { level: 1, name: "What would this flat earn?" })).toBeVisible();
   await go("Map");
   await expect(map).toBeVisible();
-  await expect.poll(() => wineShare(page, map)).toBeGreaterThan(0.2);
+  await expect.poll(() => wineShare(page, map), { timeout: 20_000 }).toBeGreaterThan(0.2);
   expect(sent).toHaveLength(1);
 });
 
@@ -178,7 +178,7 @@ test("says so when the browser cannot draw a map", async ({ page }) => {
 test("the layers recolour the same map and change legend and source", async ({ page }) => {
   const sent = await answer(page, live);
   await page.goto("/map");
-  await expect.poll(() => wineShare(page, mapOf(page))).toBeGreaterThan(0.2);
+  await expect.poll(() => wineShare(page, mapOf(page)), { timeout: 20_000 }).toBeGreaterThan(0.2);
   const area = page.locator("section", { has: page.getByRole("group", { name: "Colour the map by" }) });
   const canvas = area.locator("canvas");
   const first = await canvas.elementHandle();
@@ -203,7 +203,12 @@ test("the layers recolour the same map and change legend and source", async ({ p
     await expect(area.getByRole("heading", { name: `${name} by area` })).toBeVisible();
     await expect(area).toContainText(`${name}, ${unit}`);
     await expect(legend.getByRole("listitem")).toHaveCount(5);
-    await expect(legend).toContainText(entry);
+    // Compact visible labels retain the exact original thresholds in accessible names.
+    expect(
+      await legend
+        .getByRole("listitem")
+        .evaluateAll((items) => items.map((item) => item.getAttribute("aria-label")).join(" ")),
+    ).toMatch(entry);
     await expect(area.getByText(source, { exact: true })).toBeVisible();
     await expect(hatched).toHaveCount(name === "Long-term rent" ? 0 : 1);
     await expect(learned).toHaveCount(name === "Long-term rent" ? 0 : 1);

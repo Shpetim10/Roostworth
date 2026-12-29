@@ -4,7 +4,8 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { components } from "../lib/api-types";
-import { legend, type LayerName } from "../lib/map";
+import { legend } from "../lib/map";
+import { compactLegend } from "../lib/map-rental";
 
 const grid: components["schemas"]["GridAnswer"] = JSON.parse(
   readFileSync(join(process.cwd(), "../api/examples/predict-grid.json"), "utf8"),
@@ -33,8 +34,8 @@ test("compact legend, bounded zoom, reset and offline geographic context", async
   const homeAtMinimum = await zoomOut.isDisabled();
   const scale = page.getByRole("list", { name: "Legend", exact: true });
   await expect(scale.getByRole("listitem")).toHaveCount(5);
-  await expect(page.getByText("Lower values", { exact: true })).toBeVisible();
-  await expect(page.getByText("Higher values", { exact: true })).toBeVisible();
+  await expect(page.getByText("Lower values", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Higher values", { exact: true })).toHaveCount(0);
   const boxes = await scale.getByRole("listitem").evaluateAll((items) =>
     items.map((item) => {
       const rect = item.getBoundingClientRect();
@@ -43,7 +44,7 @@ test("compact legend, bounded zoom, reset and offline geographic context", async
   );
   expect(new Set(boxes.map((box) => box.y)).size).toBe(1);
   for (let i = 1; i < boxes.length; i++) expect(boxes[i].x).toBeGreaterThan(boxes[i - 1].right);
-  for (const name of ["income", "rate", "nights", "rent"] as LayerName[]) {
+  for (const name of ["income", "rate", "nights", "rent"] as const) {
     const labels = {
       income: "Yearly income",
       rate: "Price per night",
@@ -52,8 +53,13 @@ test("compact legend, bounded zoom, reset and offline geographic context", async
     };
     await page.getByRole("button", { name: labels[name], exact: true }).click();
     expect(await scale.getByRole("listitem").allTextContents()).toEqual(
-      legend(grid.cells, name).map(({ text }) => text),
+      legend(grid.cells, name).map(({ text }) => compactLegend(text)),
     );
+    expect(
+      await scale
+        .getByRole("listitem")
+        .evaluateAll((items) => items.map((item) => item.getAttribute("aria-label"))),
+    ).toEqual(legend(grid.cells, name).map(({ text }) => text));
     const swatches = await scale
       .locator("li span[style]")
       .evaluateAll((items) => items.map((item) => getComputedStyle(item).backgroundColor));

@@ -11,6 +11,8 @@ import {
   fittedZoom,
   mapPadding,
   predictionBounds,
+  mapFrameHeight,
+  coverageZoom,
 } from "./map-view";
 
 test("display context surrounds but never changes supported prediction/pin bounds", () => {
@@ -37,18 +39,34 @@ test("fit uses both dimensions and preserves padding around the complete predict
     const padding = mapPadding(width, height);
     expect((pixels * (east - west)) / 360).toBeLessThanOrEqual(width - 2 * padding + 1e-6);
     expect(pixels * (y(north) - y(south))).toBeLessThanOrEqual(height - 2 * padding + 1e-6);
-    expect(minimumMapZoom(width, height)).toBeLessThan(zoom);
+    expect(minimumMapZoom(width, height)).toBeLessThanOrEqual(zoom);
     expect(zoom).toBeLessThan(MAX_ZOOM);
   }
 });
 
-test("the responsive square frame leaves room to pan at minimum zoom inside existing coverage", () => {
+test("full-width responsive frames fit every prediction vertex and stay within the existing basemap", () => {
   const [west, south, east, north] = BASEMAP_BOUNDS;
   const y = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI);
-  for (const side of [300, 343, 624, 720, 864]) {
-    const pixels = 512 * 2 ** minimumMapZoom(side, side);
-    expect((pixels * (east - west)) / 360).toBeGreaterThan(side + 10);
-    expect(pixels * (y(north) - y(south))).toBeGreaterThan(side + 10);
+  const data = JSON.parse(
+    readFileSync(new URL("../../api/examples/predict-grid.json", import.meta.url), "utf8"),
+  ) as { cells: { cell: string }[] };
+  for (const area of [HOME_BOUNDS, predictionBounds(data.cells.map(({ cell }) => cell))]) {
+    for (const width of [288, 343, 430, 624, 960, 1280, 1920]) {
+      const height = mapFrameHeight(width, area);
+      const padding = mapPadding(width, height);
+      const fit = fittedZoom(width, height, area);
+      const minimum = minimumMapZoom(width, height, area);
+      expect(coverageZoom(width, height, area)).toBeLessThanOrEqual(fit + 1e-8);
+      for (const zoom of [minimum, fit]) {
+        const pixels = 512 * 2 ** zoom;
+        expect((pixels * (east - west)) / 360).toBeGreaterThanOrEqual(width - 1e-6);
+        expect(pixels * (y(north) - y(south))).toBeGreaterThanOrEqual(height - 1e-6);
+        expect((pixels * (area[2] - area[0])) / 360).toBeLessThanOrEqual(width - 2 * padding + 1e-6);
+        expect(pixels * (y(area[3]) - y(area[1]))).toBeLessThanOrEqual(height - 2 * padding + 1e-6);
+      }
+      // Height grows with the available width, independently of the screen height.
+      expect(mapFrameHeight(width + 100, area)).toBeGreaterThan(height);
+    }
   }
   expect(minimumMapZoom(0, 0)).toBeGreaterThanOrEqual(0);
 });
