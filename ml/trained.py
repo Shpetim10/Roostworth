@@ -22,7 +22,9 @@ from ml.tirana import add_level, add_step_1, add_step_1_nights, predict_rate
 MODELS = Path("models")
 MANIFEST = MODELS / "manifest.json"
 FILES = {"price": "model.joblib", "nights": "nights.joblib", "ranges": "ranges.joblib"}
-HEX_TABLE = "hex_table.parquet"
+HEX_TABLE = "hex_table.parquet"  # the cells of the map
+DOTS = "dots.parquet"  # the rounded positions of our Tirana flats
+SAVED = [*FILES.values(), HEX_TABLE, DOTS]
 
 
 @dataclass(frozen=True)

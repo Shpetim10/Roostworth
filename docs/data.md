@@ -155,6 +155,13 @@ Built by `python -m ml.split`. Both files are in Git.
 
 `rate_usd` and `income_usd` in `features.parquet` are without the factor. Read flats through `load_other_cities()` and `load_tuning()` in `ml/split.py`, which apply it, and never from the file. `load_test()` is locked.
 
+## Tables for the map
+
+Built by `python train.py`. Both files are in Git and have no ids, prices or nights.
+
+- `models/hex_table.parquet`: one row per H3 cell that touches the drawn map. `distance_km`, `distance_relative`, `places_...`, `distance_zone` and `zone_rent_level` as in `features.parquet`, at the centre of the cell. `evidence` is the number of our Tirana flats within 1 km of the centre, from both halves. `uncertain` is true if that is under 10.
+- `models/dots.parquet`: `lat` and `lng` of all our Tirana flats, rounded to 3 decimals (about 100 m) and sorted by position.
+
 ## Scores on the tuning half
 
 `models/validation.json` holds one entry per version, for now `baseline`, built by `python -m ml.baseline`. It is in Git. `rate_error_eur`, `rate_error_percent` and `nights_error_points` are average errors, up or down, over all flats, each predicted from the other folds. Nights are in percentage points of a year. `times_one_number` under `price_tirana` is a second comparison, explained in finding 1 of `docs/leak-report.md`. It does not replace the scores.

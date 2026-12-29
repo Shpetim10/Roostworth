@@ -132,6 +132,12 @@ def tirana_columns(lat, lng, places: pd.DataFrame, zones: pd.DataFrame) -> pd.Da
     )
 
 
+def location_inputs(lat, lng, places: pd.DataFrame, zones: pd.DataFrame, typical_km: float) -> pd.DataFrame:
+    """The cell and every input that follows from a position, for new positions in Tirana."""
+    km = np.atleast_1d(km_between(lat, lng, *SKANDERBEG_SQUARE))
+    return tirana_columns(lat, lng, places, zones).assign(distance_km=km, distance_relative=km / typical_km)
+
+
 def filled_everywhere(flats: pd.DataFrame) -> list[str]:
     """The optional columns that every source has for enough of its flats."""
     lowest = flats[OPTIONAL].notna().groupby(flats["source"]).mean().min()
