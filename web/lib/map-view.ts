@@ -1,3 +1,4 @@
+import { cellToBoundary } from "h3-js";
 import { bounds } from "./basemap.json";
 import { DRAWN_MAP } from "./map";
 
@@ -13,18 +14,43 @@ export const HOME_BOUNDS: [number, number, number, number] = [
 export const CELL_OPACITY = 0.45;
 export const MAX_ZOOM = 19;
 
-/** Cover the viewport with available geography, including on tall phones or wide desktops. */
-export function minimumMapZoom(width: number, height: number) {
-  const [west, south, east, north] = BASEMAP_BOUNDS;
-  const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-  const spanX = (east - west) / 360;
-  const spanY = (mercatorY(north) - mercatorY(south)) / (2 * Math.PI);
+/** Balanced display padding; independent of all prediction and pin validation rules. */
+export const mapPadding = (width: number, height: number) =>
+  Math.min(40, Math.max(18, Math.min(width, height) * 0.055));
+
+const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+
+/** Fits every vertex, using the limiting dimension rather than filling/cropping the viewport. */
+export function fittedZoom(width: number, height: number, area = HOME_BOUNDS) {
+  const [west, south, east, north] = area;
+  const padding = mapPadding(width, height);
   return Math.min(
     MAX_ZOOM,
     Math.max(
       0,
-      Math.log2(Math.max(width, 1) / (512 * spanX)),
-      Math.log2(Math.max(height, 1) / (512 * spanY)),
+      Math.min(
+        Math.log2(Math.max(width - 2 * padding, 1) / ((512 * (east - west)) / 360)),
+        Math.log2(
+          Math.max(height - 2 * padding, 1) / ((512 * (mercatorY(north) - mercatorY(south))) / (2 * Math.PI)),
+        ),
+      ),
     ),
   );
+}
+
+/** A little room to zoom out from home, without turning Tirana into a tiny island. */
+export function minimumMapZoom(width: number, height: number, area = HOME_BOUNDS) {
+  return Math.max(0, fittedZoom(width, height, area) - 0.2);
+}
+
+/** Read API cell boundaries solely to frame them; never creates or changes prediction coverage. */
+export function predictionBounds(cells: readonly string[]): [number, number, number, number] {
+  if (!cells.length) return [...HOME_BOUNDS];
+  const vertices = cells.flatMap((cell) => cellToBoundary(cell, true));
+  return [
+    Math.min(...vertices.map(([lng]) => lng)),
+    Math.min(...vertices.map(([, lat]) => lat)),
+    Math.max(...vertices.map(([lng]) => lng)),
+    Math.max(...vertices.map(([, lat]) => lat)),
+  ];
 }
