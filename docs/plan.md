@@ -35,34 +35,34 @@ Task 4 in docs/plan.md is stuck. Read the task and its notes in docs/lab-notes/.
 
 **Thursday 24 December: data**
 
-- [ ] 1. Bring the repository up to date (You)
-- [ ] 2. Put the data in place (You)
-- [ ] 3. Write to AirROI (You)
-- [ ] 4. Load all listings (Sonnet 5.6)
-- [ ] 5. Load the calendars (Sonnet 5.6)
-- [ ] 6. Cut out the map of Tirana (Sonnet 5.6)
-- [ ] 7. Check what the numbers mean (Opus 5.6)
+- [x] 1. Bring the repository up to date (You)
+- [x] 2. Put the data in place (You)
+- [x] 3. Write to AirROI (You)
+- [x] 4. Load all listings (Sonnet 5.6)
+- [x] 5. Load the calendars (Sonnet 5.6)
+- [x] 6. Cut out the map of Tirana (Sonnet 5.6)
+- [x] 7. Check what the numbers mean (Opus 5.6)
 
 **Friday 25 December: a fair test**
 
-- [ ] 8. Decide units and periods (You)
-- [ ] 9. Write the data rules (Opus 5.6)
+- [x] 8. Decide units and periods (You)
+- [x] 9. Write the data rules (Opus 5.6)
 - [ ] 10. Check 20 flats by eye (You)
-- [ ] 11. Place the rent zones (Sonnet 5.6)
+- [x] 11. Place the rent zones (Sonnet 5.6)
 - [ ] 12. Check the 53 zone centres (You)
-- [ ] 13. Prepare the inputs (Sonnet 5.6)
-- [ ] 14. Lock away half of the Tirana flats (Opus 5.6)
-- [ ] 15. Build the simple baseline (Sonnet 5.6)
+- [x] 13. Prepare the inputs (Sonnet 5.6)
+- [x] 14. Lock away half of the Tirana flats (Opus 5.6)
+- [x] 15. Build the simple baseline (Sonnet 5.6)
 
 **Saturday 26 December: learn from other cities**
 
-- [ ] 16. Write the API contract (Opus 5.6)
-- [ ] 17. Read and freeze the contract (You)
-- [ ] 18. Create example data (Sonnet 5.6)
-- [ ] 19. Agree the pass marks (You)
-- [ ] 20. Learn from the other cities (Sonnet 5.6)
-- [ ] 21. Share one flat across all screens (Opus 5.6)
-- [ ] 22. Build the flat form (Sonnet 5.6)
+- [x] 16. Write the API contract (Opus 5.6)
+- [x] 17. Read and freeze the contract (You)
+- [x] 18. Create example data (Sonnet 5.6)
+- [x] 19. Agree the pass marks (You)
+- [x] 20. Learn from the other cities (Sonnet 5.6)
+- [x] 21. Share one flat across all screens (Opus 5.6)
+- [x] 22. Build the flat form (Sonnet 5.6)
 
 **Sunday 27 December: adapt to Tirana**
 
@@ -76,28 +76,28 @@ Task 4 in docs/plan.md is stuck. Read the task and its notes in docs/lab-notes/.
 
 **Monday 28 December: reasons, money and the leak hunt**
 
-- [ ] 30. Explain the price in euros (Opus 5.6)
-- [ ] 31. Work out the upgrades (Sonnet 5.6)
-- [ ] 32. Build the money calculations (Opus 5.6)
-- [ ] 33. Check the money by hand (You)
-- [ ] 34. Simulator: the four main results (Sonnet 5.6)
-- [ ] 35. Open a hexagon (Sonnet 5.6)
-- [ ] 36. Hunt for leaks (Opus 5.6)
+- [x] 30. Explain the price in euros (Opus 5.6)
+- [x] 31. Work out the upgrades (Sonnet 5.6)
+- [x] 32. Build the money calculations (Opus 5.6)
+- [x] 33. Check the money by hand (You)
+- [x] 34. Simulator: the four main results (Sonnet 5.6)
+- [x] 35. Open a hexagon (Sonnet 5.6)
+- [x] 36. Hunt for leaks (Opus 5.6)
 
 **Tuesday 29 December: real predictions**
 
-- [ ] 37. Read the leak report (You)
-- [ ] 38. Fix the leaks (Opus 5.6)
-- [ ] 39. Go or no-go (You)
+- [x] 37. Read the leak report (You)
+- [x] 38. Fix the leaks (Opus 5.6)
+- [x] 39. Go or no-go (You)
 - [ ] 40. One command that trains everything (Sonnet 5.6)
 - [ ] 41. Live prediction for one flat (Sonnet 5.6)
 - [ ] 42. Live predictions for the map (Sonnet 5.6)
-- [ ] 43. Simulator: Airbnb or a tenant (Sonnet 5.6)
+- [x] 43. Simulator: Airbnb or a tenant (Sonnet 5.6)
 
 **Wednesday 30 December: a full Simulator**
 
 - [ ] 44. Simulator: similar flats (Sonnet 5.6)
-- [ ] 45. Simulator: stress test (Sonnet 5.6)
+- [x] 45. Simulator: stress test (Sonnet 5.6)
 - [ ] 46. Simulator: why this price, and upgrades (Sonnet 5.6)
 - [ ] 47. Build the season model (Opus 5.6)
 - [ ] 48. Simulator: income over the year (Sonnet 5.6)
