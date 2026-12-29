@@ -7,7 +7,8 @@
 `ml/similar.py` compares the flat with every tuning flat in eight things: bedrooms, guests, beds, baths, shortest stay, cleaning fee, number of amenities that differ, and kilometres from the pin.
 
 - **Each difference is divided by the typical difference between two of our flats,** then they are added up. Typical is 0.6 bedrooms, 1.8 guests, 8 amenities or 1 km.
-- **All eight count the same.** The weights were not tuned, and prices and nights play no part in the choice.
+- **Bedrooms count three times, the other seven once.** Prices and nights play no part in the choice.
+- **Why three:** with equal weights, the default flat (2 bedrooms) got only 5 to 7 matches with two bedrooms, at four different pins. With 3 it gets 14 or 15. Above 3 almost nothing changes for it. The matches are 0.1 to 0.3 km further away on average. This was judged on bedrooms and distance in the tuning half, not on prices.
 - **An unknown value counts as one typical difference.** So a flat with a gap in its data is neither hidden nor preferred.
 - The professional manager is left out. No tuning flat is known to have one.
 
@@ -27,7 +28,8 @@
 
 ## Good to know for later tasks
 
-- **Few ticked amenities lead to listings with few amenities.** The default flat has 3. Its 15 matches include 10 flats with one bedroom, and 7 booked under 15% of the year. Ticking what the flat really has gives better matches.
+- **Few ticked amenities lead to listings with few amenities.** The default flat has 3, and about 7 of its 15 matches were booked under 15% of the year. The weight of bedrooms does not change that. Ticking what the flat really has gives better matches.
+- **Large flats still get smaller matches.** The tuning half has only 5 flats with three bedrooms and 2 with four. A flat with three bedrooms gets 2 of the 5, and mostly flats with two bedrooms.
 - **Flats about 100 m apart can cover each other's number** until the user zooms in.
 - **Task 49:** the section waits for its own answer, separately from the prediction, and keeps the old list dimmed meanwhile.
 - `e2e/flat-form.spec.ts`, "keyboard controls work", fails now and then. It also failed in 7 of 18 runs on the commit before this task.

@@ -141,6 +141,23 @@ def test_among_equal_flats_the_nearer_comes_first(tmp_path):
     assert distances == sorted(distances)
 
 
+def test_bedrooms_count_more_than_any_other_detail(tmp_path):
+    """One typical difference in bedrooms puts a flat behind one with two typical differences elsewhere."""
+    flats = made_up_flats()
+    flat, pin = as_sent(flats.iloc[0])
+    flats.loc[1 : TUNING - 1, "guests"] = 16.0  # far from the others, so nothing else comes close
+    flats.loc[[1, 2]] = flats.loc[[0, 0]].to_numpy()
+    typical = write(tmp_path, flats).typical
+    flats.loc[1, "bedrooms"] += typical["bedrooms"]
+    flats.loc[2, "beds"] += typical["beds"]
+    flats.loc[2, "cleaning_fee_usd"] += typical["cleaning_fee_usd"]
+    flats.loc[[0, 1, 2], "rate_usd"] = [50.0, 51.0, 52.0]
+    flats["source"] = "tirana-file"  # one price level, so the prices name the flats
+    answer = write(tmp_path, flats).answer(schemas.FlatAtPin(flat=flat, pin=pin), get_predictor())
+    rates = [similar_flat.rate / get_predictor().eur_per_usd for similar_flat in answer.flats]
+    assert rates[:3] == pytest.approx([50, 52, 51])
+
+
 def test_prices_and_nights_do_not_choose_the_flats(client, tmp_path):
     before = [flat["position"] for flat in ask(client)["flats"]]
     flats = made_up_flats()

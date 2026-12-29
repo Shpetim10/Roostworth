@@ -2,7 +2,8 @@
 amenities, shortest stay, cleaning fee and distance. Prices and nights are shown, but never used to choose.
 
 The differences have different units, so each is divided by the typical difference between two of our flats.
-Then they are added up. All amenities together count as one, or they would outweigh everything else.
+Then they are added up. Bedrooms count three times, because a flat of another size is a poor comparison. All
+amenities together count as one, or they would outweigh everything else.
 
 Positions are rounded before anything is measured. With exact ones, a few requests from different pins would
 be enough to work out where a flat stands.
@@ -24,6 +25,7 @@ from ml.zones import km_to_each
 SHOWN = 15
 NUMBERS = [*ROOMS, "min_nights", "cleaning_fee_usd"]
 AMENITIES = list(AMENITY_COLUMNS)
+WEIGHTS = {"bedrooms": 3}  # everything else counts once
 
 
 class NoListings(RuntimeError):
@@ -63,7 +65,8 @@ class SimilarFlats:
         flat = predictor.describe(request.flat, pd.DataFrame(index=[0]))
         gaps = differences(self.flats, flat, self.km_from(request.pin.lat, request.pin.lng))
         # What nobody knows counts as a typical difference.
-        total = (gaps / self.typical).fillna(1).sum(axis=1)
+        shares = (gaps / self.typical).fillna(1)
+        total = shares.mul(pd.Series(WEIGHTS), fill_value=1).sum(axis=1)
         found = self.flats.assign(km=gaps["km"]).loc[total.sort_values(kind="stable").index[:SHOWN]]
         return SimilarAnswer(
             example=False,
