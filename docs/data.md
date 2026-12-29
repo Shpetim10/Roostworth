@@ -83,7 +83,7 @@ The meanings below are read from the column names and values. **Task 7 still has
 
 ## data/processed/features.parquet
 
-One row per flat of `flats.parquet`, with the model inputs, built by `python -m ml.features`. It stays out of Git. `ml/feature_list.json` names the inputs. The other columns (id, source, country, city, position, H3 cell, price, nights and income) are never inputs. A value nobody knows is empty.
+One row per flat of `flats.parquet`, with the model inputs, built by `python -m ml.features`. It stays out of Git. The prediction service needs it for `/similar` only. `ml/feature_list.json` names the inputs. The other columns (id, source, country, city, position, H3 cell, price, nights and income) are never inputs. A value nobody knows is empty.
 
 | Input | Meaning | Unit | Cities |
 | --- | --- | --- | --- |
