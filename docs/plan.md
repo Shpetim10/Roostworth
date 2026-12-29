@@ -699,10 +699,18 @@ Compare the scores with your pass marks. If the tuned model fails, ship the simp
 **Needs:** 39
 
 ```text
-Build train.py. It rebuilds the models with the settings in ml/best_params.json, first on the other cities, then the correction on the tuning half. It never opens the test half and never searches for settings.
-Write models/model.joblib (the complete price model: step 1 and the correction in one object), models/nights.joblib, models/ranges.joblib and models/manifest.json with the data date, the sources and their row counts, the code version, the scikit-learn version and the SHA-256 of each file.
-Everything about the data comes from data/sources.json, so that replacing the Tirana file and running load, contract, features, split, tune and train is all it takes to use the full dataset later. Describe that in docs/runbook.md under "Replacing the sample with the full data".
-Test: running it twice gives the same predictions.
+Build train.py. It rebuilds the models with the settings in ml/best_params.json, first on the other cities, then the correction on the tuning half. Price is the tuned model, nights are the version in NIGHTS_VERSION of ml/income.py (task 39). It never opens the test half and never searches for the settings of a model it saves.
+One exception, for the ranges only: the held-back errors behind them come from folds that make their choices again, as in ranges_of_the_app() and incomes_of_the_app(). So the app gets the ranges we measured. The two widening numbers must match widen_by in models/validation.json.
+Write these files:
+- models/model.joblib: the complete price model in one object, step 1 and the correction with its option. Also the medians of the baseline for price and nights, and the averages over the tuning half that explain_rate() starts from. No rows of single flats, so /predict does not need the tuning half.
+- models/nights.joblib: step 1 for nights and the level of Tirana.
+- models/ranges.joblib: the 10th and 90th percentile models, the widening numbers for price and nights, and the paired price and nights errors for the income range.
+- models/manifest.json: the data date, the sources and their row counts, the code version, the scikit-learn version and the SHA-256 of each model file.
+Put the classes of saved objects in ml/, not in train.py, or the API cannot load them. If ml/reasons.py must change to use the saved averages, its results stay the same.
+Everything about the data comes from data/sources.json. In docs/runbook.md, under "Replacing the sample with the full data", describe the way to the full dataset: replace the Tirana file, delete data/processed/test_cells.json so that no flat of the new test half gets into check_20.csv, then run in this order:
+ml.load, ml.contract, ml.features, ml.split, ml.baseline, tune.py, ml.tirana, ml.ranges, ml.income, train.py.
+ml.tirana must come after tune.py, because tune.py removes the Tirana settings from ml/best_params.json. Say there too that new scores mean deciding task 39 again.
+Tests, on small made-up tables because the data is not in Git: running it twice gives the same predictions (with a small tolerance), the saved files give the same predictions after loading in a new process, the test half stays closed, and missing Tirana settings stop it with a clear message.
 ```
 
 ## 41. Live prediction for one flat
