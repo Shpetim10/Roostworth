@@ -1,24 +1,62 @@
 "use client";
 
+import "maplibre-gl/dist/maplibre-gl.css";
+
 import { Minus, Plus } from "lucide-react";
-import { type Map as MapLibre, Marker } from "maplibre-gl";
+import { Map as MapLibre, Marker, setWorkerUrl } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 
-import {
-  createBaseMap,
-  followSize,
-  followTheme,
-  groundLayers,
-  MapCredit,
-  NoMap,
-  roadLayers,
-} from "@/components/app/base-map";
 import { Button } from "@/components/ui/button";
 import type { Pin } from "@/lib/flat";
 import { around, numberedPlaces } from "@/lib/map";
+import { mapLayers } from "@/lib/map-style";
+import { BASEMAP_BOUNDS, minimumMapZoom } from "@/lib/map-view";
 
-const layers = () => [...groundLayers(), ...roadLayers()];
+// The bundler moves MapLibre, so it can no longer find its own worker file.
+setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
+
 const PADDING = 32;
+/** Without the street detail of the large map, there is nothing more to see closer up. */
+const MAX_ZOOM = 16;
+const BACKGROUND = ["background", "parks", "water", "rivers", "small-roads", "road-casing", "main-roads"];
+
+/** The background of the large map, in the colours of the current theme. */
+const layers = () =>
+  mapLayers((name) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim()).filter(
+    ({ id }) => BACKGROUND.includes(id),
+  );
+
+/** Throws if the browser has no WebGL. */
+function createMap(container: HTMLElement, places: Pin[]) {
+  const file = (name: string) => ({
+    type: "geojson" as const,
+    data: new URL(`/map/${name}.geojson`, window.location.origin).href,
+  });
+
+  const map = new MapLibre({
+    container,
+    style: {
+      version: 8,
+      sources: { roads: file("roads"), water: file("water"), parks: file("parks") },
+      layers: layers(),
+    },
+    bounds: around(places),
+    fitBoundsOptions: { padding: PADDING },
+    maxBounds: BASEMAP_BOUNDS,
+    minZoom: minimumMapZoom(container.clientWidth, container.clientHeight),
+    maxZoom: MAX_ZOOM,
+    // A page that scrolls keeps scrolling over the map. Zooming takes Ctrl, Cmd or two fingers.
+    cooperativeGestures: true,
+    dragRotate: false,
+    touchPitch: false,
+    pitchWithRotate: false,
+    // The credit is part of the page, in the colours of the theme.
+    attributionControl: false,
+    locale: { "Map.Title": "Map of Tirana" },
+  });
+  map.touchZoomRotate.disableRotation();
+  return map;
+}
 
 /** Text on the map is HTML, because MapLibre would need a font file for it. The table says the same. */
 function marker(text: string, className: string, { lat, lng }: Pin) {
@@ -38,11 +76,7 @@ export function SimilarMap({ pin, positions }: { pin: Pin; positions: Pin[] }) {
   useEffect(() => {
     let created: MapLibre;
     try {
-      created = createBaseMap(container.current!, {
-        bounds: around([pin, ...positions]),
-        padding: PADDING,
-        layers: layers(),
-      });
+      created = createMap(container.current!, [pin, ...positions]);
     } catch {
       // No WebGL in this browser.
       queueMicrotask(() => setFailed(true));
@@ -59,11 +93,24 @@ export function SimilarMap({ pin, positions }: { pin: Pin; positions: Pin[] }) {
 
   useEffect(() => {
     if (!map) return;
-    const stopSize = followSize(map, container.current!);
-    const stopTheme = followTheme(map, layers);
+    const element = container.current!;
+    const resize = new ResizeObserver(() => {
+      map.setMinZoom(minimumMapZoom(element.clientWidth, element.clientHeight));
+      map.resize();
+    });
+    resize.observe(element);
+    const repaint = () => {
+      for (const layer of layers())
+        for (const [name, value] of Object.entries(layer.paint ?? {}))
+          map.setPaintProperty(layer.id, name as "fill-color", value);
+    };
+    // The theme is a class on <html>. Watching it is safer than useTheme, which changes before the class.
+    const watcher = new MutationObserver(repaint);
+    watcher.observe(document.documentElement, { attributeFilter: ["class"] });
+    repaint();
     return () => {
-      stopSize();
-      stopTheme();
+      resize.disconnect();
+      watcher.disconnect();
     };
   }, [map]);
 
@@ -81,7 +128,12 @@ export function SimilarMap({ pin, positions }: { pin: Pin; positions: Pin[] }) {
     };
   }, [map, pin, positions]);
 
-  if (failed) return <NoMap />;
+  if (failed)
+    return (
+      <p role="alert" className="p-6 text-sm">
+        This browser cannot draw the map, because WebGL is turned off or missing. Try another browser.
+      </p>
+    );
 
   return (
     <>
@@ -107,7 +159,11 @@ export function SimilarMap({ pin, positions }: { pin: Pin; positions: Pin[] }) {
           <Minus aria-hidden="true" />
         </Button>
       </div>
-      <MapCredit />
+      <p className="absolute right-0 bottom-0 rounded-tl-lg bg-card px-2 py-1 text-xs text-muted-foreground">
+        <a href="https://www.openstreetmap.org/copyright" className="underline-offset-2 hover:underline">
+          © OpenStreetMap contributors
+        </a>
+      </p>
     </>
   );
 }

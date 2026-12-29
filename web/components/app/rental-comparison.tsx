@@ -3,6 +3,7 @@
 import { FlatNumberField } from "@/components/app/flat-number-field";
 import { useMoney } from "@/components/app/flat-provider";
 import { NumberCard } from "@/components/app/number-card";
+import { RentEstimate } from "@/components/app/rent-estimate";
 import { SourceLabel } from "@/components/app/source-label";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -157,7 +158,8 @@ export function RentalComparison({
   prediction: Prediction;
   scenario: SimulatorScenario;
 }) {
-  const { money, setMoney } = useMoney();
+  const { money, rentSource, setMoney, setReferenceRent } = useMoney();
+  const referenceApplied = rentSource !== "entered";
   const airbnb = scenario.airbnbProfit;
   const tenant = likely(scenario.rentProfit);
   const difference = scenario.profitDifference;
@@ -174,7 +176,9 @@ export function RentalComparison({
           <h2 id="rental-comparison-title" className="font-display text-2xl">
             Airbnb or a tenant
           </h2>
-          {prediction.example && <Badge variant="outline">Example data</Badge>}
+          {(prediction.example || rentSource === "example-reference") && (
+            <Badge variant="outline">Example data</Badge>
+          )}
           {scenario.active && <Badge variant="outline">Adjusted scenario</Badge>}
         </div>
         <div className="max-w-sm space-y-2">
@@ -183,12 +187,30 @@ export function RentalComparison({
             value={money.ownRent}
             schema={moneySchema.shape.ownRent}
             nullable
-            onValueChange={(ownRent) => setMoney({ ownRent })}
+            onValueChange={(ownRent) => {
+              setMoney({ ownRent });
+            }}
             message="Enter €0 or more, or leave this blank."
             helper="The same rent as Own monthly rent in your flat form. Stored only in this browser."
           />
-          <SourceLabel source="entered" />
+          <SourceLabel source={referenceApplied ? "reference" : "entered"} />
+          {referenceApplied && (
+            <p className="text-[12.5px] text-muted-foreground">
+              {rentSource === "example-reference" ? "Example reference rent" : "Reference rent"} applied. You
+              can edit it above.
+              {rentSource === "example-reference" && (
+                <Badge variant="outline" className="ml-2">
+                  Example data
+                </Badge>
+              )}
+            </p>
+          )}
         </div>
+        <RentEstimate
+          onApply={(answer) => {
+            setReferenceRent(answer.rent.likely, answer.example);
+          }}
+        />
         <ProfitBars airbnb={airbnb} tenant={tenant} adjusted={scenario.active} />
         <div aria-live="polite" aria-atomic="true" className="space-y-2 text-sm" data-testid="rental-verdict">
           <Difference value={likely(difference)} />
@@ -219,7 +241,9 @@ export function RentalComparison({
               : prediction.example
                 ? "Airbnb calculations use made-up example income, not a live prediction. "
                 : "Airbnb ranges use the model’s income range. "}
-            Tenant results use your entered rent; no uncertainty range is available for that input.
+            {referenceApplied
+              ? "Tenant results use the applied likely reference rent as a single amount, without a tenant financial uncertainty range."
+              : "Tenant results use your entered rent; no uncertainty range is available for that input."}
           </p>
         </div>
       </section>
@@ -228,7 +252,9 @@ export function RentalComparison({
           <h2 id="investment-title" className="font-display text-2xl">
             Is it worth buying?
           </h2>
-          {prediction.example && <Badge variant="outline">Example data</Badge>}
+          {(prediction.example || rentSource === "example-reference") && (
+            <Badge variant="outline">Example data</Badge>
+          )}
           {scenario.active && <Badge variant="outline">Adjusted scenario</Badge>}
         </div>
         {!hasPrice ? (

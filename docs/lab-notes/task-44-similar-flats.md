@@ -16,8 +16,8 @@
 
 - **The real flats stay out of Git,** because the repository is public. The service reads `features.parquet` through `load_tuning()`. If the file is missing, `/similar` answers 503 with `not_built` and everything else works. Nothing new is saved by `train.py`.
 - **Positions are rounded before the distance is measured.** With exact distances from a few pins, anyone could work out the address.
-- **The background of the map moved to `web/components/app/base-map.tsx`,** so that both maps use the same one. The large map did not change.
-- Numbers on the map are HTML. MapLibre would need a font file for text.
+- **The small map takes its background from `web/lib/map-style.ts`,** the style of the large map, so both look the same. It leaves out names and street detail and stops at zoom 16. The large map did not change.
+- Numbers on the map are HTML. So the small map needs no font file.
 
 ## Checks
 
@@ -32,9 +32,10 @@
 - **Large flats still get smaller matches.** The tuning half has only 5 flats with three bedrooms and 2 with four. A flat with three bedrooms gets 2 of the 5, and mostly flats with two bedrooms.
 - **Flats about 100 m apart can cover each other's number** until the user zooms in.
 - **Task 49:** the section waits for its own answer, separately from the prediction, and keeps the old list dimmed meanwhile.
-- `e2e/flat-form.spec.ts`, "keyboard controls work", fails now and then. It also failed in 7 of 18 runs on the commit before this task.
+- `e2e/flat-form.spec.ts`, "keyboard controls work", fails now and then. It also failed in 7 of 18 runs on the commit before this task. On `main` without this task it failed in 10 of 12 runs on the small screen, waiting for "Studio" after a key press.
 
 ## Other files that had to change
 
 - `tests/test_examples.py` still checks the example file of `/similar`.
+- `web/e2e/rent-estimate.spec.ts` (task 57) now answers `/similar` with the example file, because `/simulate` asks for it.
 - `api/openapi.json` and `web/lib/api-types.ts` were generated again. No field changed.

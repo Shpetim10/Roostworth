@@ -148,7 +148,8 @@ def test_layers_hold_their_own_classes(root):
 
 def test_smallest_road_types_are_dropped_first(root, monkeypatch):
     load.build_map(root)
-    full = (root / load.MAP_LAYERS / "roads.geojson").stat().st_size
+    # The exporter limits serialized text, before Windows translates LF to CRLF on disk.
+    full = len((root / load.MAP_LAYERS / "roads.geojson").read_text(encoding="utf-8"))
     monkeypatch.setattr(load, "MAP_BYTES", full)  # the file has to be smaller than this
     assert load.build_map(root)["dropped_roads"] == ["footway"]
     kept = [f["properties"]["type"] for f in layer_of(root, "roads")["features"]]
