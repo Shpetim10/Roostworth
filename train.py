@@ -7,7 +7,8 @@ ranges would then differ from those in models/validation.json, nothing is saved.
 
 Input: data/processed/features.parquet, the halves of Tirana, ml/best_params.json, models/validation.json,
 data/sources.json and data/raw/manifest.json.
-Output: model.joblib, nights.joblib, ranges.joblib, hex_table.parquet and manifest.json in models/.
+Output: model.joblib, nights.joblib, ranges.joblib, hex_table.parquet, dots.parquet and manifest.json in
+models/.
 """
 
 import hashlib
@@ -23,7 +24,7 @@ import sklearn
 from ml.baseline import VALIDATION, baseline_medians
 from ml.europe import BEST_PARAMS, train_nights, train_price
 from ml.features import typical_km
-from ml.hexagons import build_hex_table
+from ml.hexagons import build_map_tables
 from ml.income import NIGHTS_VERSION, PRICE_VERSION, held_back_errors
 from ml.load import MANIFEST as RAW_MANIFEST
 from ml.load import SOURCES
@@ -31,7 +32,17 @@ from ml.ranges import distances, learn_widening, settle_again, train_percentiles
 from ml.reasons import averages_of
 from ml.split import load_tuning
 from ml.tirana import add_step_1, add_step_1_nights, fit_rate, nights_level
-from ml.trained import FILES, HEX_TABLE, MANIFEST, MODELS, NightsModel, PriceModel, RangeModel
+from ml.trained import (
+    DOTS,
+    FILES,
+    HEX_TABLE,
+    MANIFEST,
+    MODELS,
+    SAVED,
+    NightsModel,
+    PriceModel,
+    RangeModel,
+)
 
 SHIPPED = {"rate": PRICE_VERSION, "nights": NIGHTS_VERSION}
 CODE = ["ml", "train.py", "requirements.txt"]
@@ -146,16 +157,14 @@ def train(root: Path = Path(".")) -> dict:
         "nights": NightsModel(step_1_nights["europe"], nights_level(flats)),
         "ranges": train_ranges(flats, measured, root),
     }
-    hex_table = build_hex_table(root)
+    hex_table, dots = build_map_tables(root, models["price"].typical_km)
 
     (root / MODELS).mkdir(parents=True, exist_ok=True)
     for name, file in FILES.items():
         joblib.dump(models[name], root / MODELS / file, compress=3)
     hex_table.to_parquet(root / MODELS / HEX_TABLE, index=False)
-    fingerprints = {
-        file: hashlib.sha256((root / MODELS / file).read_bytes()).hexdigest()
-        for file in [*FILES.values(), HEX_TABLE]
-    }
+    dots.to_parquet(root / MODELS / DOTS, index=False)
+    fingerprints = {file: hashlib.sha256((root / MODELS / file).read_bytes()).hexdigest() for file in SAVED}
     manifest = {
         "data_date": data_date,
         "sources": sources,

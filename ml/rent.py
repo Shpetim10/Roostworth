@@ -9,10 +9,11 @@ import json
 from io import BytesIO
 from math import sqrt
 from pathlib import Path
+from typing import get_args
 
 import pandas as pd
 
-from api.schemas import Range, RentAnswer, RentCluster, RentRequest, RentStep
+from api.schemas import Range, RentAnswer, RentCluster, RentRequest, RentStep, RentType
 from ml.zones import RENT_ZONES, km_to_each
 
 ADJUSTMENTS = Path("data/reference/rent_adjustments.json")
@@ -111,6 +112,16 @@ class RentEstimator:
             steps=steps,
             other_clusters=others,
         )
+
+    def typical_rents(self, lat, lng, bedrooms: int) -> list[float] | None:
+        """The rent at each position from the cluster and the type only, as estimate() gives it without a
+        size or features. None if the type has no estimate."""
+        flat_type = get_args(RentType)[min(bedrooms, len(get_args(RentType)) - 1)]
+        factor = self.adjustments["type_factor"].get(flat_type)
+        if factor is None:
+            return None
+        nearest = km_to_each(lat, lng, self.zones).argmin(axis=1)
+        return (self.zones["cluster_base_eur"].iloc[nearest] * factor).tolist()
 
     def _bounded(self, value: float, name: str) -> float:
         """Apply the named lower and upper limits from the reference JSON."""

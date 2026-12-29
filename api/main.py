@@ -37,7 +37,6 @@ app = FastAPI(title="Roostworth API", version="0.1.0", lifespan=load_models)
 
 # Not real yet. Path: what it does, what it is sent, what it answers.
 POST_STUBS = {
-    "/predict-grid": ("The same flat in every hexagon", schemas.GridRequest, schemas.GridAnswer),
     "/season": ("The twelve months of one flat", schemas.FlatAtPin, schemas.SeasonAnswer),
     "/segment": ("The group a flat competes with", schemas.SegmentRequest, schemas.SegmentAnswer),
     "/similar": ("The most similar real flats", schemas.FlatAtPin, schemas.SimilarAnswer),
@@ -74,6 +73,20 @@ def predict(
 ) -> schemas.PredictAnswer:
     """Predict from the saved models, with the reasons, the upgrades and what we know about the area."""
     return predictor.predict(request)
+
+
+@app.post(
+    "/predict-grid",
+    summary="The same flat in every hexagon",
+    operation_id="endpoint_predict_grid_post",
+    response_model=schemas.GridAnswer,
+    responses={422: {"model": ApiError}},
+)
+def predict_grid(
+    request: schemas.GridRequest, predictor: Annotated[Predictor, Depends(get_predictor)]
+) -> schemas.GridAnswer:
+    """Predict the flat at the centre of every hexagon of the map, with the dots of our real flats."""
+    return predictor.predict_grid(request)
 
 
 @lru_cache
