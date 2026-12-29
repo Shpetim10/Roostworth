@@ -268,10 +268,10 @@ def test_api_refuses_every_pair_of_conflicting_features(client, estimator, pair)
 
 
 def test_other_api_behaviour_is_preserved(client):
-    assert client.get("/health").json() == {"status": "ok", "model_version": None, "data_date": None}
-    response = client.post("/predict", json={"flat": FLAT, "pin": PIN})
+    assert client.get("/health").json()["status"] == "ok"
+    response = client.post("/season", json={"flat": FLAT, "pin": PIN})
     assert response.status_code == 200
-    assert response.json() == json.loads((EXAMPLES / "predict.json").read_text(encoding="utf-8"))
+    assert response.json() == json.loads((EXAMPLES / "season.json").read_text(encoding="utf-8"))
     paths = client.get("/openapi.json").json()["paths"]
     route = paths["/rent-estimate"]["post"]
     assert "501" not in route["responses"]

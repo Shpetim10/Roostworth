@@ -45,6 +45,7 @@ REQUESTS = {
 SCHEMAS = {
     **{path.removeprefix("/"): answer for path, (_, _, answer) in POST_STUBS.items()},
     # Keep validating the saved fixture after its endpoint gains a real implementation.
+    "predict": schemas.PredictAnswer,
     "rent-estimate": schemas.RentAnswer,
     "quiz": schemas.QuizAnswer,
     "model_report": schemas.ModelReport,

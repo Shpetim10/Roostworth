@@ -9,6 +9,7 @@ Output: low, likely and high rate, nights and income per flat, in dollars.
 """
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import pandas as pd
 from sklearn.pipeline import Pipeline
@@ -17,6 +18,11 @@ from ml.income import income_range
 from ml.ranges import RANGES, distances
 from ml.reasons import Averages
 from ml.tirana import add_level, add_step_1, add_step_1_nights, predict_rate
+
+MODELS = Path("models")
+MANIFEST = MODELS / "manifest.json"
+FILES = {"price": "model.joblib", "nights": "nights.joblib", "ranges": "ranges.joblib"}
+HEX_TABLE = "hex_table.parquet"
 
 
 @dataclass(frozen=True)

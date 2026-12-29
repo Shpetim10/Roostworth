@@ -1,0 +1,271 @@
+"""The live prediction of one flat, from the saved models in Git and without any listing data."""
+
+import json
+import os
+import shutil
+from datetime import date
+from time import perf_counter
+
+import h3
+import numpy as np
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+from sklearn.pipeline import Pipeline
+
+from api import main, schemas
+from api.main import app, get_predictor
+from ml import features, predict
+from ml.baseline import VALIDATION
+from ml.contract import CURRENCY, H3_RESOLUTION
+from ml.hexagons import cells_of_the_map, count_flats
+from ml.load import PLACES
+from ml.predict import Predictor, WrongModels, short_version
+from ml.trained import FILES, HEX_TABLE, MANIFEST, MODELS, predict_ranges
+from ml.zones import RENT_ZONES, read_zones
+from tests.test_schemas import FLAT, PIN, names
+
+SAVED = [*(MODELS / file for file in [*FILES.values(), HEX_TABLE]), MANIFEST]
+ASKED = {"flat": {**FLAT, "min_nights": 1, "cleaning_fee": 8}, "pin": PIN}
+
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as connection:
+        yield connection
+
+
+@pytest.fixture(scope="module")
+def predictor():
+    return get_predictor()
+
+
+@pytest.fixture
+def root(tmp_path):
+    """Only the files the service needs. All of them are in Git, and none holds a listing."""
+    for path in [*SAVED, VALIDATION, CURRENCY, PLACES, RENT_ZONES]:
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, tmp_path / path)
+    return tmp_path
+
+
+def asked(flat=None, pin=None):
+    return {"flat": ASKED["flat"] | (flat or {}), "pin": ASKED["pin"] | (pin or {})}
+
+
+def ask(client, flat=None, pin=None):
+    response = client.post("/predict", json=asked(flat, pin))
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_the_answer_is_live_and_fits_the_contract(client):
+    """The contract itself checks the order of each range, the income and the sum of the reasons."""
+    answer = ask(client)
+    schemas.PredictAnswer.model_validate(answer)
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    assert answer["example"] is False
+    assert manifest["code_version"].startswith(answer["model_version"].removesuffix("-changed"))
+    assert answer["data_date"] == manifest["data_date"]
+    assert len(answer["reasons"]) == 9
+
+
+def test_health_names_the_loaded_models(client):
+    answer = ask(client)
+    expected = {"status": "ok", "model_version": answer["model_version"], "data_date": answer["data_date"]}
+    assert client.get("/health").json() == expected
+
+
+@pytest.mark.parametrize(
+    "flat",
+    [
+        {"bedrooms": 0, "guests": 1, "beds": 1, "baths": 0.5, "amenities": []},
+        {"bedrooms": 6, "guests": 16, "beds": 16, "baths": 6, "amenities": names(schemas.Amenity)},
+        {"min_nights": None, "cleaning_fee": None, "professional_management": None},
+        {"min_nights": 30, "cleaning_fee": 200, "professional_management": True},
+        {"cleaning_fee": 0},
+    ],
+)
+def test_the_limits_of_the_form_get_an_answer(client, flat):
+    answer = ask(client, flat)
+    lacking = set(names(schemas.Amenity)) - set(asked(flat)["flat"]["amenities"])
+    assert {upgrade["amenity"] for upgrade in answer["upgrades"]} == lacking
+    assert len(answer["upgrades"]) == len(lacking)
+
+
+def test_an_upgrade_is_the_difference_to_the_same_flat_with_it(client):
+    before = ask(client)
+    after = ask(client, {"amenities": [*FLAT["amenities"], "dishwasher"]})
+    gain = next(upgrade for upgrade in before["upgrades"] if upgrade["amenity"] == "dishwasher")
+    for name, target in {"rate_gain": "rate", "income_gain": "income"}.items():
+        assert gain[name] == pytest.approx(after[target]["likely"] - before[target]["likely"])
+
+
+def test_dollars_become_euros_once(predictor):
+    request = schemas.FlatAtPin.model_validate(ASKED)
+    answer, inputs = predictor.predict(request), predictor.describe(request)
+    dollars = predict_ranges(predictor.price, predictor.nights, predictor.ranges, inputs)
+    eur_per_usd = json.loads(CURRENCY.read_text(encoding="utf-8"))["eur_per_usd"]
+    for end in ("low", "likely", "high"):
+        assert getattr(answer.rate, end) == pytest.approx(dollars["rate"][end].iloc[0] * eur_per_usd)
+        assert getattr(answer.income, end) == pytest.approx(dollars["income"][end].iloc[0] * eur_per_usd)
+        assert getattr(answer.nights, end) == pytest.approx(dollars["nights"][end].iloc[0])
+    median = predictor.price.baseline.loc[("centre", 2), "rate_usd"]
+    assert answer.baseline_rate == pytest.approx(median * eur_per_usd)
+    assert inputs["cleaning_fee_usd"].iloc[0] == pytest.approx(8 / eur_per_usd)
+
+
+def test_the_inputs_are_made_as_for_training(predictor):
+    """The same flat, once through ml/features.py and once as the form sends it."""
+    listed = [features.AMENITIES[number] for number in (0, 3, 14)]
+    pin = {"lat": 41.3402, "lng": 19.8011}
+    eur_per_usd = predictor.eur_per_usd
+    row = {
+        "flat_id": "made-up",
+        **{"source": "s", "country": "Albania", "city": "Tirana", "is_tirana": True, **pin},
+        **{"rate_usd": 1.0, "nights_share": 0.5, "income_usd": 1.0},
+        **{"bedrooms": 2, "guests": 5, "beds": 3, "baths": 1.5, "amenities": ", ".join(listed)},
+        **{"min_nights": 3, "instant_book": None, "professional_management": False},
+        "cleaning_fee_usd": 20 / eur_per_usd,
+    }
+    # The second flat lists every amenity, because describe() refuses names that no flat has.
+    other = {**row, "lat": 41.33, "amenities": ", ".join(features.AMENITIES)}
+    table, lists = features.describe(pd.DataFrame([row, other]), features.read_places(), read_zones())
+    sent = {
+        **{"bedrooms": 2, "guests": 5, "beds": 3, "baths": 1.5, "min_nights": 3, "cleaning_fee": 20},
+        "professional_management": False,
+        "amenities": [features.column_name("amenity", name).removeprefix("amenity_") for name in listed],
+    }
+    found = predictor.describe(schemas.FlatAtPin(flat=schemas.Flat(**sent), pin=schemas.Pin(**pin)))
+    inputs = [name for name in [*lists["every_city"], *lists["tirana_only"]] if name != "distance_relative"]
+    pd.testing.assert_frame_equal(found[inputs], table.loc[[0], inputs], check_dtype=False)
+    assert found["distance_relative"].iloc[0] == found["distance_km"].iloc[0] / predictor.price.typical_km
+
+
+def test_the_area_describes_the_hexagon_and_not_the_pin(client, predictor):
+    cell = h3.latlng_to_cell(*PIN.values(), H3_RESOLUTION)
+    lat, lng = h3.cell_to_latlng(cell)
+    middle = ask(client, pin={"lat": lat, "lng": lng})["area"]
+    assert middle == ask(client)["area"]
+    scores = json.loads(VALIDATION.read_text(encoding="utf-8"))["price_tirana"]["versions"]
+    shipped = scores["other_cities_tuned"]
+    assert middle["cell"] == cell
+    assert middle["typical_error"] == shipped["zones"]["centre"]["rate_error_percent"] / 100
+    assert middle["typical_error_city"] == shipped["rate_error_percent"]["value"] / 100
+    assert middle["evidence"] == predictor.evidence[cell]
+
+
+def test_uncertain_means_fewer_than_ten_real_flats(predictor):
+    for cell, evidence in predictor.evidence.items():
+        assert predictor.area(cell).uncertain == (evidence < 10)
+
+
+def test_every_pin_on_the_map_has_a_counted_hexagon(predictor):
+    limits = schemas.Pin.model_json_schema()["properties"]
+    sides = [np.linspace(limits[name]["minimum"], limits[name]["maximum"], 80) for name in ("lat", "lng")]
+    assert {h3.latlng_to_cell(lat, lng, H3_RESOLUTION) for lat in sides[0] for lng in sides[1]} == set(
+        predictor.evidence.index
+    )
+
+
+def test_only_flats_within_a_kilometre_of_the_centre_count():
+    cell = h3.latlng_to_cell(*PIN.values(), H3_RESOLUTION)
+    lat, lng = h3.cell_to_latlng(cell)
+    degree = 111.195  # kilometres per degree of latitude
+    flats = pd.DataFrame({"lat": [lat, lat + 0.99 / degree, lat - 1.01 / degree], "lng": lng})
+    assert count_flats([cell], flats).to_dict("records") == [{"cell": cell, "evidence": 2}]
+    assert cell in cells_of_the_map()
+
+
+@pytest.mark.parametrize(
+    ("pin", "field"),
+    [
+        ({"lat": 41.3231, "lng": 19.4414}, "pin.lng"),  # Durrës
+        ({"lat": 41.2899}, "pin.lat"),  # just south of the drawn map
+        ({"lng": 19.8611}, "pin.lng"),  # just east of it
+    ],
+)
+def test_pins_outside_the_city_are_refused(client, pin, field):
+    response = client.post("/predict", json=asked(pin=pin))
+    assert response.status_code == 422
+    assert (response.json()["code"], response.json()["field"]) == ("invalid_input", field)
+
+
+@pytest.mark.parametrize(
+    ("flat", "field"),
+    [
+        ({"bedrooms": 7}, "flat.bedrooms"),
+        ({"baths": 1.3}, "flat.baths"),
+        ({"amenities": ["wifi", "wifi"]}, "flat.amenities"),
+        ({"amenities": ["helipad"]}, "flat.amenities.0"),
+        ({"purchase_price": 90000}, "flat.purchase_price"),
+    ],
+)
+def test_bad_input_names_the_field(client, flat, field):
+    response = client.post("/predict", json=asked(flat))
+    assert response.status_code == 422
+    assert (response.json()["code"], response.json()["field"]) == ("invalid_input", field)
+
+
+def test_it_loads_without_listing_data_and_never_trains(root, monkeypatch):
+    def refuse(*_, **__):
+        raise AssertionError("a model was trained")
+
+    monkeypatch.setattr(Pipeline, "fit", refuse)
+    request = schemas.FlatAtPin.model_validate(ASKED)
+    assert Predictor(root).predict(request) == get_predictor().predict(request)
+
+
+@pytest.mark.parametrize("file", [*FILES.values(), HEX_TABLE])
+def test_a_wrong_fingerprint_is_refused_before_anything_is_loaded(root, monkeypatch, file):
+    def refuse(*_):
+        raise AssertionError("a file was loaded")
+
+    monkeypatch.setattr(predict.joblib, "load", refuse)
+    with (root / MODELS / file).open("ab") as saved:
+        saved.write(b"x")
+    with pytest.raises(WrongModels, match=f"{file}.*SHA-256"):
+        Predictor(root)
+
+
+def test_another_scikit_learn_is_refused(root):
+    manifest = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
+    (root / MANIFEST).write_text(json.dumps({**manifest, "scikit_learn_version": "0.1"}), encoding="utf-8")
+    with pytest.raises(WrongModels, match="scikit-learn 0.1.*requirements.txt"):
+        Predictor(root)
+
+
+@pytest.mark.parametrize("path", SAVED)
+def test_a_missing_file_is_named(root, path):
+    (root / path).unlink()
+    with pytest.raises(WrongModels, match=f"{path.name} is missing"):
+        Predictor(root)
+
+
+def test_the_service_does_not_start_with_the_wrong_models(root, monkeypatch):
+    (root / MODELS / FILES["price"]).write_bytes(b"something else")
+    monkeypatch.setattr(main, "ROOT", root)
+    get_predictor.cache_clear()
+    try:
+        with pytest.raises(WrongModels, match="model.joblib"), TestClient(app):
+            pass
+    finally:
+        get_predictor.cache_clear()
+
+
+def test_the_version_is_short_but_says_if_the_code_differed(predictor):
+    assert short_version("8bfaa210ec183145") == "8bfaa21"
+    assert short_version("8bfaa210ec183145-changed") == "8bfaa21-changed"
+    assert short_version("unknown") == "unknown"
+    assert isinstance(predictor.data_date, date)
+
+
+@pytest.mark.skipif("CI" in os.environ, reason="the limit is for our laptops, GitHub's computers are slower")
+def test_an_answer_takes_less_than_half_a_second(client):
+    ask(client)
+    times = []
+    for guests in range(1, 6):
+        start = perf_counter()
+        ask(client, {"guests": guests})
+        times.append(perf_counter() - start)
+    assert sorted(times)[2] < 0.5  # the middle one, because the laptop may be busy for a moment
