@@ -3,7 +3,18 @@ import { cellToLatLng, isValidCell } from "h3-js";
 import { expect, test } from "vitest";
 
 import type { components } from "./api-types";
-import { dots, DRAWN_MAP, groups, hexagons, type LayerName, LAYERS, layersOf, legend } from "./map";
+import {
+  around,
+  dots,
+  DRAWN_MAP,
+  groups,
+  hexagons,
+  type LayerName,
+  LAYERS,
+  layersOf,
+  legend,
+  numberedPlaces,
+} from "./map";
 
 const example: components["schemas"]["GridAnswer"] = JSON.parse(
   readFileSync(new URL("../../api/examples/predict-grid.json", import.meta.url), "utf8"),
@@ -120,4 +131,14 @@ test("dots are the rounded positions of the answer, longitude first", () => {
     const [lng, lat] = geometry.coordinates;
     expect(lng >= west && lng <= east && lat >= south && lat <= north).toBe(true);
   }
+});
+
+test("flats at the same rounded position share one marker with all their numbers", () => {
+  const here = { lat: 41.32, lng: 19.81 };
+  const there = { lat: 41.33, lng: 19.82 };
+  expect(numberedPlaces([here, there, here])).toEqual([
+    { ...here, numbers: [1, 3] },
+    { ...there, numbers: [2] },
+  ]);
+  expect(around([there, here])).toEqual([19.81, 41.32, 19.82, 41.33]);
 });

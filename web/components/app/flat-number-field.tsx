@@ -12,6 +12,7 @@ export function FlatNumberField<T extends number | null>({
   value,
   schema,
   onValueChange,
+  onValidityChange,
   message,
   helper,
   nullable = false,
@@ -21,6 +22,7 @@ export function FlatNumberField<T extends number | null>({
   value: T;
   schema: z.ZodType<T>;
   onValueChange: (value: T) => void;
+  onValidityChange?: (valid: boolean) => void;
   message: string;
   helper?: string;
   nullable?: boolean;
@@ -54,6 +56,7 @@ export function FlatNumberField<T extends number | null>({
           const text = event.target.value;
           const result = parse(text);
           setDraft({ text, basedOn: result.success ? result.data : value });
+          onValidityChange?.(result.success);
           if (result.success) onValueChange(result.data);
         }}
       />

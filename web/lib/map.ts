@@ -185,3 +185,22 @@ export function dots(flats: Pin[]) {
     })),
   };
 }
+
+/** Where to draw which numbers of a list that starts at 1. Flats at one rounded position share a marker. */
+export function numberedPlaces(positions: Pin[]) {
+  const places = new Map<string, Pin & { numbers: number[] }>();
+  positions.forEach(({ lat, lng }, index) => {
+    const key = `${lat},${lng}`;
+    const place = places.get(key) ?? { lat, lng, numbers: [] };
+    place.numbers.push(index + 1);
+    places.set(key, place);
+  });
+  return [...places.values()];
+}
+
+/** The smallest [west, south, east, north] around all positions. */
+export function around(positions: Pin[]): [number, number, number, number] {
+  const lats = positions.map((position) => position.lat);
+  const lngs = positions.map((position) => position.lng);
+  return [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)];
+}

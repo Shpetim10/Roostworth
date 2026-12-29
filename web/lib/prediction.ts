@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { components } from "./api-types";
-import { type Flat, pinSchema } from "./flat";
+import { type Flat, type Pin, pinSchema } from "./flat";
 
 /** Only the frozen response fields consumed by Task 34. Other response fields are left to later tasks. */
 export type Prediction = Pick<
@@ -79,6 +79,25 @@ const gridSchema = z.object({
   }),
 }) satisfies z.ZodType<Grid>;
 
+/** Real flats like the one of the user, the most similar first. */
+export type Similar = Pick<components["schemas"]["SimilarAnswer"], "example" | "flats">;
+
+const similarSchema = z.object({
+  example: z.boolean(),
+  flats: z
+    .array(
+      z.object({
+        position: pinSchema,
+        bedrooms: z.int().nonnegative().nullable(),
+        guests: z.int().nonnegative().nullable(),
+        rate: amount,
+        nights: share,
+        distance: amount,
+      }),
+    )
+    .min(1),
+}) satisfies z.ZodType<Similar>;
+
 async function post(path: string, body: string, signal: AbortSignal): Promise<unknown> {
   const response = await fetch(path, {
     method: "POST",
@@ -99,4 +118,8 @@ export async function fetchPrediction(body: string, signal: AbortSignal): Promis
 /** The same flat in every hexagon. */
 export async function fetchGrid(flat: Flat, signal: AbortSignal): Promise<Grid> {
   return gridSchema.parse(await post("/api/predict-grid", JSON.stringify({ flat }), signal));
+}
+
+export async function fetchSimilar(flat: Flat, pin: Pin, signal: AbortSignal): Promise<Similar> {
+  return similarSchema.parse(await post("/api/similar", JSON.stringify({ flat, pin }), signal));
 }

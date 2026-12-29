@@ -2,8 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
-import { useFlat } from "@/components/app/flat-provider";
+import { useFlat, useMoney } from "@/components/app/flat-provider";
 import { NumberCard } from "@/components/app/number-card";
+import { OwnRentAnalysis } from "@/components/app/own-rent-analysis";
 import { SourceLabel } from "@/components/app/source-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,15 @@ import {
 
 const moneyText = (value: number) => euro(value, "en", 2);
 
-function EstimateResult({ answer, onApply }: { answer: RentAnswer; onApply: (answer: RentAnswer) => void }) {
+function EstimateResult({
+  answer,
+  onApply,
+  canApply,
+}: {
+  answer: RentAnswer;
+  onApply: (answer: RentAnswer) => void;
+  canApply: boolean;
+}) {
   const maximum = Math.max(answer.rent.likely, ...answer.other_clusters.map(({ rent }) => rent.likely), 1);
   return (
     <div className="space-y-5" aria-label="Rent estimate results" role="region">
@@ -43,9 +52,14 @@ function EstimateResult({ answer, onApply }: { answer: RentAnswer; onApply: (ans
           Reference data: {answer.data_date}. Version: {answer.model_version}.
         </p>
       </NumberCard>
-      <Button type="button" className="min-h-11" onClick={() => onApply(answer)}>
+      <Button type="button" className="min-h-11" disabled={!canApply} onClick={() => onApply(answer)}>
         Use this rent
       </Button>
+      {!canApply && (
+        <p className="text-[12.5px] text-muted-foreground">
+          Your entered rent takes priority. Clear it before using the reference rent.
+        </p>
+      )}
       <div className="space-y-2">
         <h4 className="text-sm font-semibold">How the reference estimate was calculated</h4>
         <ol className="space-y-2 text-sm">
@@ -87,10 +101,20 @@ function EstimateResult({ answer, onApply }: { answer: RentAnswer; onApply: (ans
   );
 }
 
-export function RentEstimate({ onApply }: { onApply: (answer: RentAnswer) => void }) {
+export function RentEstimate({
+  onApply,
+  canApply = true,
+  ownRentInvalid = false,
+}: {
+  onApply: (answer: RentAnswer) => void;
+  canApply?: boolean;
+  ownRentInvalid?: boolean;
+}) {
   const { flat, pin } = useFlat();
+  const { money, rentSource } = useMoney();
   const id = useId();
   const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
   const [size, setSize] = useState("");
   const [features, setFeatures] = useState<RentFeature[]>([]);
   const [state, setState] = useState<{
@@ -142,20 +166,86 @@ export function RentEstimate({ onApply }: { onApply: (answer: RentAnswer) => voi
 
   return (
     <div className="min-w-0 space-y-3 rounded-lg border p-3 sm:p-4">
-      <Button
-        type="button"
-        className="min-h-11"
-        variant="outline"
-        aria-expanded={open}
-        aria-controls={`${id}-form`}
-        onClick={() => setOpen(!open)}
-      >
-        Estimate it for me
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          className="min-h-11"
+          variant="outline"
+          aria-expanded={open}
+          aria-controls={`${id}-form`}
+          onClick={() => setOpen(!open)}
+        >
+          Estimate it for me
+        </Button>
+        <Button
+          type="button"
+          className="min-h-11"
+          variant="outline"
+          aria-expanded={ownOpen}
+          aria-controls={`${id}-own`}
+          onClick={() => {
+            setOwnOpen(!ownOpen);
+            if (!ownOpen && current?.status !== "success" && current?.status !== "loading" && parsed.success)
+              void estimate();
+          }}
+        >
+          I know my price
+        </Button>
+      </div>
       <div className="space-y-1 text-[12.5px] text-muted-foreground">
         <p>Based on published asking rents, not signed contracts.</p>
         <p>This estimate is not learned by our machine learning model.</p>
       </div>
+      {ownOpen && (
+        <div
+          id={`${id}-own`}
+          role="region"
+          aria-label="Your rent analysis"
+          className="space-y-4 rounded-lg border p-3 sm:p-4"
+        >
+          <h3 className="text-sm font-semibold">How your price compares</h3>
+          <p className="text-[12.5px] text-muted-foreground">
+            Uses the shared bedrooms and location, plus the size and features in Estimate it for me. Without a
+            size or selected features, the reference uses the apartment type only.
+          </p>
+          {!parsed.success && (
+            <p role="alert" className="text-sm text-destructive">
+              {!type
+                ? "No reference estimate is available for four or more bedrooms."
+                : !pin
+                  ? "Choose a location first."
+                  : "Correct the size or features in Estimate it for me before comparing."}
+            </p>
+          )}
+          {current?.status === "loading" && <p role="status">Looking up the rental reference…</p>}
+          {current?.status === "error" && (
+            <p role="alert" className="text-destructive">
+              {current.error}
+            </p>
+          )}
+          {current?.status === "changed" && (
+            <p className="text-muted-foreground">
+              Inputs changed. Get a new reference before comparing your price.
+            </p>
+          )}
+          {current?.status !== "success" && current?.status !== "loading" && (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              disabled={!parsed.success}
+              onClick={estimate}
+            >
+              Get reference comparison
+            </Button>
+          )}
+          <OwnRentAnalysis
+            ownRent={rentSource === "entered" ? money.ownRent : null}
+            invalid={ownRentInvalid}
+            answer={current?.status === "success" ? (current.answer ?? null) : null}
+          />
+        </div>
+      )}
       {open && (
         <div id={`${id}-form`} className="space-y-5" role="region" aria-label="Estimate monthly rent">
           <p className="text-sm">
@@ -238,7 +328,7 @@ export function RentEstimate({ onApply }: { onApply: (answer: RentAnswer) => voi
             </p>
           )}
           {current?.status === "success" && current.answer && (
-            <EstimateResult answer={current.answer} onApply={onApply} />
+            <EstimateResult answer={current.answer} onApply={onApply} canApply={canApply} />
           )}
         </div>
       )}

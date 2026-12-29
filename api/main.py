@@ -15,6 +15,7 @@ from api import schemas
 from api.schemas import ApiError, Health
 from ml.predict import Predictor
 from ml.rent import NoRentEstimate, RentEstimator
+from ml.similar import NoListings, SimilarFlats
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = Path(__file__).parent / "examples"
@@ -39,7 +40,6 @@ app = FastAPI(title="Roostworth API", version="0.1.0", lifespan=load_models)
 POST_STUBS = {
     "/season": ("The twelve months of one flat", schemas.FlatAtPin, schemas.SeasonAnswer),
     "/segment": ("The group a flat competes with", schemas.SegmentRequest, schemas.SegmentAnswer),
-    "/similar": ("The most similar real flats", schemas.FlatAtPin, schemas.SimilarAnswer),
     "/explain": ("Finished numbers in plain words", schemas.ExplainRequest, schemas.ExplainAnswer),
 }
 
@@ -113,6 +113,33 @@ def rent_estimate(
         return estimator.estimate(request)
     except NoRentEstimate as error:
         return _error(422, "no_estimate", str(error), "type")
+
+
+@lru_cache
+def get_similar_flats() -> SimilarFlats:
+    """Load the tuning half once. Without the listing data only /similar has no answer."""
+    return SimilarFlats(ROOT)
+
+
+@app.exception_handler(NoListings)
+async def no_listings(_: Request, error: NoListings) -> JSONResponse:
+    return _error(503, "not_built", str(error))
+
+
+@app.post(
+    "/similar",
+    summary="The most similar real flats",
+    operation_id="endpoint_similar_post",
+    response_model=schemas.SimilarAnswer,
+    responses={422: {"model": ApiError}, 503: {"model": ApiError}},
+)
+def similar(
+    request: schemas.FlatAtPin,
+    predictor: Annotated[Predictor, Depends(get_predictor)],
+    flats: Annotated[SimilarFlats, Depends(get_similar_flats)],
+) -> schemas.SimilarAnswer:
+    """The 15 most similar flats of the half the models may learn from, with their real price and nights."""
+    return flats.answer(request, predictor)
 
 
 def _example(path: str, answer: type[schemas.Answer], sent: type | None = None):
