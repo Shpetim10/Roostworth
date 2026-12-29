@@ -3,20 +3,20 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { LocateFixed, Minus, Plus } from "lucide-react";
-import { type AddLayerObject, type GeoJSONSource, Map as MapLibre, setWorkerUrl } from "maplibre-gl";
+import type { FeatureCollection } from "geojson";
+import { type GeoJSONSource, Map as MapLibre, setWorkerUrl } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { COLOURS, dots, hexagons, type LayerName } from "@/lib/map";
-import { BASEMAP_BOUNDS, CELL_OPACITY, HOME_BOUNDS, MAX_ZOOM, minimumMapZoom } from "@/lib/map-view";
+import { dots, hexagons, type LayerName } from "@/lib/map";
+import { BASEMAP_BOUNDS, HOME_BOUNDS, MAX_ZOOM, minimumMapZoom } from "@/lib/map-view";
+import { mapLayers } from "@/lib/map-style";
+import { detailLoader } from "@/lib/map-detail";
 import type { Grid } from "@/lib/prediction";
 import { cn } from "@/lib/utils";
 
 // The bundler moves MapLibre, so it can no longer find its own worker file.
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
-
-const MAIN_ROADS = ["trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link"];
-const LINES = ["canal", "river", "stream"];
 
 /** MapLibre cannot read CSS variables itself. */
 const colour = (name: string) =>
@@ -44,116 +44,6 @@ const hatches = () => ({
   "hatch-high": hatch(colour("foreground")),
 });
 
-/** All layers in the colours of the current theme. */
-function layers() {
-  const cellColours = Array.from({ length: COLOURS }, (_, n) => [n, colour(`map-${n + 1}`)]).flat();
-
-  return [
-    { id: "background", type: "background", paint: { "background-color": colour("map-land") } },
-    {
-      id: "parks",
-      type: "fill",
-      source: "parks",
-      paint: { "fill-color": colour("map-park"), "fill-opacity": 0.8 },
-    },
-    {
-      id: "water",
-      type: "fill",
-      source: "water",
-      filter: ["!", ["in", ["get", "type"], ["literal", LINES]]],
-      paint: { "fill-color": colour("map-water"), "fill-opacity": 0.9 },
-    },
-    {
-      id: "rivers",
-      type: "line",
-      source: "water",
-      filter: ["in", ["get", "type"], ["literal", LINES]],
-      paint: {
-        "line-color": colour("map-water"),
-        "line-opacity": 0.9,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 16, 3],
-      },
-    },
-    {
-      id: "cells",
-      type: "fill",
-      source: "cells",
-      paint: {
-        "fill-color": ["match", ["get", "colour"], ...cellColours, colour("muted")],
-        "fill-opacity": CELL_OPACITY,
-      },
-    },
-    {
-      id: "hatching",
-      type: "fill",
-      source: "cells",
-      filter: ["get", "hatched"],
-      paint: {
-        "fill-pattern": ["match", ["get", "colour"], [0, 1], "hatch-low", "hatch-high"],
-        "fill-opacity": 0.14,
-      },
-    },
-    {
-      id: "cell-borders",
-      type: "line",
-      source: "cells",
-      paint: { "line-color": colour("foreground"), "line-width": 0.5, "line-opacity": 0.22 },
-    },
-    {
-      id: "small-roads",
-      type: "line",
-      source: "roads",
-      minzoom: 11.5,
-      filter: ["!", ["in", ["get", "type"], ["literal", MAIN_ROADS]]],
-      paint: {
-        "line-color": colour("map-road"),
-        "line-opacity": 0.65,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.4, 16, 1.25],
-      },
-    },
-    {
-      id: "road-casing",
-      type: "line",
-      source: "roads",
-      filter: ["in", ["get", "type"], ["literal", MAIN_ROADS]],
-      paint: {
-        "line-color": colour("map-land"),
-        "line-opacity": 0.8,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 2, 16, 5],
-      },
-    },
-    {
-      id: "main-roads",
-      type: "line",
-      source: "roads",
-      filter: ["in", ["get", "type"], ["literal", MAIN_ROADS]],
-      paint: {
-        "line-color": colour("map-main-road"),
-        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.9, 16, 2.5],
-      },
-    },
-    {
-      id: "selected-cell",
-      type: "line",
-      source: "cells",
-      filter: ["==", ["get", "cell"], ""],
-      paint: { "line-color": colour("foreground"), "line-width": 4 },
-    },
-    {
-      id: "flats",
-      type: "circle",
-      source: "flats",
-      paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 16, 2],
-        "circle-color": colour("foreground"),
-        "circle-stroke-color": colour("background"),
-        "circle-stroke-width": 0.5,
-        "circle-opacity": 0.7,
-      },
-    },
-  ] as AddLayerObject[];
-}
-
 function createMap(container: HTMLElement) {
   const file = (name: string) => ({
     type: "geojson" as const,
@@ -169,10 +59,14 @@ function createMap(container: HTMLElement) {
         roads: file("roads"),
         water: file("water"),
         parks: file("parks"),
+        labels: file("detail/labels"),
+        "road-labels": file("detail/road-labels"),
+        detail: { ...empty, tolerance: 0, maxzoom: 19 },
         cells: empty,
         flats: empty,
       },
-      layers: layers() as never,
+      "font-faces": { Geist: new URL("/map/Geist-Regular.woff2", window.location.origin).href },
+      layers: mapLayers(colour),
     },
     // Hexagons have their centre on the drawn map and reach about 500 m beyond it.
     bounds: HOME_BOUNDS,
@@ -180,8 +74,10 @@ function createMap(container: HTMLElement) {
     maxBounds: BASEMAP_BOUNDS,
     minZoom: minimumMapZoom(container.clientWidth, container.clientHeight),
     maxZoom: MAX_ZOOM,
-    // A page that scrolls keeps scrolling over the map. Zooming takes Ctrl, Cmd or two fingers.
-    cooperativeGestures: true,
+    // Native wheel/trackpad and touch gestures, constrained to local coverage.
+    cooperativeGestures: false,
+    clickTolerance: 3,
+    renderWorldCopies: false,
     dragRotate: false,
     touchPitch: false,
     pitchWithRotate: false,
@@ -206,6 +102,10 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
   const [map, setMap] = useState<MapLibre | null>(null);
   const [failed, setFailed] = useState(false);
   const [zoomLimits, setZoomLimits] = useState({ min: false, max: false });
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [detailStatus, setDetailStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [detailRetry, setDetailRetry] = useState(0);
+  const loadDetail = useRef<ReturnType<typeof detailLoader> | null>(null);
 
   useEffect(() => {
     let created: MapLibre;
@@ -230,7 +130,16 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
   useEffect(() => {
     if (!map) return;
     map.setFilter("selected-cell", ["==", ["get", "cell"], selected ?? ""]);
+    map.setFilter("selected-halo", ["==", ["get", "cell"], selected ?? ""]);
+    let dragged = false;
+    const drag = () => {
+      dragged = true;
+    };
+    const start = () => {
+      dragged = false;
+    };
     const click = (event: import("maplibre-gl").MapLayerMouseEvent) => {
+      if (dragged || map.isMoving()) return;
       const cell: unknown = event.features?.[0]?.properties.cell;
       if (typeof cell === "string") onSelect(cell);
     };
@@ -239,15 +148,27 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
     };
     const leave = () => {
       map.getCanvas().style.cursor = "";
+      map.setFilter("hover-cell", ["==", ["get", "cell"], ""]);
     };
+    const hover = (event: import("maplibre-gl").MapLayerMouseEvent) => {
+      if (map.isMoving()) return;
+      const cell: unknown = event.features?.[0]?.properties.cell;
+      map.setFilter("hover-cell", ["==", ["get", "cell"], typeof cell === "string" ? cell : ""]);
+    };
+    map.on("mousedown", start);
+    map.on("touchstart", start);
+    map.on("dragstart", drag);
     map.on("click", "cells", click);
     map.on("mouseenter", "cells", enter);
+    map.on("mousemove", "cells", hover);
     map.on("mouseleave", "cells", leave);
-    const limits = () =>
+    const limits = () => {
+      setZoom(map.getZoom());
       setZoomLimits({
         min: map.getZoom() <= map.getMinZoom() + 0.01,
         max: map.getZoom() >= map.getMaxZoom() - 0.01,
       });
+    };
     map.on("zoomend", limits);
     limits();
     const resize = new ResizeObserver(() => {
@@ -259,12 +180,74 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
     resize.observe(container.current!);
     return () => {
       map.off("click", "cells", click);
+      map.off("mousedown", start);
+      map.off("touchstart", start);
+      map.off("dragstart", drag);
       map.off("mouseenter", "cells", enter);
+      map.off("mousemove", "cells", hover);
       map.off("mouseleave", "cells", leave);
       map.off("zoomend", limits);
       resize.disconnect();
     };
   }, [map, selected, onSelect]);
+
+  useEffect(() => {
+    if (!map) return;
+    loadDetail.current ??= detailLoader();
+    let controller: AbortController | undefined;
+    let disposed = false;
+    let painted: FeatureCollection | undefined;
+    const coarse = (visible: boolean) => {
+      for (const id of ["parks", "water", "rivers", "small-roads", "road-casing", "main-roads"])
+        map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+    };
+    const preview = () => {
+      // Newly exposed geography stays readable before its local detail chunk is ready.
+      if (map.getZoom() >= 14) coarse(true);
+    };
+    const update = async () => {
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      const bounds = map.getBounds();
+      const currentZoom = map.getZoom();
+      if (currentZoom < 14) {
+        coarse(true);
+        setDetailStatus("idle");
+        return;
+      }
+      setDetailStatus("loading");
+      try {
+        const data = await loadDetail.current!(
+          [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()],
+          currentZoom,
+          signal,
+        );
+        if (disposed || signal.aborted) return;
+        const source = map.getSource<GeoJSONSource>("detail");
+        if (!source) return;
+        if (painted !== data) await source.setData(data);
+        if (!map.loaded()) await map.once("idle");
+        if (disposed || signal.aborted) return;
+        painted = data;
+        coarse(false);
+        setDetailStatus("ready");
+      } catch {
+        if (disposed || signal.aborted) return;
+        coarse(true);
+        setDetailStatus("error");
+      }
+    };
+    map.on("movestart", preview);
+    map.on("moveend", update);
+    void update();
+    return () => {
+      disposed = true;
+      controller?.abort();
+      map.off("movestart", preview);
+      map.off("moveend", update);
+    };
+  }, [map, detailRetry]);
 
   useEffect(() => {
     if (!map) return;
@@ -276,7 +259,7 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
     if (!map) return;
     const repaint = () => {
       for (const [name, image] of Object.entries(hatches())) map.updateImage(name, image);
-      for (const layer of layers()) {
+      for (const layer of mapLayers(colour)) {
         if (!("paint" in layer)) continue;
         for (const [name, value] of Object.entries(layer.paint ?? {}))
           map.setPaintProperty(layer.id, name as "fill-color", value);
@@ -299,7 +282,11 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
   return (
     <>
       {/* MapLibre sets position: relative on its container, so the size comes from the parent. */}
-      <div ref={container} className={cn("size-full transition-opacity", dimmed && "opacity-50")} />
+      <div
+        ref={container}
+        data-geographic-detail={detailStatus}
+        className={cn("size-full transition-opacity", dimmed && "opacity-50")}
+      />
       <div className="absolute top-3 right-3 flex flex-col gap-2">
         <Button
           variant="outline"
@@ -329,7 +316,33 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
         >
           <LocateFixed aria-hidden="true" />
         </Button>
+        <span
+          role="meter"
+          aria-label="Map zoom"
+          aria-valuenow={zoom ?? map?.getZoom() ?? 0}
+          aria-valuemin={map?.getMinZoom() ?? 0}
+          aria-valuemax={MAX_ZOOM}
+          className="rounded-md border bg-card px-1 py-1 text-center text-xs tabular-nums"
+        >
+          {zoom === null ? "—" : zoom.toFixed(1)}
+        </span>
       </div>
+      {detailStatus === "loading" && (
+        <p role="status" className="absolute bottom-9 left-3 rounded-md border bg-card px-3 py-2 text-xs">
+          Loading street detail…
+        </p>
+      )}
+      {detailStatus === "error" && (
+        <div
+          role="status"
+          className="absolute bottom-9 left-3 max-w-[calc(100%-6rem)] rounded-md border bg-card p-3 text-xs"
+        >
+          <p>Street detail unavailable. The overview map is still available.</p>
+          <Button variant="outline" className="mt-2 min-h-11" onClick={() => setDetailRetry((n) => n + 1)}>
+            Retry street detail
+          </Button>
+        </div>
+      )}
       <p className="absolute right-0 bottom-0 rounded-tl-lg bg-card px-2 py-1 text-xs text-muted-foreground">
         <a href="https://www.openstreetmap.org/copyright" className="underline-offset-2 hover:underline">
           © OpenStreetMap contributors

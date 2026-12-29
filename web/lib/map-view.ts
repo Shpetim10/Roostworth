@@ -11,7 +11,7 @@ export const HOME_BOUNDS: [number, number, number, number] = [
   north + 0.005,
 ];
 export const CELL_OPACITY = 0.45;
-export const MAX_ZOOM = 16;
+export const MAX_ZOOM = 19;
 
 /** Cover the viewport with available geography, including on tall phones or wide desktops. */
 export function minimumMapZoom(width: number, height: number) {
