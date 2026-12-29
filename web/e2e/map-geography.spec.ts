@@ -79,7 +79,7 @@ test("real offline labels and new geographic detail at overview, street and buil
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("wheel needs no Ctrl; dragging does not select a hexagon; zoom limits and reset still work", async ({
+test("Ctrl+wheel zooms; dragging does not select a hexagon; zoom limits and reset still work", async ({
   page,
 }, info) => {
   await ready(page);
@@ -90,7 +90,9 @@ test("wheel needs no Ctrl; dragging does not select a hexagon; zoom limits and r
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   const before = await zoomOf(page);
   const scroll = await page.evaluate(() => scrollY);
-  await page.mouse.wheel(0, -420);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -80);
+  await page.keyboard.up("Control");
   await expect.poll(() => zoomOf(page)).toBeGreaterThan(before);
   expect(await page.evaluate(() => scrollY)).toBe(scroll);
   while ((await zoomOf(page)) < 15) await page.getByRole("button", { name: "Zoom in", exact: true }).click();
@@ -115,6 +117,25 @@ test("wheel needs no Ctrl; dragging does not select a hexagon; zoom limits and r
         touchPoints: [{ x: x + i * 4, y: y + i * 3 }],
       });
     await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    const beforePan = await zoomOf(page);
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [
+        { x: x - 35, y },
+        { x: x + 35, y },
+      ],
+    });
+    for (let i = 1; i <= 8; i++)
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [
+          { x: x - 35 + i * 2, y: y + i * 2 },
+          { x: x + 35 + i * 2, y: y + i * 2 },
+        ],
+      });
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(350);
+    expect(await zoomOf(page)).toBeCloseTo(beforePan, 1);
     await session.detach();
   }
   await page.mouse.down();
@@ -135,7 +156,18 @@ test("failed local detail retains overview and can retry", async ({ page }) => {
     available ? route.continue() : route.fulfill({ status: 503 }),
   );
   await ready(page);
-  while ((await zoomOf(page)) < 15) await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  const zoomIn = page.getByRole("button", { name: "Zoom in", exact: true });
+  while ((await zoomOf(page)) < 14) await zoomIn.click();
+  await expect(
+    page.getByText("Street detail unavailable. The overview map is still available."),
+  ).toBeVisible();
+  // Wait for the final camera's failed refresh before restoring the test service.
+  // Otherwise its pending debounce can recover before Retry is actually clicked.
+  const failure = page.waitForResponse(
+    (response) => /\/map\/detail\/context.*\.geojson/.test(response.url()) && response.status() === 503,
+  );
+  await zoomIn.click();
+  await failure;
   await expect(
     page.getByText("Street detail unavailable. The overview map is still available."),
   ).toBeVisible();

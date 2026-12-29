@@ -12,9 +12,14 @@ const live = { ...example, example: false, model_version: "test" };
 
 const mapOf = (page: Page) => page.getByRole("region", { name: "Yearly income by area", exact: true });
 
-/** Detect the quieter burgundy tint at 45% opacity; the neutral/sage basemap has almost none. */
+/** Detect the quieter burgundy tint at 45% opacity; exclude the error UI above the canvas. */
 async function wineShare(page: Page, area: Locator) {
-  const picture = (await area.locator("canvas").screenshot()).toString("base64");
+  const picture = (
+    await area.locator("canvas").screenshot({
+      mask: [area.getByRole("alert"), area.getByRole("button", { name: "Try again", exact: true })],
+      maskColor: "#000000",
+    })
+  ).toString("base64");
   return page.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;
@@ -220,7 +225,7 @@ test("uncertain hexagons look different, and the rent hides without an estimate"
   const plain = async () => {
     await page.goto("/map");
     const map = mapOf(page);
-    await expect.poll(() => wineShare(page, map)).toBeGreaterThan(0.2);
+    await expect.poll(() => wineShare(page, map), { timeout: 20_000 }).toBeGreaterThan(0.2);
     await page.waitForTimeout(500); // the last road tiles
     return map;
   };

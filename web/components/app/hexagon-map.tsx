@@ -5,11 +5,20 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { LocateFixed, Minus, Plus } from "lucide-react";
 import type { FeatureCollection } from "geojson";
 import { type GeoJSONSource, Map as MapLibre, setWorkerUrl } from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { dots, hexagons, type LayerName } from "@/lib/map";
-import { BASEMAP_BOUNDS, HOME_BOUNDS, MAX_ZOOM, minimumMapZoom } from "@/lib/map-view";
+import {
+  BASEMAP_BOUNDS,
+  HOME_BOUNDS,
+  MAX_ZOOM,
+  minimumMapZoom,
+  fittedZoom,
+  mapPadding,
+  predictionBounds,
+} from "@/lib/map-view";
+import { bindMapWheel } from "@/lib/map-wheel";
 import { mapLayers } from "@/lib/map-style";
 import { detailLoader } from "@/lib/map-detail";
 import type { Grid } from "@/lib/prediction";
@@ -70,12 +79,15 @@ function createMap(container: HTMLElement) {
     },
     // Hexagons have their centre on the drawn map and reach about 500 m beyond it.
     bounds: HOME_BOUNDS,
-    fitBoundsOptions: { padding: 8 },
+    fitBoundsOptions: { padding: mapPadding(container.clientWidth, container.clientHeight) },
     maxBounds: BASEMAP_BOUNDS,
     minZoom: minimumMapZoom(container.clientWidth, container.clientHeight),
     maxZoom: MAX_ZOOM,
     // Native wheel/trackpad and touch gestures, constrained to local coverage.
     cooperativeGestures: false,
+    scrollZoom: false,
+    // The built-in two-finger tap shortcut also fires after short two-finger pans.
+    doubleClickZoom: false,
     clickTolerance: 3,
     renderWorldCopies: false,
     dragRotate: false,
@@ -98,6 +110,12 @@ type HexagonMapProps = {
 /** Draws the background at once, and hexagons and dots as soon as there is an answer. */
 export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonMapProps) {
   const container = useRef<HTMLDivElement>(null);
+  const cellKey =
+    grid?.cells
+      .map(({ cell }) => cell)
+      .sort()
+      .join(",") ?? "";
+  const area = useMemo(() => predictionBounds(cellKey ? cellKey.split(",") : []), [cellKey]);
   /** Null until the map accepts data. */
   const [map, setMap] = useState<MapLibre | null>(null);
   const [failed, setFailed] = useState(false);
@@ -134,9 +152,16 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
     let dragged = false;
     const drag = () => {
       dragged = true;
+      map.getCanvas().style.cursor = "grabbing";
     };
-    const start = () => {
-      dragged = false;
+    const end = () => {
+      map.getCanvas().style.cursor = "grab";
+    };
+    const gesture = () => {
+      dragged = true;
+    };
+    const start = (event: { originalEvent: MouseEvent | TouchEvent }) => {
+      dragged = "touches" in event.originalEvent && event.originalEvent.touches.length > 1;
     };
     const click = (event: import("maplibre-gl").MapLayerMouseEvent) => {
       if (dragged || map.isMoving()) return;
@@ -144,10 +169,10 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
       if (typeof cell === "string") onSelect(cell);
     };
     const enter = () => {
-      map.getCanvas().style.cursor = "pointer";
+      map.getCanvas().style.cursor = "grab";
     };
     const leave = () => {
-      map.getCanvas().style.cursor = "";
+      map.getCanvas().style.cursor = "grab";
       map.setFilter("hover-cell", ["==", ["get", "cell"], ""]);
     };
     const hover = (event: import("maplibre-gl").MapLayerMouseEvent) => {
@@ -155,6 +180,9 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
       const cell: unknown = event.features?.[0]?.properties.cell;
       map.setFilter("hover-cell", ["==", ["get", "cell"], typeof cell === "string" ? cell : ""]);
     };
+    map.getCanvas().style.cursor = "grab";
+    map.on("zoomstart", gesture);
+    map.on("dragend", end);
     map.on("mousedown", start);
     map.on("touchstart", start);
     map.on("dragstart", drag);
@@ -171,15 +199,10 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
     };
     map.on("zoomend", limits);
     limits();
-    const resize = new ResizeObserver(() => {
-      const element = container.current!;
-      map.setMinZoom(minimumMapZoom(element.clientWidth, element.clientHeight));
-      map.resize();
-      limits();
-    });
-    resize.observe(container.current!);
     return () => {
       map.off("click", "cells", click);
+      map.off("zoomstart", gesture);
+      map.off("dragend", end);
       map.off("mousedown", start);
       map.off("touchstart", start);
       map.off("dragstart", drag);
@@ -187,14 +210,43 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
       map.off("mousemove", "cells", hover);
       map.off("mouseleave", "cells", leave);
       map.off("zoomend", limits);
-      resize.disconnect();
     };
   }, [map, selected, onSelect]);
 
   useEffect(() => {
     if (!map) return;
+    return bindMapWheel(map);
+  }, [map]);
+
+  useEffect(() => {
+    if (!map) return;
+    let previousHome = fittedZoom(map.getContainer().clientWidth, map.getContainer().clientHeight, area);
+    let previousSize = "";
+    const configure = (force = false) => {
+      const element = map.getContainer();
+      const width = element.clientWidth,
+        height = element.clientHeight;
+      const size = `${width}:${height}`;
+      if (!force && size === previousSize) return;
+      const atHome = force || map.getZoom() <= previousHome + 0.025;
+      previousSize = size;
+      map.setMinZoom(0);
+      map.resize(undefined, false);
+      map.setMinZoom(minimumMapZoom(width, height, area));
+      if (atHome) map.fitBounds(area, { padding: mapPadding(width, height), duration: 0 });
+      previousHome = fittedZoom(width, height, area);
+    };
+    configure(true);
+    const resize = new ResizeObserver(() => configure());
+    resize.observe(map.getContainer());
+    return () => resize.disconnect();
+  }, [map, area]);
+
+  useEffect(() => {
+    if (!map) return;
     loadDetail.current ??= detailLoader();
     let controller: AbortController | undefined;
+    let detailTimer: ReturnType<typeof setTimeout> | undefined;
     let disposed = false;
     let painted: FeatureCollection | undefined;
     const coarse = (visible: boolean) => {
@@ -238,14 +290,19 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
         setDetailStatus("error");
       }
     };
+    const schedule = () => {
+      clearTimeout(detailTimer);
+      detailTimer = setTimeout(() => void update(), 100);
+    };
     map.on("movestart", preview);
-    map.on("moveend", update);
+    map.on("moveend", schedule);
     void update();
     return () => {
       disposed = true;
       controller?.abort();
+      clearTimeout(detailTimer);
       map.off("movestart", preview);
-      map.off("moveend", update);
+      map.off("moveend", schedule);
     };
   }, [map, detailRetry]);
 
@@ -312,7 +369,15 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
           aria-label="Reset view"
           title="Reset view to Tirana"
           disabled={!map}
-          onClick={() => map?.fitBounds(HOME_BOUNDS, { padding: 8, duration: 0 })}
+          onClick={() => {
+            if (map) {
+              const element = map.getContainer();
+              map.fitBounds(area, {
+                padding: mapPadding(element.clientWidth, element.clientHeight),
+                duration: 0,
+              });
+            }
+          }}
         >
           <LocateFixed aria-hidden="true" />
         </Button>

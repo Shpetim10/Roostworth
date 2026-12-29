@@ -180,7 +180,9 @@ export function IncomeMap() {
         <div
           className={cn(
             "relative min-w-0",
-            list ? "rounded-lg border" : "h-[60vh] min-h-96 overflow-hidden rounded-lg border bg-muted",
+            list
+              ? "rounded-lg border"
+              : "mx-auto aspect-square w-full max-w-[80svh] self-start overflow-hidden rounded-lg border bg-muted",
           )}
         >
           {list ? (
