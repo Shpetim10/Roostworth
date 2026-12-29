@@ -35,34 +35,34 @@ Task 4 in docs/plan.md is stuck. Read the task and its notes in docs/lab-notes/.
 
 **Thursday 24 December: data**
 
-- [ ] 1. Bring the repository up to date (You)
-- [ ] 2. Put the data in place (You)
-- [ ] 3. Write to AirROI (You)
-- [ ] 4. Load all listings (Sonnet 5.6)
-- [ ] 5. Load the calendars (Sonnet 5.6)
-- [ ] 6. Cut out the map of Tirana (Sonnet 5.6)
-- [ ] 7. Check what the numbers mean (Opus 5.6)
+- [x] 1. Bring the repository up to date (You)
+- [x] 2. Put the data in place (You)
+- [x] 3. Write to AirROI (You)
+- [x] 4. Load all listings (Sonnet 5.6)
+- [x] 5. Load the calendars (Sonnet 5.6)
+- [x] 6. Cut out the map of Tirana (Sonnet 5.6)
+- [x] 7. Check what the numbers mean (Opus 5.6)
 
 **Friday 25 December: a fair test**
 
-- [ ] 8. Decide units and periods (You)
-- [ ] 9. Write the data rules (Opus 5.6)
+- [x] 8. Decide units and periods (You)
+- [x] 9. Write the data rules (Opus 5.6)
 - [ ] 10. Check 20 flats by eye (You)
-- [ ] 11. Place the rent zones (Sonnet 5.6)
+- [x] 11. Place the rent zones (Sonnet 5.6)
 - [ ] 12. Check the 53 zone centres (You)
-- [ ] 13. Prepare the inputs (Sonnet 5.6)
-- [ ] 14. Lock away half of the Tirana flats (Opus 5.6)
-- [ ] 15. Build the simple baseline (Sonnet 5.6)
+- [x] 13. Prepare the inputs (Sonnet 5.6)
+- [x] 14. Lock away half of the Tirana flats (Opus 5.6)
+- [x] 15. Build the simple baseline (Sonnet 5.6)
 
 **Saturday 26 December: learn from other cities**
 
-- [ ] 16. Write the API contract (Opus 5.6)
-- [ ] 17. Read and freeze the contract (You)
-- [ ] 18. Create example data (Sonnet 5.6)
-- [ ] 19. Agree the pass marks (You)
-- [ ] 20. Learn from the other cities (Sonnet 5.6)
-- [ ] 21. Share one flat across all screens (Opus 5.6)
-- [ ] 22. Build the flat form (Sonnet 5.6)
+- [x] 16. Write the API contract (Opus 5.6)
+- [x] 17. Read and freeze the contract (You)
+- [x] 18. Create example data (Sonnet 5.6)
+- [x] 19. Agree the pass marks (You)
+- [x] 20. Learn from the other cities (Sonnet 5.6)
+- [x] 21. Share one flat across all screens (Opus 5.6)
+- [x] 22. Build the flat form (Sonnet 5.6)
 
 **Sunday 27 December: adapt to Tirana**
 
@@ -76,28 +76,28 @@ Task 4 in docs/plan.md is stuck. Read the task and its notes in docs/lab-notes/.
 
 **Monday 28 December: reasons, money and the leak hunt**
 
-- [ ] 30. Explain the price in euros (Opus 5.6)
-- [ ] 31. Work out the upgrades (Sonnet 5.6)
-- [ ] 32. Build the money calculations (Opus 5.6)
-- [ ] 33. Check the money by hand (You)
-- [ ] 34. Simulator: the four main results (Sonnet 5.6)
-- [ ] 35. Open a hexagon (Sonnet 5.6)
-- [ ] 36. Hunt for leaks (Opus 5.6)
+- [x] 30. Explain the price in euros (Opus 5.6)
+- [x] 31. Work out the upgrades (Sonnet 5.6)
+- [x] 32. Build the money calculations (Opus 5.6)
+- [x] 33. Check the money by hand (You)
+- [x] 34. Simulator: the four main results (Sonnet 5.6)
+- [x] 35. Open a hexagon (Sonnet 5.6)
+- [x] 36. Hunt for leaks (Opus 5.6)
 
 **Tuesday 29 December: real predictions**
 
-- [ ] 37. Read the leak report (You)
-- [ ] 38. Fix the leaks (Opus 5.6)
-- [ ] 39. Go or no-go (You)
+- [x] 37. Read the leak report (You)
+- [x] 38. Fix the leaks (Opus 5.6)
+- [x] 39. Go or no-go (You)
 - [ ] 40. One command that trains everything (Sonnet 5.6)
 - [ ] 41. Live prediction for one flat (Sonnet 5.6)
 - [ ] 42. Live predictions for the map (Sonnet 5.6)
-- [ ] 43. Simulator: Airbnb or a tenant (Sonnet 5.6)
+- [x] 43. Simulator: Airbnb or a tenant (Sonnet 5.6)
 
 **Wednesday 30 December: a full Simulator**
 
 - [ ] 44. Simulator: similar flats (Sonnet 5.6)
-- [ ] 45. Simulator: stress test (Sonnet 5.6)
+- [x] 45. Simulator: stress test (Sonnet 5.6)
 - [ ] 46. Simulator: why this price, and upgrades (Sonnet 5.6)
 - [ ] 47. Build the season model (Opus 5.6)
 - [ ] 48. Simulator: income over the year (Sonnet 5.6)
@@ -699,10 +699,18 @@ Compare the scores with your pass marks. If the tuned model fails, ship the simp
 **Needs:** 39
 
 ```text
-Build train.py. It rebuilds the models with the settings in ml/best_params.json, first on the other cities, then the correction on the tuning half. It never opens the test half and never searches for settings.
-Write models/model.joblib (the complete price model: step 1 and the correction in one object), models/nights.joblib, models/ranges.joblib and models/manifest.json with the data date, the sources and their row counts, the code version, the scikit-learn version and the SHA-256 of each file.
-Everything about the data comes from data/sources.json, so that replacing the Tirana file and running load, contract, features, split, tune and train is all it takes to use the full dataset later. Describe that in docs/runbook.md under "Replacing the sample with the full data".
-Test: running it twice gives the same predictions.
+Build train.py. It rebuilds the models with the settings in ml/best_params.json, first on the other cities, then the correction on the tuning half. Price is the tuned model, nights are the version in NIGHTS_VERSION of ml/income.py (task 39). It never opens the test half and never searches for the settings of a model it saves.
+One exception, for the ranges only: the held-back errors behind them come from folds that make their choices again, as in ranges_of_the_app() and incomes_of_the_app(). So the app gets the ranges we measured. The two widening numbers must match widen_by in models/validation.json.
+Write these files:
+- models/model.joblib: the complete price model in one object, step 1 and the correction with its option. Also the medians of the baseline for price and nights, and the averages over the tuning half that explain_rate() starts from. No rows of single flats, so /predict does not need the tuning half.
+- models/nights.joblib: step 1 for nights and the level of Tirana.
+- models/ranges.joblib: the 10th and 90th percentile models, the widening numbers for price and nights, and the paired price and nights errors for the income range.
+- models/manifest.json: the data date, the sources and their row counts, the code version, the scikit-learn version and the SHA-256 of each model file.
+Put the classes of saved objects in ml/, not in train.py, or the API cannot load them. If ml/reasons.py must change to use the saved averages, its results stay the same.
+Everything about the data comes from data/sources.json. In docs/runbook.md, under "Replacing the sample with the full data", describe the way to the full dataset: replace the Tirana file, delete data/processed/test_cells.json so that no flat of the new test half gets into check_20.csv, then run in this order:
+ml.load, ml.contract, ml.features, ml.split, ml.baseline, tune.py, ml.tirana, ml.ranges, ml.income, train.py.
+ml.tirana must come after tune.py, because tune.py removes the Tirana settings from ml/best_params.json. Say there too that new scores mean deciding task 39 again.
+Tests, on small made-up tables because the data is not in Git: running it twice gives the same predictions (with a small tolerance), the saved files give the same predictions after loading in a new process, the test half stays closed, and missing Tirana settings stop it with a clear message.
 ```
 
 ## 41. Live prediction for one flat

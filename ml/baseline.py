@@ -10,17 +10,19 @@ Output: a baseline rate and share of nights, and the scores in models/validation
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from sklearn.model_selection import GroupKFold
 
 from ml.contract import CURRENCY
-from ml.split import load_tuning
+from ml.split import DISTANCE_ZONES, load_tuning
 
 VALIDATION = Path("models/validation.json")
 
 TARGETS = ["rate_usd", "nights_share"]
 MIN_SIMILAR = 5
 FOLDS = 5
+UNKNOWN = -1  # stands for unknown bedrooms in the saved medians
 
 
 def similar_flats(known: pd.DataFrame, distance_zone: str, bedrooms: float) -> pd.DataFrame:
@@ -41,6 +43,25 @@ def predict_baseline(known: pd.DataFrame, flats: pd.DataFrame) -> pd.DataFrame:
         for zone, bedrooms in zip(flats["distance_zone"], flats["bedrooms"], strict=True)
     ]
     return pd.DataFrame(medians, index=flats.index, columns=TARGETS)
+
+
+def baseline_medians(known: pd.DataFrame) -> pd.DataFrame:
+    """The baseline for every distance zone and number of bedrooms, so that it works without the known flats.
+    The last number is one more than any known flat has, and stands for every larger flat too."""
+    numbers = [UNKNOWN, *range(int(known["bedrooms"].max()) + 2)]
+    groups = pd.MultiIndex.from_product([DISTANCE_ZONES, numbers], names=["distance_zone", "bedrooms"])
+    asked = (
+        groups.to_frame(index=False).astype({"bedrooms": "float64"}).replace({"bedrooms": {UNKNOWN: np.nan}})
+    )
+    return predict_baseline(known, asked).set_index(groups)
+
+
+def look_up_baseline(medians: pd.DataFrame, flats: pd.DataFrame) -> pd.DataFrame:
+    """The same as predict_baseline(), from the saved medians."""
+    largest = medians.index.get_level_values("bedrooms").max()
+    bedrooms = flats["bedrooms"].clip(upper=largest).fillna(UNKNOWN).astype(int)
+    groups = pd.MultiIndex.from_arrays([flats["distance_zone"], bedrooms])
+    return medians.loc[groups].set_index(flats.index)
 
 
 def cell_folds(flats: pd.DataFrame) -> pd.Series:

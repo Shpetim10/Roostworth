@@ -44,7 +44,7 @@ SEED = 42
 PAIRS = 1000
 DAYS = 365
 PRICE_VERSION = "other_cities_tuned"
-NIGHTS_VERSION = "baseline"  # what the app uses until task 39 decides
+NIGHTS_VERSION = "other_cities_level"  # what the app uses, chosen in task 39
 SHOWN = 10
 
 
@@ -186,6 +186,6 @@ if __name__ == "__main__":
             print(f"  {score}: {value}")
     euros_per_dollar = json.loads(CURRENCY.read_text(encoding="utf-8"))["eur_per_usd"]
     for version in ranges:
-        note = " (used for now)" if version == NIGHTS_VERSION else ""
+        note = " (used in the app)" if version == NIGHTS_VERSION else ""
         print(f"\nTen tuning flats in euros per year, nights from {version}{note}")
         print(show_flats(tuning, ranges[version], euros_per_dollar).round(0).to_string(index=False))

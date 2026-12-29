@@ -73,7 +73,8 @@ def test_the_steps_of_500_flats_add_up_to_the_rate(fitted):
     step_1, correction, known = fitted
     flats = add_step_1(made_up_flats(500, 3), {"europe": step_1})
     rates = rate_in_euros(step_1, correction, flats)
-    parts = reasons.rate_contributions(step_1, correction, OPTION, known, flats)
+    averages = reasons.averages_of(step_1, correction, OPTION, known)
+    parts = reasons.rate_contributions(step_1, correction, OPTION, averages, flats)
     base = float(np.exp(np.log(rate_in_euros(step_1, correction, known)).mean()))
     for number, rate in rates.items():
         steps = reasons.euro_steps(base, parts.loc[number].rename(reasons.label_of))
@@ -86,9 +87,10 @@ def test_one_flat_gives_the_same_as_the_table_and_fits_the_contract(fitted):
     step_1, correction, known = fitted
     flats = made_up_flats(20, 4)
     rates = rate_in_euros(step_1, correction, flats)
+    averages = reasons.averages_of(step_1, correction, OPTION, known)
     for number in flats.index:
         base, steps = reasons.explain_rate(
-            step_1, correction, OPTION, known, flats.loc[[number]], EUR_PER_USD
+            step_1, correction, OPTION, averages, flats.loc[[number]], EUR_PER_USD
         )
         # The correction meets the average of the flats it learned from, so this is their typical real rate.
         assert base == pytest.approx(np.exp(np.log(known["rate_usd"]).mean()) * EUR_PER_USD)
@@ -104,12 +106,13 @@ def test_each_contribution_belongs_to_its_own_input():
     step_1.fit(others, np.log(others["rate_usd"] / others["rate_usd"].median()))
     known = add_step_1(known, {"europe": step_1})
     correction = fit_rate(known, OPTION)
+    averages = reasons.averages_of(step_1, correction, OPTION, known)
 
     flat = made_up_flats(50, 5).dropna().iloc[[0]]
     for name in ("bedrooms", "cleaning_fee_usd", "distance_km", "zone_rent_level", "places_cafe"):
         both = pd.concat([flat, flat.assign(**{name: flat[name] + 2})], ignore_index=True)
         both = add_step_1(both, {"europe": step_1})
-        parts = reasons.rate_contributions(step_1, correction, OPTION, known, both)
+        parts = reasons.rate_contributions(step_1, correction, OPTION, averages, both)
         moved = parts.loc[1] - parts.loc[0]
         log_rate = np.log(predict_rate(correction, both, OPTION))
         assert moved[name] == pytest.approx(log_rate[1] - log_rate[0])
@@ -148,12 +151,13 @@ def test_all_location_inputs_are_one_step():
 def test_an_input_left_empty_is_called_so(monkeypatch, fitted):
     step_1, correction, known = fitted
     monkeypatch.setattr(reasons, "LARGEST", 100)
+    averages = reasons.averages_of(step_1, correction, OPTION, known)
     given = made_up_flats(50, 6).dropna().iloc[[0]]
     for flat, there, gone in (
         (given, "cleaning fee", "cleaning fee (not given)"),
         (given.assign(cleaning_fee_usd=np.nan), "cleaning fee (not given)", "cleaning fee"),
     ):
-        _, steps = reasons.explain_rate(step_1, correction, OPTION, known, flat, EUR_PER_USD)
+        _, steps = reasons.explain_rate(step_1, correction, OPTION, averages, flat, EUR_PER_USD)
         labels = [step["label"] for step in steps]
         assert there in labels
         assert gone not in labels

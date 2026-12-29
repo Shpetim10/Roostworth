@@ -259,12 +259,20 @@ def held_back_nights(flats: pd.DataFrame, options: list[dict]) -> pd.Series:
     return held_back(flats, options, NIGHTS)
 
 
+def nights_level(known: pd.DataFrame, version: str = "europe") -> float:
+    """One number for Tirana: the average of what step 1 leaves over in the known flats."""
+    return float((known["nights_share"] - known[STEP_1_NIGHTS[version]]).mean())
+
+
+def add_level(flats: pd.DataFrame, level: float, version: str = "europe") -> pd.Series:
+    """The share of nights, from 0 to 1: step 1 plus the level of Tirana."""
+    return (flats[STEP_1_NIGHTS[version]] + level).clip(0, 1)
+
+
 def predict_level(known: pd.DataFrame, flats: pd.DataFrame, version: str = "europe") -> pd.Series:
-    """The share of nights: step 1 plus one number for Tirana, the average of what step 1 leaves over in the
-    known flats. There is nothing to choose. Europe did better than similar cities in step 1."""
-    first = STEP_1_NIGHTS[version]
-    level = (known["nights_share"] - known[first]).mean()
-    return (flats[first] + level).clip(0, 1)
+    """The share of nights: step 1 plus the level of Tirana in the known flats. There is nothing to choose.
+    Europe did better than similar cities in step 1."""
+    return add_level(flats, nights_level(known, version), version)
 
 
 def held_back_level(flats: pd.DataFrame, version: str = "europe") -> pd.Series:

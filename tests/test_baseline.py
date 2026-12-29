@@ -48,6 +48,26 @@ def test_unknown_bedrooms_get_the_median_of_the_city():
     assert predict(known, "centre", np.nan) == [30, 0.3]
 
 
+def test_the_saved_medians_give_the_same_baseline():
+    """For every zone and size, also unknown, between two known sizes, and larger than any known flat."""
+    known = flats(
+        ("centre", 1.0, [10, 20, 30, 40, 90]),
+        ("edge", 1.0, [50, 70]),
+        ("edge", 4.0, [80, 95]),
+        ("middle", 2.0, [60]),
+        ("middle", np.nan, [15]),
+    )
+    asked = pd.DataFrame(
+        [
+            {"distance_zone": zone, "bedrooms": bedrooms}
+            for zone in split.DISTANCE_ZONES
+            for bedrooms in (np.nan, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 20.0)
+        ]
+    ).sample(frac=1, random_state=0)
+    found = baseline.look_up_baseline(baseline.baseline_medians(known), asked)
+    pd.testing.assert_frame_equal(found, baseline.predict_baseline(known, asked))
+
+
 def tuning_flats():
     """Seven cells of 2 to 8 flats, with an index that is not 0, 1, 2."""
     rows = []
