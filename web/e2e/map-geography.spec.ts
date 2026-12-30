@@ -39,7 +39,6 @@ test("real offline labels and new geographic detail at overview, street and buil
   const font = page.waitForResponse("**/map/Geist-Regular.woff2");
   await ready(page);
   expect((await (await labels).json()).features.length).toBeGreaterThan(0);
-  expect((await font).ok()).toBe(true);
   const canvas = page.locator("canvas.maplibregl-canvas");
   await canvas.scrollIntoViewIfNeeded();
   const folder = join(process.cwd(), "../docs/screenshots/map-geography");
@@ -49,6 +48,9 @@ test("real offline labels and new geographic detail at overview, street and buil
   expect(detailRequests).toHaveLength(0);
   const zoomIn = page.getByRole("button", { name: "Zoom in", exact: true });
   while ((await zoomOf(page)) < 15) await zoomIn.click();
+  // A small screen can now start below the label layers' existing minzoom.
+  // Assert the local font once labels are actually rendered, without raising the home zoom.
+  expect((await font).ok()).toBe(true);
   await expect(page.locator('[data-geographic-detail="ready"]')).toBeVisible({ timeout: 20_000 });
   expect(detailRequests.length).toBeGreaterThan(0);
   await page.waitForTimeout(800);

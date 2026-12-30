@@ -111,6 +111,13 @@
   --map-3: #BB6F88;
   --map-4: #93304C;
   --map-5: #681F35;
+  --map-rental-1: #93304C;
+  --map-rental-2: #B9717F;
+  --map-rental-3: #DDB9BE;
+  --map-rental-4: #ECE7E3;
+  --map-rental-5: #E4D2B4;
+  --map-rental-6: #CFAE7A;
+  --map-rental-7: #B98A46;
 }
 
 .dark {
@@ -169,6 +176,13 @@
   --map-3: #CE829A;
   --map-4: #E3ABC0;
   --map-5: #F1CEDA;
+  --map-rental-1: #BF5673;
+  --map-rental-2: #93495F;
+  --map-rental-3: #653A49;
+  --map-rental-4: #473840;
+  --map-rental-5: #6B5537;
+  --map-rental-6: #927040;
+  --map-rental-7: #B98A46;
 }
 
 @layer base {

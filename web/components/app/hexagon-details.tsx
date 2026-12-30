@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { NumberCard } from "@/components/app/number-card";
+import { MapRentalDetails } from "@/components/app/map-rental-details";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,10 +18,21 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { count, euro, percent, range } from "@/lib/format";
 import type { Grid } from "@/lib/prediction";
+import type { MapMoney } from "@/lib/map-rental";
 
 export type MapCell = Grid["cells"][number];
 
-function Details({ cell, example, onTest }: { cell: MapCell; example: boolean; onTest: () => void }) {
+function Details({
+  cell,
+  example,
+  onTest,
+  comparisonMoney,
+}: {
+  cell: MapCell;
+  example: boolean;
+  onTest: () => void;
+  comparisonMoney?: MapMoney;
+}) {
   return (
     <div className="space-y-3">
       {example && (
@@ -39,6 +51,7 @@ function Details({ cell, example, onTest }: { cell: MapCell; example: boolean; o
       <Button className="min-h-11 w-full" onClick={onTest}>
         Test my flat here
       </Button>
+      {comparisonMoney && <MapRentalDetails cell={cell} money={comparisonMoney} />}
       <NumberCard
         title="Price per night"
         value={euro(cell.rate.likely)}
@@ -78,11 +91,13 @@ export function HexagonDetails({
   example,
   onClose,
   onTest,
+  comparisonMoney,
 }: {
   cell: MapCell;
   example: boolean;
   onClose: () => void;
   onTest: () => void;
+  comparisonMoney?: MapMoney;
 }) {
   const mobile = useIsMobile();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -114,7 +129,7 @@ export function HexagonDetails({
             </SheetClose>
           </SheetHeader>
           <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-6">
-            <Details cell={cell} example={example} onTest={onTest} />
+            <Details cell={cell} example={example} onTest={onTest} comparisonMoney={comparisonMoney} />
           </div>
         </SheetContent>
       </Sheet>
@@ -138,7 +153,7 @@ export function HexagonDetails({
           <X aria-hidden="true" />
         </Button>
       </div>
-      <Details cell={cell} example={example} onTest={onTest} />
+      <Details cell={cell} example={example} onTest={onTest} comparisonMoney={comparisonMoney} />
     </aside>
   );
 }

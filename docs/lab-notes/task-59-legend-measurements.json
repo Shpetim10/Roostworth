@@ -1,0 +1,108 @@
+[
+  {
+    "viewport": "1280px",
+    "layers": [
+      {
+        "layer": "income",
+        "before": {
+          "height": 188.8125,
+          "width": 672
+        },
+        "after": {
+          "height": 100,
+          "width": 672
+        },
+        "reductionPercent": 47.037404832836806
+      },
+      {
+        "layer": "rate",
+        "before": {
+          "height": 188.8125,
+          "width": 672
+        },
+        "after": {
+          "height": 100,
+          "width": 672
+        },
+        "reductionPercent": 47.037404832836806
+      },
+      {
+        "layer": "nights",
+        "before": {
+          "height": 188.8125,
+          "width": 672
+        },
+        "after": {
+          "height": 100,
+          "width": 672
+        },
+        "reductionPercent": 47.037404832836806
+      },
+      {
+        "layer": "rent",
+        "before": {
+          "height": 141.8125,
+          "width": 672
+        },
+        "after": {
+          "height": 80.375,
+          "width": 672
+        },
+        "reductionPercent": 43.32304980167475
+      }
+    ]
+  },
+  {
+    "viewport": "375px",
+    "layers": [
+      {
+        "layer": "income",
+        "before": {
+          "height": 221.375,
+          "width": 343
+        },
+        "after": {
+          "height": 131.25,
+          "width": 343
+        },
+        "reductionPercent": 40.71146245059288
+      },
+      {
+        "layer": "rate",
+        "before": {
+          "height": 221.375,
+          "width": 343
+        },
+        "after": {
+          "height": 115.625,
+          "width": 343
+        },
+        "reductionPercent": 47.76962168266516
+      },
+      {
+        "layer": "nights",
+        "before": {
+          "height": 202.6875,
+          "width": 343
+        },
+        "after": {
+          "height": 115.625,
+          "width": 343
+        },
+        "reductionPercent": 42.954054887449885
+      },
+      {
+        "layer": "rent",
+        "before": {
+          "height": 158.875,
+          "width": 343
+        },
+        "after": {
+          "height": 80.375,
+          "width": 343
+        },
+        "reductionPercent": 49.40991345397325
+      }
+    ]
+  }
+]

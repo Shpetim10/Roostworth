@@ -14,11 +14,11 @@ import {
   HOME_BOUNDS,
   MAX_ZOOM,
   minimumMapZoom,
-  fittedZoom,
   mapPadding,
   predictionBounds,
 } from "@/lib/map-view";
 import { bindMapWheel } from "@/lib/map-wheel";
+import type { MapMoney } from "@/lib/map-rental";
 import { mapLayers } from "@/lib/map-style";
 import { detailLoader } from "@/lib/map-detail";
 import type { Grid } from "@/lib/prediction";
@@ -83,6 +83,8 @@ function createMap(container: HTMLElement) {
     maxBounds: BASEMAP_BOUNDS,
     minZoom: minimumMapZoom(container.clientWidth, container.clientHeight),
     maxZoom: MAX_ZOOM,
+    // One ResizeObserver below owns framing, including parent layout changes.
+    trackResize: false,
     // Native wheel/trackpad and touch gestures, constrained to local coverage.
     cooperativeGestures: false,
     scrollZoom: false,
@@ -99,16 +101,26 @@ function createMap(container: HTMLElement) {
   });
 }
 
+/** The lowest full-coverage scale; the frame has already made room for all H3 vertices. */
+function restoreMapView(map: MapLibre, area: [number, number, number, number]) {
+  const element = map.getContainer();
+  const width = element.clientWidth,
+    height = element.clientHeight;
+  const camera = map.cameraForBounds(area, { padding: mapPadding(width, height) });
+  if (camera) map.jumpTo({ ...camera, zoom: minimumMapZoom(width, height, area) });
+}
+
 type HexagonMapProps = {
   grid: Grid | undefined;
   layer: LayerName;
   dimmed: boolean;
   selected: string | null;
   onSelect: (cell: string) => void;
+  money?: MapMoney;
 };
 
 /** Draws the background at once, and hexagons and dots as soon as there is an answer. */
-export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonMapProps) {
+export function HexagonMap({ grid, layer, dimmed, selected, onSelect, money }: HexagonMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const cellKey =
     grid?.cells
@@ -124,6 +136,7 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
   const [detailStatus, setDetailStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [detailRetry, setDetailRetry] = useState(0);
   const loadDetail = useRef<ReturnType<typeof detailLoader> | null>(null);
+  const navigated = useRef(false);
 
   useEffect(() => {
     let created: MapLibre;
@@ -152,13 +165,15 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
     let dragged = false;
     const drag = () => {
       dragged = true;
+      navigated.current = true;
       map.getCanvas().style.cursor = "grabbing";
     };
     const end = () => {
       map.getCanvas().style.cursor = "grab";
     };
-    const gesture = () => {
+    const gesture = (event: { originalEvent?: Event }) => {
       dragged = true;
+      if (event.originalEvent) navigated.current = true;
     };
     const start = (event: { originalEvent: MouseEvent | TouchEvent }) => {
       dragged = "touches" in event.originalEvent && event.originalEvent.touches.length > 1;
@@ -215,12 +230,20 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
 
   useEffect(() => {
     if (!map) return;
-    return bindMapWheel(map);
+    const element = map.getContainer().parentElement!;
+    const navigating = () => {
+      navigated.current = true;
+    };
+    element.addEventListener("wheel", navigating, { capture: true, passive: true });
+    const unbind = bindMapWheel(map);
+    return () => {
+      unbind();
+      element.removeEventListener("wheel", navigating, { capture: true });
+    };
   }, [map]);
 
   useEffect(() => {
     if (!map) return;
-    let previousHome = fittedZoom(map.getContainer().clientWidth, map.getContainer().clientHeight, area);
     let previousSize = "";
     const configure = (force = false) => {
       const element = map.getContainer();
@@ -228,13 +251,13 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
         height = element.clientHeight;
       const size = `${width}:${height}`;
       if (!force && size === previousSize) return;
-      const atHome = force || map.getZoom() <= previousHome + 0.025;
+      if (force) navigated.current = false;
+      const atHome = !navigated.current;
       previousSize = size;
       map.setMinZoom(0);
       map.resize(undefined, false);
       map.setMinZoom(minimumMapZoom(width, height, area));
-      if (atHome) map.fitBounds(area, { padding: mapPadding(width, height), duration: 0 });
-      previousHome = fittedZoom(width, height, area);
+      if (atHome) restoreMapView(map, area);
     };
     configure(true);
     const resize = new ResizeObserver(() => configure());
@@ -308,9 +331,13 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
 
   useEffect(() => {
     if (!map) return;
-    map.getSource<GeoJSONSource>("cells")?.setData(hexagons(grid?.cells ?? [], layer));
+    map.getSource<GeoJSONSource>("cells")?.setData(hexagons(grid?.cells ?? [], layer, money));
+  }, [map, grid, layer, money]);
+
+  useEffect(() => {
+    if (!map) return;
     map.getSource<GeoJSONSource>("flats")?.setData(dots(grid?.flats ?? []));
-  }, [map, grid, layer]);
+  }, [map, grid]);
 
   useEffect(() => {
     if (!map) return;
@@ -350,7 +377,10 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
           size="icon-lg"
           aria-label="Zoom in"
           disabled={!map || zoomLimits.max}
-          onClick={() => map?.zoomIn({ duration: 0 })}
+          onClick={() => {
+            navigated.current = true;
+            map?.zoomIn({ duration: 0 });
+          }}
         >
           <Plus aria-hidden="true" />
         </Button>
@@ -359,7 +389,10 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
           size="icon-lg"
           aria-label="Zoom out"
           disabled={!map || zoomLimits.min}
-          onClick={() => map?.zoomOut({ duration: 0 })}
+          onClick={() => {
+            navigated.current = true;
+            map?.zoomOut({ duration: 0 });
+          }}
         >
           <Minus aria-hidden="true" />
         </Button>
@@ -370,13 +403,8 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect }: HexagonM
           title="Reset view to Tirana"
           disabled={!map}
           onClick={() => {
-            if (map) {
-              const element = map.getContainer();
-              map.fitBounds(area, {
-                padding: mapPadding(element.clientWidth, element.clientHeight),
-                duration: 0,
-              });
-            }
+            navigated.current = false;
+            if (map) restoreMapView(map, area);
           }}
         >
           <LocateFixed aria-hidden="true" />

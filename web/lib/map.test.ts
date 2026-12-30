@@ -52,7 +52,7 @@ test("a group that rounding leaves empty is missing in the legend", () => {
   expect(entries.length).toBeLessThan(5);
 });
 
-test.each(Object.keys(LAYERS) as LayerName[])(
+test.each(["income", "rate", "nights", "rent"] as const)(
   "every %s value lies inside the limits of its colour",
   (name) => {
     const values = example.cells.map((cell) => LAYERS[name].value(cell)!);

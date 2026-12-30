@@ -4,6 +4,7 @@ import { cellToBoundary } from "h3-js";
 import { type Pin, pinSchema } from "./flat";
 import { euro, percent } from "./format";
 import type { Grid } from "./prediction";
+import { mapRental, rentalColour, RENTAL_LEGEND, type MapMoney } from "./map-rental";
 
 /** Colours on the map, from low to high. */
 export const COLOURS = 5;
@@ -20,7 +21,7 @@ type Layer = {
   /** Completes "Colours: ..." */
   meaning: string;
   unit: string;
-  value: (cell: Cell) => number | null;
+  value: (cell: Cell, money?: MapMoney) => number | null;
   /** Limits in the legend are multiples of this. */
   step: number;
   format: (value: number) => string;
@@ -66,14 +67,28 @@ export const LAYERS = {
     format: (value) => euro(value),
     predicted: false,
   },
+  comparison: {
+    label: "Airbnb or long-term",
+    meaning:
+      "Airbnb annual net profit minus long-term annual net profit, using your costs and each area's reference rent",
+    unit: "EUR per year",
+    value: (cell, money?: MapMoney) => mapRental(cell, money).difference?.likely ?? null,
+    step: 100,
+    format: (value) => euro(value),
+    predicted: true,
+  },
 } satisfies Record<string, Layer>;
 
 export type LayerName = keyof typeof LAYERS;
 
 /** The layers that have values. There is no rent estimate for large flats. */
-export function layersOf(cells: Cell[]): LayerName[] {
+export function layersOf(cells: Cell[], money?: MapMoney): LayerName[] {
   const names = Object.keys(LAYERS) as LayerName[];
-  return names.filter((name) => cells.some((cell) => LAYERS[name].value(cell) !== null));
+  return names.filter((name) =>
+    name === "comparison"
+      ? cells.some((cell) => cell.typical_rent !== null) && money !== undefined
+      : cells.some((cell) => LAYERS[name].value(cell) !== null),
+  );
 }
 
 /**
@@ -118,13 +133,14 @@ export function groups(values: number[], step: number) {
 function groupsOf(cells: Cell[], name: LayerName) {
   const { value, step } = LAYERS[name];
   return groups(
-    cells.map(value).filter((number) => number !== null),
+    cells.map((cell) => value(cell)).filter((number) => number !== null),
     step,
   );
 }
 
 /** The colours of a layer in words, from low to high. */
 export function legend(cells: Cell[], name: LayerName) {
+  if (name === "comparison") return RENTAL_LEGEND;
   const { format } = LAYERS[name];
   return groupsOf(cells, name).legend.map(({ colour, about, from, below }) => {
     let text: string;
@@ -137,18 +153,19 @@ export function legend(cells: Cell[], name: LayerName) {
 }
 
 /** The hexagons in the colours of one layer. Colour null means no value. */
-export function hexagons(cells: Cell[], name: LayerName) {
+export function hexagons(cells: Cell[], name: LayerName, money?: MapMoney) {
   const { value, predicted } = LAYERS[name];
-  const { colourOf } = groupsOf(cells, name);
+  const colourOf = name === "comparison" ? rentalColour : groupsOf(cells, name).colourOf;
   return {
     type: "FeatureCollection" as const,
     features: cells.map((cell) => {
-      const number = value(cell);
+      const number = value(cell, money);
       return {
         type: "Feature" as const,
         properties: {
           cell: cell.cell,
           colour: number === null ? null : colourOf(number),
+          comparison: name === "comparison",
           // Few Airbnb flats nearby say nothing about the rent.
           hatched: predicted && cell.uncertain,
         },

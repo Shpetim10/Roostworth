@@ -38,9 +38,35 @@ export function fittedZoom(width: number, height: number, area = HOME_BOUNDS) {
   );
 }
 
-/** A little room to zoom out from home, without turning Tirana into a tiny island. */
+/** Lowest scale that covers the frame with existing geography, centred on the prediction bounds. */
+export function coverageZoom(width: number, height: number, area = HOME_BOUNDS) {
+  const [west, south, east, north] = BASEMAP_BOUNDS;
+  const centreX = (area[0] + area[2]) / 2;
+  const centreY = (mercatorY(area[1]) + mercatorY(area[3])) / 2;
+  const spanX = (2 * Math.min(centreX - west, east - centreX)) / 360;
+  const spanY = (2 * Math.min(centreY - mercatorY(south), mercatorY(north) - centreY)) / (2 * Math.PI);
+  return Math.max(
+    0,
+    Math.log2(Math.max(width, 1) / (512 * spanX)),
+    Math.log2(Math.max(height, 1) / (512 * spanY)),
+  );
+}
+
+/** Expand the height, never shrink the width or crop H3 vertices to fit a short screen.
+ * The document can scroll normally when the complete map is taller than the screen.
+ */
+export function mapFrameHeight(width: number, area = HOME_BOUNDS) {
+  const scale = 512 * 2 ** coverageZoom(width, 1, area);
+  const predictionHeight = (scale * (mercatorY(area[3]) - mercatorY(area[1]))) / (2 * Math.PI);
+  // Using the width also bounds the padding when the height is the shorter side.
+  return Math.ceil(predictionHeight + 2 * mapPadding(width, width) + 2);
+}
+
+/** Complete predictions at minimum zoom, without showing beyond the offline coverage.
+ * The responsive frame supplies enough height for these two constraints to agree.
+ */
 export function minimumMapZoom(width: number, height: number, area = HOME_BOUNDS) {
-  return Math.max(0, fittedZoom(width, height, area) - 0.2);
+  return Math.min(fittedZoom(width, height, area), coverageZoom(width, height, area));
 }
 
 /** Read API cell boundaries solely to frame them; never creates or changes prediction coverage. */

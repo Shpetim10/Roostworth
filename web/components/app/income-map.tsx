@@ -4,10 +4,10 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cellToLatLng } from "h3-js";
 import { RotateCcw, TriangleAlert } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { useFlat } from "@/components/app/flat-provider";
+import { useFlat, useMoney } from "@/components/app/flat-provider";
 import { HexagonDetails } from "@/components/app/hexagon-details";
 import { HexagonList } from "@/components/app/hexagon-list";
 import { SourceLabel } from "@/components/app/source-label";
@@ -19,8 +19,9 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { count } from "@/lib/format";
 import { type LayerName, LAYERS, layersOf, legend } from "@/lib/map";
-import { CELL_OPACITY } from "@/lib/map-view";
+import { CELL_OPACITY, mapFrameHeight, predictionBounds } from "@/lib/map-view";
 import { fetchGrid, type Grid } from "@/lib/prediction";
+import { compactLegend, RENTAL_LEGEND } from "@/lib/map-rental";
 
 // MapLibre needs a browser.
 const HexagonMap = dynamic(() => import("@/components/app/hexagon-map").then((file) => file.HexagonMap), {
@@ -39,38 +40,44 @@ function Legend({ cells, layer }: { cells: Grid["cells"]; layer: LayerName }) {
   const hatched = predicted && cells.some((cell) => cell.uncertain);
   const entries = legend(cells, layer);
   return (
-    <div className="max-w-2xl space-y-3 rounded-lg border bg-card p-4">
+    <div aria-label="Map legend" role="region" className="max-w-2xl space-y-1 rounded-lg border bg-card p-3">
       <p>
         <span className="font-semibold text-foreground">{label}</span>, {unit}
       </p>
-      <div className="flex justify-between gap-3 text-[12.5px] text-foreground">
-        <span>Lower values</span>
-        <span>Higher values</span>
-      </div>
+      {layer === "comparison" && (
+        <p className="grid grid-cols-[1fr_1.2fr_1fr] gap-2 text-[12.5px] text-foreground">
+          <span>Long-term wins</span>
+          <span className="text-center">Middle: approximately equal</span>
+          <span className="text-right">Airbnb wins</span>
+        </p>
+      )}
       <ul
         aria-label="Legend"
-        className="grid gap-1.5 tabular-nums"
+        className="grid gap-1 tabular-nums"
         style={{ gridTemplateColumns: `repeat(${Math.max(entries.length, 1)}, minmax(0, 1fr))` }}
       >
         {entries.map(({ colour, text }) => (
-          <li key={colour} className="min-w-0 space-y-2">
+          <li key={colour} aria-label={text} className="min-w-0 space-y-1">
             <div aria-hidden="true" className="overflow-hidden rounded-sm border bg-[var(--map-land)]">
               <span
-                className="block h-4"
-                style={{ backgroundColor: `var(--map-${colour + 1})`, opacity: CELL_OPACITY }}
+                className="block h-2.5"
+                style={{
+                  backgroundColor: `var(--map-${layer === "comparison" ? "rental-" : ""}${colour + 1})`,
+                  opacity: CELL_OPACITY,
+                }}
               />
             </div>
-            <span className="block text-[11.5px] leading-relaxed text-foreground sm:text-[12.5px]">
-              {text}
+            <span className="block text-[12.5px] leading-tight break-words text-foreground">
+              {layer === "comparison" ? RENTAL_LEGEND[colour].compact : compactLegend(text)}
             </span>
           </li>
         ))}
       </ul>
       {hatched && (
-        <p className="flex items-start gap-3 border-t pt-3">
+        <p className="flex items-start gap-2 leading-tight">
           <span
             aria-hidden="true"
-            className="mt-0.5 h-5 w-8 shrink-0 rounded-sm border bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--foreground)_25%,transparent)_0_1px,transparent_1px_9px)]"
+            className="mt-0.5 h-3 w-5 shrink-0 rounded-sm border bg-[repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--foreground)_25%,transparent)_0_1px,transparent_1px_9px)]"
           />
           Hatched: few real flats nearby, so the model is guessing more.
         </p>
@@ -102,6 +109,11 @@ function Origin({ grid, layer }: { grid: Grid; layer: LayerName }) {
 
 export function IncomeMap() {
   const { flat, setPin } = useFlat();
+  const { money } = useMoney();
+  const mapMoney = useMemo(
+    () => ({ yearlyCosts: money.yearlyCosts, ownerCosts: money.ownerCosts }),
+    [money.yearlyCosts, money.ownerCosts],
+  );
   const router = useRouter();
   const mobile = useIsMobile();
   const [selected, setSelected] = useState<string | null>(null);
@@ -123,10 +135,33 @@ export function IncomeMap() {
     // The old colours stay, dimmed, until the new ones arrive.
     placeholderData: keepPreviousData,
   });
+  const frame = useRef<HTMLDivElement>(null);
+  const area = useMemo(() => predictionBounds(data?.cells.map(({ cell }) => cell) ?? []), [data?.cells]);
+  useEffect(() => {
+    const element = frame.current;
+    if (!element || list) return;
+    let previousWidth = 0;
+    const resize = () => {
+      const width = element.clientWidth;
+      if (width === previousWidth) return;
+      previousWidth = width;
+      element.style.height = `${mapFrameHeight(width, area)}px`;
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      element.style.removeProperty("height");
+    };
+  }, [area, list]);
 
-  const available = data ? layersOf(data.cells) : [];
+  const available = data ? layersOf(data.cells, mapMoney) : [];
   // The rent disappears for large flats. The choice comes back with the rent.
-  const layer = !data || available.includes(chosen) ? chosen : "income";
+  const layer =
+    (!data || available.includes(chosen)) && !(chosen === "comparison" && mapMoney.yearlyCosts === null)
+      ? chosen
+      : "income";
   const selectedCell =
     !isFetching && !isError ? data?.cells.find((cell) => cell.cell === selected) : undefined;
   const testHere = () => {
@@ -160,11 +195,29 @@ export function IncomeMap() {
           }}
         >
           {available.map((name) => (
-            <ToggleGroupItem key={name} value={name} className="aria-pressed:border-primary">
+            <ToggleGroupItem
+              key={name}
+              value={name}
+              disabled={name === "comparison" && mapMoney.yearlyCosts === null}
+              className="aria-pressed:border-primary"
+            >
               {LAYERS[name].label}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
+      )}
+      {available.includes("comparison") && mapMoney.yearlyCosts === null && (
+        <p className="text-[12.5px] text-muted-foreground">
+          Enter yearly Airbnb costs in Your money to enable the net-profit comparison. Zero costs can be
+          entered explicitly.
+        </p>
+      )}
+      {layer === "comparison" && (
+        <p className="text-[12.5px] text-muted-foreground">
+          Uses your yearly costs and each area&apos;s reference rent, not your entered monthly rent. Neutral:
+          within ±€100 per year. Unfilled cells have no usable comparison. Ranges and hatching still express
+          model uncertainty.
+        </p>
       )}
       <Button variant="outline" className="min-h-11" onClick={() => setList(!list)}>
         {list ? "Show as map" : "Show as list"}
@@ -178,19 +231,28 @@ export function IncomeMap() {
         className={cn("grid min-w-0 gap-4", selectedCell && !mobile && "lg:grid-cols-[minmax(0,1fr)_20rem]")}
       >
         <div
+          ref={frame}
           className={cn(
             "relative min-w-0",
             list
               ? "rounded-lg border"
-              : "mx-auto aspect-square w-full max-w-[80svh] self-start overflow-hidden rounded-lg border bg-muted",
+              : "h-[60svh] w-full self-start overflow-hidden rounded-lg border bg-muted",
           )}
         >
           {list ? (
-            data && <HexagonList cells={data.cells} selected={selected} onSelect={select} />
+            data && (
+              <HexagonList
+                cells={data.cells}
+                selected={selected}
+                onSelect={select}
+                comparisonMoney={layer === "comparison" ? mapMoney : undefined}
+              />
+            )
           ) : (
             <HexagonMap
               grid={data}
               layer={layer}
+              money={mapMoney}
               dimmed={isFetching}
               selected={selectedCell?.cell ?? null}
               onSelect={select}
@@ -224,14 +286,24 @@ export function IncomeMap() {
           )}
         </div>
         {selectedCell && data && (
-          <HexagonDetails cell={selectedCell} example={data.example} onClose={close} onTest={testHere} />
+          <HexagonDetails
+            cell={selectedCell}
+            example={data.example}
+            onClose={close}
+            onTest={testHere}
+            comparisonMoney={layer === "comparison" ? mapMoney : undefined}
+          />
         )}
       </div>
       {data && (
         <div className="space-y-3 text-[12.5px] text-muted-foreground">
           <Legend cells={data.cells} layer={layer} />
           <p className="flex flex-wrap items-center gap-2">
-            <SourceLabel source={LAYERS[layer].predicted ? "predicted" : "reference"} />
+            <SourceLabel
+              source={
+                layer === "comparison" ? "calculated" : LAYERS[layer].predicted ? "predicted" : "reference"
+              }
+            />
             Colours: {LAYERS[layer].meaning}, if the flat you described stood in that hexagon.
           </p>
           <Origin grid={data} layer={layer} />

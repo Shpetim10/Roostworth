@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { FlatNumberField } from "@/components/app/flat-number-field";
 import { useMoney } from "@/components/app/flat-provider";
 import { NumberCard } from "@/components/app/number-card";
@@ -159,6 +161,9 @@ export function RentalComparison({
   scenario: SimulatorScenario;
 }) {
   const { money, rentSource, setMoney, setReferenceRent } = useMoney();
+  const [invalidRent, setInvalidRent] = useState<{ value: number | null; invalid: boolean } | null>(null);
+  const rentInvalid = invalidRent?.value === money.ownRent && invalidRent.invalid;
+  const hasEnteredRent = rentSource === "entered" && money.ownRent !== null;
   const referenceApplied = rentSource !== "entered";
   const airbnb = scenario.airbnbProfit;
   const tenant = likely(scenario.rentProfit);
@@ -190,10 +195,16 @@ export function RentalComparison({
             onValueChange={(ownRent) => {
               setMoney({ ownRent });
             }}
+            onValidityChange={(valid) => setInvalidRent({ value: money.ownRent, invalid: !valid })}
             message="Enter €0 or more, or leave this blank."
             helper="The same rent as Own monthly rent in your flat form. Stored only in this browser."
           />
           <SourceLabel source={referenceApplied ? "reference" : "entered"} />
+          {rentInvalid && (
+            <p className="text-[12.5px] text-muted-foreground">
+              Financial results keep the last valid monthly rent while you correct this field.
+            </p>
+          )}
           {referenceApplied && (
             <p className="text-[12.5px] text-muted-foreground">
               {rentSource === "example-reference" ? "Example reference rent" : "Reference rent"} applied. You
@@ -207,8 +218,10 @@ export function RentalComparison({
           )}
         </div>
         <RentEstimate
+          ownRentInvalid={rentInvalid}
+          canApply={!hasEnteredRent && !rentInvalid}
           onApply={(answer) => {
-            setReferenceRent(answer.rent.likely, answer.example);
+            if (!hasEnteredRent && !rentInvalid) setReferenceRent(answer.rent.likely, answer.example);
           }}
         />
         <ProfitBars airbnb={airbnb} tenant={tenant} adjusted={scenario.active} />
