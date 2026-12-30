@@ -117,3 +117,20 @@ can have a different reference and therefore a different classification.
 
 API/ML implementations, contracts, reference datasets, map improvements,
 prediction coverage, H3 data, coordinate validation and Tasks 40–42 are unchanged.
+
+## Approved integration follow-up
+
+The user subsequently approved commit, push and merge. The Task 58 implementation
+was committed as `6f35630` using the user's existing Git identity. Fetched main
+`d978204`, including Shpetimi's Task 44, merged without conflicts; his added similar-
+response route in the rental estimate test setup was preserved. Task 59 is on a
+separate feature branch and integrates this Task 58 commit. Combined frontend
+lint, TypeScript, production build and 260 unit tests passed before the final
+browser regression run. No existing financial formula or backend implementation
+was changed by Task 58.
+
+Final integrated verification: 260 unit tests and all 396 distinct browser cases
+have successful coverage across the full attempt and focused reruns; 399 Python
+tests, lint, TypeScript, production build and Ruff checks passed. The exact run
+breakdown, protected-path audit and local-data limitation are recorded in the
+[Task 59 integration note](task-59-map-rental-comparison.md).
