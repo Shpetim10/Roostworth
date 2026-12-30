@@ -160,7 +160,9 @@ test("loading skeletons become an error with a keyboard retry, then a success", 
     } else await route.fulfill({ json: example });
   });
   await page.goto(located);
-  await expect(page.getByRole("status")).toContainText("Loading prediction");
+  const results = page.getByRole("region", { name: "Prediction results", exact: true });
+  await expect(results).toHaveAttribute("aria-busy", "true");
+  await expect(results.getByRole("status")).toContainText("Loading prediction");
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(4);
   finish?.();
   await expect(
@@ -208,7 +210,9 @@ test("changing the flat clears obsolete values before the new response arrives",
   await page.getByRole("textbox", { name: "Guests", exact: true }).fill("5");
   if ((page.viewportSize()?.width ?? 1280) < 768)
     await page.getByRole("button", { name: "Done", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Loading prediction");
+  const results = page.getByRole("region", { name: "Prediction results", exact: true });
+  await expect(results).toHaveAttribute("aria-busy", "true");
+  await expect(results.getByRole("status")).toContainText("Loading prediction");
   await expect(page.getByRole("region", { name: "Price per night", exact: true })).not.toContainText("€55");
   finish?.();
   await expect(page.getByRole("heading", { name: "Example prediction" })).toBeVisible();
