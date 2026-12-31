@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { FlatNumberField } from "@/components/app/flat-number-field";
 import { SourceLabel } from "@/components/app/source-label";
+import { NotUpdatedBadge } from "@/components/app/update-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -56,6 +57,7 @@ export function Upgrades({
           Upgrades
         </h2>
         {prediction.example && <Badge variant="outline">Example data</Badge>}
+        <NotUpdatedBadge />
       </div>
       {missing.length === 0 ? (
         <p className="text-sm text-muted-foreground">

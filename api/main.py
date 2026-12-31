@@ -51,8 +51,16 @@ def _error(status: int, code: str, message: str, field: str | None = None) -> JS
 async def invalid_input(_: Request, error: RequestValidationError) -> JSONResponse:
     """Name the first field that breaks the contract. The value itself is not repeated."""
     first = error.errors()[0]
-    field = ".".join(str(part) for part in first["loc"][1:])
+    # Of text that is not JSON, only the position of the mistake is known. That is no field.
+    path = [] if first["type"] == "json_invalid" else first["loc"][1:]
+    field = ".".join(str(part) for part in path)
     return _error(422, "invalid_input", first["msg"], field or None)
+
+
+@app.exception_handler(Exception)
+async def unexpected(_: Request, __: Exception) -> JSONResponse:
+    """The details are in the log of the service. The app only needs to know that there is no answer."""
+    return _error(500, "service_error", "The prediction service could not answer.")
 
 
 @app.get("/health")
@@ -71,7 +79,8 @@ def predict(
     request: schemas.FlatAtPin, predictor: Annotated[Predictor, Depends(get_predictor)]
 ) -> schemas.PredictAnswer:
     """Predict from the saved models, with the reasons, the upgrades and what we know about the area."""
-    return predictor.predict(request)
+    with predictor.one_thread():
+        return predictor.predict(request)
 
 
 @app.post(
@@ -85,7 +94,8 @@ def season(
     request: schemas.FlatAtPin, predictor: Annotated[Predictor, Depends(get_predictor)]
 ) -> schemas.SeasonAnswer:
     """Divide the yearly figures of /predict into months. Their likely incomes add up to the yearly one."""
-    return predictor.season(request)
+    with predictor.one_thread():
+        return predictor.season(request)
 
 
 @app.post(
@@ -99,7 +109,8 @@ def predict_grid(
     request: schemas.GridRequest, predictor: Annotated[Predictor, Depends(get_predictor)]
 ) -> schemas.GridAnswer:
     """Predict the flat at the centre of every hexagon of the map, with the dots of our real flats."""
-    return predictor.predict_grid(request)
+    with predictor.one_thread():
+        return predictor.predict_grid(request)
 
 
 @lru_cache

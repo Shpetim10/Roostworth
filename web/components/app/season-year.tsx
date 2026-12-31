@@ -1,19 +1,19 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { RotateCcw, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
 
 import { SourceLabel } from "@/components/app/source-label";
+import { NotUpdatedBadge, UpdatePanel } from "@/components/app/update-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { Flat, Pin } from "@/lib/flat";
 import { range } from "@/lib/format";
-import { fetchSeason, type Season } from "@/lib/prediction";
+import type { UpdateState } from "@/lib/newest";
+import type { Season } from "@/lib/prediction";
 import { compareSeasons, MONTH_NAMES, SEASON_VIEWS, seasonSummary, type SeasonView } from "@/lib/season";
 
 const CHART_COLOURS = { likely: { label: "Most likely", color: "var(--chart-1)" } };
@@ -117,31 +117,41 @@ function YearTable({ months, view }: { months: Season["months"]; view: SeasonVie
 }
 
 /** Income, nights and price of the flat from January to December. */
-export function SeasonYear({ flat, pin, stressed }: { flat: Flat; pin: Pin; stressed: boolean }) {
+export function SeasonYear({
+  answer: data,
+  state,
+  onRetry,
+  stressed,
+  fitsTheYear,
+}: {
+  answer: Season | undefined;
+  state: UpdateState;
+  onRetry: () => void;
+  stressed: boolean;
+  /** False if the months still belong to an earlier flat than the yearly figures. */
+  fitsTheYear: boolean;
+}) {
   const [view, setView] = useState<SeasonView>("income");
   const [asTable, setAsTable] = useState(false);
-  const { data, isError, isFetching, refetch } = useQuery({
-    // Only the flat and its pin. Money never becomes part of a request.
-    queryKey: ["season", flat, pin],
-    queryFn: ({ signal }) => fetchSeason(flat, pin, AbortSignal.any([signal, AbortSignal.timeout(15_000)])),
-  });
   const { unit } = SEASON_VIEWS[view];
+  const loading = state === "loading" || state === "updating";
 
-  return (
-    <section aria-labelledby="season-year" aria-busy={isFetching} className="min-w-0 space-y-4">
+  const section = (
+    <section aria-labelledby="season-year" aria-busy={loading} className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h2 id="season-year" className="font-display text-2xl">
           Income over the year
         </h2>
         {data && <SourceLabel source="predicted" />}
         {data?.example && <Badge variant="outline">Example data</Badge>}
+        {data && <NotUpdatedBadge />}
+        {loading && (
+          <span aria-live="polite" className="text-sm text-muted-foreground">
+            {data ? "Updating the months…" : "Loading the months…"}
+          </span>
+        )}
       </div>
-      {isFetching && (
-        <p aria-live="polite" className="text-sm text-muted-foreground">
-          Loading the months…
-        </p>
-      )}
-      {isError && !isFetching && (
+      {!data && state === "failed" && (
         <div className="rounded-lg border bg-card p-6 text-sm">
           <div role="alert">
             <TriangleAlert aria-hidden="true" className="mb-3 size-5 text-muted-foreground" />
@@ -150,7 +160,7 @@ export function SeasonYear({ flat, pin, stressed }: { flat: Flat; pin: Pin; stre
               Check that the local prediction service is running. The yearly figures above are not affected.
             </p>
           </div>
-          <Button variant="outline" className="mt-4 min-h-11" onClick={() => refetch()}>
+          <Button variant="outline" className="mt-4 min-h-11" onClick={onRetry}>
             <RotateCcw aria-hidden="true" />
             Load the months again
           </Button>
@@ -192,8 +202,9 @@ export function SeasonYear({ flat, pin, stressed }: { flat: Flat; pin: Pin; stre
           </Button>
           <div className="space-y-2 text-[12.5px] text-muted-foreground">
             <p>
-              The most likely incomes of the twelve months add up to the predicted yearly income, before tax
-              and costs.
+              {fitsTheYear &&
+                "The most likely incomes of the twelve months add up to the predicted yearly income. "}
+              Before tax and costs.
               {stressed && " The stress test does not change this part."}
             </p>
             {data.months.some(({ nights }) => nights.low === 0) && (
@@ -212,5 +223,12 @@ export function SeasonYear({ flat, pin, stressed }: { flat: Flat; pin: Pin; stre
         </>
       )}
     </section>
+  );
+  return data ? (
+    <UpdatePanel state={state} name="months" onRetry={onRetry}>
+      {section}
+    </UpdatePanel>
+  ) : (
+    section
   );
 }

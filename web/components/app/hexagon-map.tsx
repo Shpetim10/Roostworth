@@ -22,7 +22,6 @@ import type { MapMoney } from "@/lib/map-rental";
 import { mapLayers } from "@/lib/map-style";
 import { detailLoader } from "@/lib/map-detail";
 import type { Grid } from "@/lib/prediction";
-import { cn } from "@/lib/utils";
 
 // The bundler moves MapLibre, so it can no longer find its own worker file.
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
@@ -113,14 +112,13 @@ function restoreMapView(map: MapLibre, area: [number, number, number, number]) {
 type HexagonMapProps = {
   grid: Grid | undefined;
   layer: LayerName;
-  dimmed: boolean;
   selected: string | null;
   onSelect: (cell: string) => void;
   money?: MapMoney;
 };
 
 /** Draws the background at once, and hexagons and dots as soon as there is an answer. */
-export function HexagonMap({ grid, layer, dimmed, selected, onSelect, money }: HexagonMapProps) {
+export function HexagonMap({ grid, layer, selected, onSelect, money }: HexagonMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const cellKey =
     grid?.cells
@@ -366,11 +364,7 @@ export function HexagonMap({ grid, layer, dimmed, selected, onSelect, money }: H
   return (
     <>
       {/* MapLibre sets position: relative on its container, so the size comes from the parent. */}
-      <div
-        ref={container}
-        data-geographic-detail={detailStatus}
-        className={cn("size-full transition-opacity", dimmed && "opacity-50")}
-      />
+      <div ref={container} data-geographic-detail={detailStatus} className="size-full" />
       <div className="absolute top-3 right-3 flex flex-col gap-2">
         <Button
           variant="outline"

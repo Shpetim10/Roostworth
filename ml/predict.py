@@ -17,6 +17,7 @@ import h3
 import joblib
 import pandas as pd
 import sklearn
+from threadpoolctl import ThreadpoolController
 
 from api.schemas import (
     AreaFacts,
@@ -88,6 +89,7 @@ class Predictor:
         self.price, self.nights, self.ranges, self.months = (
             joblib.load(root / MODELS / FILES[name]) for name in ("price", "nights", "ranges", "season")
         )
+        self.threads = ThreadpoolController()
         self.hexagons = pd.read_parquet(root / MODELS / HEX_TABLE).set_index("cell", drop=False)
         self.on_the_map = self.hexagons[self.hexagons["cell"].map(has_centre_on_the_map)]
         dots = pd.read_parquet(root / MODELS / DOTS)
@@ -116,6 +118,11 @@ class Predictor:
         }
         same = pd.DataFrame([numbers] * len(places)).astype("float64")
         return pd.concat([same, places.reset_index(drop=True)], axis=1)
+
+    def one_thread(self):
+        """For the time of one answer. The app asks several questions at once. With a thread per processor for
+        each of them, the threads wait for each other, and the answers take much longer."""
+        return self.threads.limit(limits=1, user_api="openmp")
 
     def earnings(self, flats: pd.DataFrame) -> list[dict]:
         """Rate and income in euros and the nights, each with its range, for each flat."""

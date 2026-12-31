@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 
 import { NumberCard } from "@/components/app/number-card";
 import { MapRentalDetails } from "@/components/app/map-rental-details";
+import { NotUpdatedBadge } from "@/components/app/update-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,6 +36,7 @@ function Details({
 }) {
   return (
     <div className="space-y-3">
+      <NotUpdatedBadge />
       {example && (
         <>
           <Badge variant="outline">Example data</Badge>

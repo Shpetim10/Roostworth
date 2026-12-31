@@ -193,7 +193,9 @@ test("live responses show area uncertainty and above-average error warnings", as
   await expect(page.getByLabel("Prediction context")).toContainText("higher than the Tirana average");
 });
 
-test("changing the flat clears obsolete values before the new response arrives", async ({ page }) => {
+test("changing the flat keeps the last values, marked as updating, until the new response arrives", async ({
+  page,
+}) => {
   let finish: (() => void) | undefined;
   const gate = new Promise<void>((resolve) => {
     finish = resolve;
@@ -202,7 +204,9 @@ test("changing the flat clears obsolete values before the new response arrives",
   await page.route("**/api/predict", async (route) => {
     requests += 1;
     if (requests > 1) await gate;
-    await route.fulfill({ json: example });
+    await route.fulfill({
+      json: requests > 1 ? { ...example, rate: { low: 50, likely: 60, high: 70 } } : example,
+    });
   });
   await page.goto(located);
   await expect(page.getByRole("heading", { name: "Example prediction" })).toBeVisible();
@@ -212,8 +216,12 @@ test("changing the flat clears obsolete values before the new response arrives",
     await page.getByRole("button", { name: "Done", exact: true }).click();
   const results = page.getByRole("region", { name: "Prediction results", exact: true });
   await expect(results).toHaveAttribute("aria-busy", "true");
-  await expect(results.getByRole("status")).toContainText("Loading prediction");
-  await expect(page.getByRole("region", { name: "Price per night", exact: true })).not.toContainText("€55");
+  await expect(results.getByRole("status")).toContainText("Updating…");
+  const price = page.getByRole("region", { name: "Price per night", exact: true });
+  await expect(price).toContainText("€55");
   finish?.();
-  await expect(page.getByRole("heading", { name: "Example prediction" })).toBeVisible();
+  await expect(price).toContainText("€60");
+  await expect(price).not.toContainText("€55");
+  await expect(results).toHaveAttribute("aria-busy", "false");
+  await expect(results.getByRole("status")).not.toContainText("Updating…");
 });

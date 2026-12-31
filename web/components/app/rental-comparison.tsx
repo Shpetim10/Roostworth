@@ -7,6 +7,7 @@ import { useMoney } from "@/components/app/flat-provider";
 import { NumberCard } from "@/components/app/number-card";
 import { RentEstimate } from "@/components/app/rent-estimate";
 import { SourceLabel } from "@/components/app/source-label";
+import { NotUpdatedBadge } from "@/components/app/update-panel";
 import { Badge } from "@/components/ui/badge";
 import {
   FINANCE_SETTINGS,
@@ -185,6 +186,7 @@ export function RentalComparison({
             <Badge variant="outline">Example data</Badge>
           )}
           {scenario.active && <Badge variant="outline">Adjusted scenario</Badge>}
+          <NotUpdatedBadge />
         </div>
         <div className="max-w-sm space-y-2">
           <FlatNumberField
@@ -269,6 +271,7 @@ export function RentalComparison({
             <Badge variant="outline">Example data</Badge>
           )}
           {scenario.active && <Badge variant="outline">Adjusted scenario</Badge>}
+          <NotUpdatedBadge />
         </div>
         {!hasPrice ? (
           <p className="rounded-lg border bg-card p-4 text-sm">

@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { cellToLatLng } from "h3-js";
 import { RotateCcw, TriangleAlert } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -11,11 +11,13 @@ import { useFlat, useMoney } from "@/components/app/flat-provider";
 import { HexagonDetails } from "@/components/app/hexagon-details";
 import { HexagonList } from "@/components/app/hexagon-list";
 import { SourceLabel } from "@/components/app/source-label";
+import { UpdatePanel } from "@/components/app/update-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { type Flat, pinSchema, placeToQuery, queryToPlace } from "@/lib/flat";
+import { pinSchema, placeToQuery, queryToPlace } from "@/lib/flat";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { afterPause, useNewest } from "@/hooks/use-newest";
 import { cn } from "@/lib/utils";
 import { count } from "@/lib/format";
 import { type LayerName, LAYERS, layersOf, legend } from "@/lib/map";
@@ -27,13 +29,6 @@ import { compactLegend, RENTAL_LEGEND } from "@/lib/map-rental";
 const HexagonMap = dynamic(() => import("@/components/app/hexagon-map").then((file) => file.HexagonMap), {
   ssr: false,
 });
-
-/** Waits a moment first, so that a dragged slider sends one request. A newer flat cancels this one. */
-async function loadGrid(flat: Flat, signal: AbortSignal) {
-  await new Promise((resolve) => setTimeout(resolve, 250));
-  signal.throwIfAborted();
-  return fetchGrid(flat, AbortSignal.any([signal, AbortSignal.timeout(15_000)]));
-}
 
 function Legend({ cells, layer }: { cells: Grid["cells"]; layer: LayerName }) {
   const { label, unit, predicted } = LAYERS[layer];
@@ -128,13 +123,16 @@ export function IncomeMap() {
     requestAnimationFrame(() => returnFocus.current?.focus());
   };
   const [chosen, setChosen] = useState<LayerName>("income");
-  const { data, isError, isFetching, refetch } = useQuery({
+  const grid = useQuery({
     // Only the flat. Money never becomes part of a request.
     queryKey: ["predict-grid", flat],
-    queryFn: ({ signal }) => loadGrid(flat, signal),
-    // The old colours stay, dimmed, until the new ones arrive.
-    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) => afterPause(signal, (signal) => fetchGrid(flat, signal)),
   });
+  // The old colours stay, dimmed, until the new ones arrive.
+  const { shown, stateOf } = useNewest<{ grid: Grid }>(JSON.stringify(flat), { grid });
+  const data = shown.grid?.data;
+  const state = stateOf("grid");
+  const retry = () => void grid.refetch();
   const frame = useRef<HTMLDivElement>(null);
   const area = useMemo(() => predictionBounds(data?.cells.map(({ cell }) => cell) ?? []), [data?.cells]);
   useEffect(() => {
@@ -162,8 +160,7 @@ export function IncomeMap() {
     (!data || available.includes(chosen)) && !(chosen === "comparison" && mapMoney.yearlyCosts === null)
       ? chosen
       : "income";
-  const selectedCell =
-    !isFetching && !isError ? data?.cells.find((cell) => cell.cell === selected) : undefined;
+  const selectedCell = data?.cells.find((cell) => cell.cell === selected);
   const testHere = () => {
     if (!selectedCell) return;
     const [lat, lng] = cellToLatLng(selectedCell.cell);
@@ -175,12 +172,21 @@ export function IncomeMap() {
   };
 
   return (
-    <section aria-labelledby="income-map" aria-busy={isFetching} className="min-w-0 space-y-3">
+    <section
+      aria-labelledby="income-map"
+      aria-busy={state === "loading" || state === "updating"}
+      className="min-w-0 space-y-3"
+    >
       <div className="flex min-h-6 flex-wrap items-center gap-2">
         <h2 id="income-map" className="text-sm font-semibold">
           {LAYERS[layer].label} by area
         </h2>
         {data?.example && <Badge variant="outline">Example data</Badge>}
+        {state === "updating" && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Updating predictions…
+          </p>
+        )}
       </div>
       {data && (
         <ToggleGroup
@@ -227,88 +233,99 @@ export function IncomeMap() {
           Example data: all area values and listing counts below are made up.
         </p>
       )}
-      <div
-        className={cn("grid min-w-0 gap-4", selectedCell && !mobile && "lg:grid-cols-[minmax(0,1fr)_20rem]")}
-      >
-        <div
-          ref={frame}
-          className={cn(
-            "relative min-w-0",
-            list
-              ? "rounded-lg border"
-              : "h-[60svh] w-full self-start overflow-hidden rounded-lg border bg-muted",
-          )}
-        >
-          {list ? (
-            data && (
-              <HexagonList
-                cells={data.cells}
-                selected={selected}
-                onSelect={select}
+      {/* Always there, so that the first answer does not build the map again. */}
+      <UpdatePanel state={data ? state : "current"} name="predictions" onRetry={retry}>
+        <div className="space-y-3">
+          <div
+            className={cn(
+              "grid min-w-0 gap-4",
+              selectedCell && !mobile && "lg:grid-cols-[minmax(0,1fr)_20rem]",
+            )}
+          >
+            <div
+              ref={frame}
+              className={cn(
+                "relative min-w-0",
+                list
+                  ? "rounded-lg border"
+                  : "h-[60svh] w-full self-start overflow-hidden rounded-lg border bg-muted",
+              )}
+            >
+              {list ? (
+                data && (
+                  <HexagonList
+                    cells={data.cells}
+                    selected={selected}
+                    onSelect={select}
+                    comparisonMoney={layer === "comparison" ? mapMoney : undefined}
+                  />
+                )
+              ) : (
+                <HexagonMap
+                  grid={data}
+                  layer={layer}
+                  money={mapMoney}
+                  selected={selectedCell?.cell ?? null}
+                  onSelect={select}
+                />
+              )}
+              {state === "loading" && (
+                <p
+                  role="status"
+                  className="absolute top-3 left-3 rounded-lg border bg-card px-3 py-2 text-sm text-card-foreground"
+                >
+                  Loading predictions…
+                </p>
+              )}
+              {state === "failed" && !data && (
+                <div className="absolute inset-0 grid place-items-center p-4">
+                  <div className="max-w-sm rounded-lg border bg-card p-6 text-sm text-card-foreground">
+                    <div role="alert">
+                      <TriangleAlert aria-hidden="true" className="mb-3 size-5 text-muted-foreground" />
+                      <h3 className="font-semibold">Predictions unavailable</h3>
+                      <p className="mt-2 text-muted-foreground">
+                        Check that the local prediction service is running, then try again. Your flat details
+                        are saved.
+                      </p>
+                    </div>
+                    <Button variant="outline" className="mt-4 min-h-11" onClick={retry}>
+                      <RotateCcw aria-hidden="true" />
+                      Try again
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+            {selectedCell && data && (
+              <HexagonDetails
+                cell={selectedCell}
+                example={data.example}
+                onClose={close}
+                onTest={testHere}
                 comparisonMoney={layer === "comparison" ? mapMoney : undefined}
               />
-            )
-          ) : (
-            <HexagonMap
-              grid={data}
-              layer={layer}
-              money={mapMoney}
-              dimmed={isFetching}
-              selected={selectedCell?.cell ?? null}
-              onSelect={select}
-            />
-          )}
-          {isFetching && (
-            <p
-              role="status"
-              className="absolute top-3 left-3 rounded-lg border bg-card px-3 py-2 text-sm text-card-foreground"
-            >
-              {data ? "Updating predictions…" : "Loading predictions…"}
-            </p>
-          )}
-          {isError && (
-            <div className="absolute inset-0 grid place-items-center p-4">
-              <div className="max-w-sm rounded-lg border bg-card p-6 text-sm text-card-foreground">
-                <div role="alert">
-                  <TriangleAlert aria-hidden="true" className="mb-3 size-5 text-muted-foreground" />
-                  <h3 className="font-semibold">Predictions unavailable</h3>
-                  <p className="mt-2 text-muted-foreground">
-                    Check that the local prediction service is running, then try again. Your flat details are
-                    saved.
-                  </p>
-                </div>
-                <Button variant="outline" className="mt-4 min-h-11" onClick={() => refetch()}>
-                  <RotateCcw aria-hidden="true" />
-                  Try again
-                </Button>
-              </div>
+            )}
+          </div>
+          {data && (
+            <div className="space-y-3 text-[12.5px] text-muted-foreground">
+              <Legend cells={data.cells} layer={layer} />
+              <p className="flex flex-wrap items-center gap-2">
+                <SourceLabel
+                  source={
+                    layer === "comparison"
+                      ? "calculated"
+                      : LAYERS[layer].predicted
+                        ? "predicted"
+                        : "reference"
+                  }
+                />
+                Colours: {LAYERS[layer].meaning}, if the flat you described stood in that hexagon.
+              </p>
+              <Origin grid={data} layer={layer} />
             </div>
           )}
         </div>
-        {selectedCell && data && (
-          <HexagonDetails
-            cell={selectedCell}
-            example={data.example}
-            onClose={close}
-            onTest={testHere}
-            comparisonMoney={layer === "comparison" ? mapMoney : undefined}
-          />
-        )}
-      </div>
-      {data && (
-        <div className="space-y-3 text-[12.5px] text-muted-foreground">
-          <Legend cells={data.cells} layer={layer} />
-          <p className="flex flex-wrap items-center gap-2">
-            <SourceLabel
-              source={
-                layer === "comparison" ? "calculated" : LAYERS[layer].predicted ? "predicted" : "reference"
-              }
-            />
-            Colours: {LAYERS[layer].meaning}, if the flat you described stood in that hexagon.
-          </p>
-          <Origin grid={data} layer={layer} />
-        </div>
-      )}
+      </UpdatePanel>
     </section>
   );
 }

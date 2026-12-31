@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { FlatForm } from "@/components/app/flat-form";
-import { SimilarFlats } from "@/components/app/similar-flats";
 import { ResultsLoading, SimulatorResults } from "@/components/app/simulator-results";
 
 const TITLE = "What would this flat earn?";
@@ -19,14 +18,9 @@ export default function SimulatePage() {
         >
           <FlatForm />
         </Suspense>
-        <div className="min-w-0 space-y-6">
-          <Suspense fallback={<ResultsLoading />}>
-            <SimulatorResults />
-          </Suspense>
-          <Suspense>
-            <SimilarFlats />
-          </Suspense>
-        </div>
+        <Suspense fallback={<ResultsLoading />}>
+          <SimulatorResults />
+        </Suspense>
       </div>
     </div>
   );

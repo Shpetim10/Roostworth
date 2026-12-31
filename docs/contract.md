@@ -11,6 +11,7 @@ The app sends a flat, the prediction service answers with numbers. This page say
 - Every answer says whether it is example data, which model version made it and how recent the data is.
 - Every field is always sent. Empty (`null`) means "not known" or "does not apply".
 - Wrong input gets an error that names the field, such as `flat.guests`. A field we do not know is refused, so a purchase price can never slip in.
+- Every other failure has the same form, also a crash of the service (`service_error`) and a service that does not run (`service_unavailable`).
 - Real flats appear without an id, at a position rounded to about 100 m.
 
 ## What the app sends

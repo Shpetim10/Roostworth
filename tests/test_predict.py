@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from time import perf_counter
 
@@ -398,3 +399,15 @@ def test_an_answer_is_fast(client, send, seconds):
         send(client, {"guests": guests})
         times.append(perf_counter() - start)
     assert sorted(times)[2] < seconds  # the middle one, because the laptop may be busy for a moment
+
+
+@pytest.mark.skipif("CI" in os.environ, reason="the limit is for our laptops, GitHub's computers are slower")
+def test_questions_asked_at_once_do_not_slow_each_other_down(client):
+    """The Simulator asks for the prediction and the months together. With a thread per processor for each
+    question, these eight took more than five seconds."""
+    questions = [(send, {"guests": guests}) for guests in range(1, 5) for send in (ask, ask_season)]
+    start = perf_counter()
+    with ThreadPoolExecutor(len(questions)) as pool:
+        together = list(pool.map(lambda question: question[0](client, question[1]), questions))
+    assert perf_counter() - start < 2
+    assert together == [send(client, flat) for send, flat in questions]
