@@ -13,18 +13,19 @@ import pandas as pd
 import pytest
 
 import train
-from ml import europe, ranges, split, tirana
+from ml import europe, ranges, season, split, tirana
 from ml.baseline import VALIDATION, look_up_baseline, predict_baseline
 from ml.contract import CURRENCY, TEST_CELLS
 from ml.europe import BEST_PARAMS, SIMILAR_CITIES
 from ml.features import FEATURE_LIST, FEATURES
 from ml.income import income_range, incomes_of_the_app
-from ml.load import PLACES
+from ml.load import CALENDAR, PLACES
 from ml.reasons import explain_rate
 from ml.split import DISTANCE_ZONES
 from ml.trained import predict_ranges
 from ml.zones import RENT_ZONES
 from tests.test_europe import INPUTS, city
+from tests.test_season import calendar_of
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 EUR_PER_USD = 0.5
@@ -72,6 +73,7 @@ def write(root, tirana_table):
     table = pd.concat([tirana_table, *others], ignore_index=True)
     typical = table.groupby(["is_tirana", "country", "city"])["distance_km"].transform("median")
     table["distance_relative"] = table["distance_km"] / typical
+    calendar, table["nights_share"] = calendar_of(table, SOURCES)
     table["income_usd"] = table["rate_usd"] * table["nights_share"] * 365
     files = {
         FEATURE_LIST: {"every_city": INPUTS, "tirana_only": ["zone_rent_level"]},
@@ -98,24 +100,33 @@ def write(root, tirana_table):
     for path, content in files.items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text(json.dumps(content), encoding="utf-8")
-    for path in (PLACES, RENT_ZONES):  # the real ones, they are in Git and say nothing about a flat
+    for path in (
+        PLACES,
+        RENT_ZONES,
+        season.INSTAT,
+    ):  # the real ones, they are in Git and say nothing about a flat
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_bytes((REPOSITORY / path).read_bytes())
     table.to_parquet(root / FEATURES, index=False)
+    (root / CALENDAR).parent.mkdir(parents=True, exist_ok=True)
+    calendar.to_parquet(root / CALENDAR, index=False)
     return root
 
 
 def answers(models, flats):
     """Everything the saved files can say about these flats."""
-    price, nights, around = (joblib.load(models / file) for file in train.FILES.values())
+    price, nights, around, months = (joblib.load(models / file) for file in train.FILES.values())
     step_1 = price.step_1[price.option["step_1"]]
     reasons = [
         explain_rate(step_1, price.correction, price.option, price.averages, flats.loc[[number]], EUR_PER_USD)
         for number in flats.index
     ]
     steps = [{"base": base} | {step["label"]: step["euros"] for step in steps} for base, steps in reasons]
+    year = predict_ranges(price, nights, around, flats)
+    by_month = months.predict(year["rate"]["likely"], year["nights"]["likely"])
     return {
-        **predict_ranges(price, nights, around, flats),
+        **year,
+        **{f"{name} {end}": table for name, ends in by_month.items() for end, table in ends.items()},
         "baseline": look_up_baseline(price.baseline, flats),
         "reasons": pd.DataFrame(steps),
     }
@@ -136,6 +147,7 @@ def closed(*_):
 def few_alphas():
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(tirana, "ALPHAS", [10, 1000])  # fewer than in reality, to save time
+        patch.setattr(season, "CANDIDATES", [("random_forest", {"min_samples_leaf": 100})])
         patch.setattr(split, "load_test", closed)
         patch.delenv("FINAL_TEST", raising=False)
         yield
@@ -146,6 +158,7 @@ def trained(tmp_path_factory, few_alphas):
     """A folder with the made-up tables, the measured ranges and the saved models."""
     root = write(tmp_path_factory.mktemp("trained"), tirana_flats())
     ranges.measure_coverage(root)
+    season.measure_season(root)
     train.train(root)
     return root
 
@@ -202,7 +215,7 @@ def test_the_test_half_stays_closed(root, trained, asked):
 
 def test_the_saved_models_are_the_measured_ones(trained, asked):
     """The same predictions as the functions behind the scores, and the ranges with the same widening."""
-    price, nights, around = (joblib.load(trained / train.MODELS / file) for file in train.FILES.values())
+    price, nights, around, _ = (joblib.load(trained / train.MODELS / file) for file in train.FILES.values())
     # With both versions of step 1, because the errors come from folds that choose between them again.
     known = tirana.add_step_1(split.load_tuning(trained), europe.train_price(trained))
     known = tirana.add_step_1_nights(known, europe.train_nights(trained))
@@ -246,7 +259,7 @@ def test_ranges_are_in_order(trained, asked):
 
 
 def test_no_single_flat_is_saved(trained):
-    price, nights, around = (joblib.load(trained / train.MODELS / file) for file in train.FILES.values())
+    price, nights, around, _ = (joblib.load(trained / train.MODELS / file) for file in train.FILES.values())
     for saved in (price, nights, around):
         assert b"secret-" not in pickle.dumps(saved)
     assert not {"flat_id", "cell", "lat", "lng", "rate_usd"} & set(around.errors)
@@ -293,6 +306,35 @@ def test_ranges_that_were_not_measured_are_not_saved(root):
     scores["ranges"]["nights"]["other_cities_level"]["widen_by"] += 0.01
     (root / VALIDATION).write_text(json.dumps(scores), encoding="utf-8")
     with pytest.raises(ValueError, match="ranges for nights.*python -m ml.ranges"):
+        train.train(root)
+    assert nothing_saved(root)
+
+
+def test_months_that_were_not_measured_are_not_saved(root):
+    scores = json.loads((root / VALIDATION).read_text(encoding="utf-8"))
+    scores["season"]["pattern"]["nights"][0] += 0.01
+    (root / VALIDATION).write_text(json.dumps(scores), encoding="utf-8")
+    with pytest.raises(ValueError, match="months for nights.*python -m ml.season"):
+        train.train(root)
+    assert nothing_saved(root)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda scores: scores.pop("season"), "no scores of the season.*python -m ml.season"),
+        (
+            lambda scores: scores["season"]["if_the_year_is_known"]["rate"].update(used="other_cities"),
+            "the model of the season beats the average month",
+        ),
+    ],
+)
+def test_a_season_that_cannot_be_saved_stops_it(root, monkeypatch, change, message):
+    scores = json.loads((root / VALIDATION).read_text(encoding="utf-8"))
+    change(scores)
+    (root / VALIDATION).write_text(json.dumps(scores), encoding="utf-8")
+    monkeypatch.setattr(train, "train_price", closed)  # it stops before any training
+    with pytest.raises(ValueError, match=message):
         train.train(root)
     assert nothing_saved(root)
 

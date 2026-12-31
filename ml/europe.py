@@ -86,13 +86,20 @@ def city_folds(flats: pd.DataFrame) -> pd.Series:
 
 
 def fit_model(
-    flats: pd.DataFrame, target: pd.Series, model: str, settings: dict, inputs: list[str]
+    flats: pd.DataFrame,
+    target: pd.Series,
+    model: str,
+    settings: dict,
+    inputs: list[str],
+    weights: pd.Series | None = None,
 ) -> Pipeline:
-    """A model of the target learned from these flats. It stops if one of them is in Tirana."""
+    """A model of the target learned from these flats. It stops if one of them is in Tirana. Without other
+    weights, every city counts the same."""
     if in_box(flats["lat"], flats["lng"]).any():
         raise ValueError("a Tirana flat is among the other cities")
     pipeline = build_pipeline(model, settings, inputs)
-    return pipeline.fit(flats, target, model__sample_weight=city_weights(flats))
+    weights = city_weights(flats) if weights is None else weights
+    return pipeline.fit(flats, target, model__sample_weight=weights)
 
 
 def fit_price(flats: pd.DataFrame, model: str, settings: dict, inputs: list[str]) -> Pipeline:

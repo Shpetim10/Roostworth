@@ -1277,5 +1277,287 @@
         "typical_width_in_the_app_eur": 10700.5
       }
     }
+  },
+  "season": {
+    "flats": 123,
+    "cells": 10,
+    "folds": 5,
+    "pattern": {
+      "nights": [
+        0.5212,
+        0.9447,
+        0.8805,
+        0.9544,
+        1.1006,
+        1.2647,
+        1.23,
+        1.2799,
+        1.2577,
+        1.0946,
+        0.7973,
+        0.6778
+      ],
+      "rate": [
+        0.9478,
+        0.8511,
+        0.85,
+        0.9014,
+        0.9983,
+        1.0601,
+        1.0704,
+        1.0804,
+        1.0352,
+        1.0108,
+        1.0084,
+        0.9893
+      ]
+    },
+    "on_other_cities": {
+      "flats": 1376,
+      "cities": 6,
+      "only_the_level_of_each_city": {
+        "nights_error_points": 15.28,
+        "rate_error_percent": 8.93
+      },
+      "tried": [
+        {
+          "model": "hist_gradient_boosting",
+          "max_iter": 30,
+          "min_samples_leaf": 50,
+          "nights_error_points": 15.32,
+          "rate_error_percent": 8.81
+        },
+        {
+          "model": "hist_gradient_boosting",
+          "max_iter": 30,
+          "min_samples_leaf": 300,
+          "nights_error_points": 15.32,
+          "rate_error_percent": 8.82
+        },
+        {
+          "model": "hist_gradient_boosting",
+          "max_iter": 100,
+          "min_samples_leaf": 50,
+          "nights_error_points": 15.41,
+          "rate_error_percent": 8.9
+        },
+        {
+          "model": "hist_gradient_boosting",
+          "max_iter": 100,
+          "min_samples_leaf": 300,
+          "nights_error_points": 15.38,
+          "rate_error_percent": 8.82
+        },
+        {
+          "model": "random_forest",
+          "min_samples_leaf": 20,
+          "max_features": 0.33,
+          "nights_error_points": 15.3,
+          "rate_error_percent": 8.78
+        },
+        {
+          "model": "random_forest",
+          "min_samples_leaf": 100,
+          "max_features": 0.33,
+          "nights_error_points": 15.29,
+          "rate_error_percent": 8.82
+        }
+      ]
+    },
+    "chosen": {
+      "nights": {
+        "model": "random_forest",
+        "min_samples_leaf": 100,
+        "max_features": 0.33
+      },
+      "rate": {
+        "model": "random_forest",
+        "min_samples_leaf": 20,
+        "max_features": 0.33
+      }
+    },
+    "if_the_year_is_known": {
+      "nights": {
+        "every_month_alike": {
+          "error_points": {
+            "value": 17.47,
+            "low": 15.97,
+            "high": 20.48
+          }
+        },
+        "tirana_pattern": {
+          "error_points": {
+            "value": 16.1,
+            "low": 14.72,
+            "high": 19.36
+          }
+        },
+        "other_cities": {
+          "error_points": {
+            "value": 16.06,
+            "low": 14.67,
+            "high": 19.38
+          }
+        },
+        "gain_of_the_model": {
+          "value": 0.04,
+          "low": -0.03,
+          "high": 0.12
+        },
+        "used": "tirana_pattern"
+      },
+      "rate": {
+        "every_month_alike": {
+          "error_percent": {
+            "value": 9.74,
+            "low": 7.77,
+            "high": 10.89
+          }
+        },
+        "tirana_pattern": {
+          "error_percent": {
+            "value": 8.64,
+            "low": 7.8,
+            "high": 8.99
+          }
+        },
+        "other_cities": {
+          "error_percent": {
+            "value": 8.5,
+            "low": 7.62,
+            "high": 8.9
+          }
+        },
+        "gain_of_the_model": {
+          "value": 0.14,
+          "low": -0.15,
+          "high": 0.33
+        },
+        "used": "tirana_pattern"
+      }
+    },
+    "aim_percent": 80.0,
+    "ranges": {
+      "nights": {
+        "coverage_percent": {
+          "value": 83.27,
+          "low": 75.85,
+          "high": 88.18
+        },
+        "coverage_of_each": {
+          "1": 83.7,
+          "2": 82.9,
+          "3": 85.4,
+          "4": 79.7,
+          "5": 82.9,
+          "6": 80.5,
+          "7": 82.1,
+          "8": 81.3,
+          "9": 85.4,
+          "10": 87.8,
+          "11": 86.2,
+          "12": 81.3
+        },
+        "typical_width_points": 81.1,
+        "error_points": {
+          "value": 26.04,
+          "low": 24.42,
+          "high": 28.6
+        }
+      },
+      "rate": {
+        "coverage_percent": {
+          "value": 76.25,
+          "low": 59.42,
+          "high": 81.64
+        },
+        "coverage_of_each": {
+          "1": 69.0,
+          "2": 75.8,
+          "3": 76.9,
+          "4": 81.8,
+          "5": 78.0,
+          "6": 79.8,
+          "7": 80.0,
+          "8": 82.4,
+          "9": 79.0,
+          "10": 74.1,
+          "11": 84.5,
+          "12": 67.5
+        },
+        "typical_width_eur": 33.4,
+        "error_eur": {
+          "value": 15.4,
+          "low": 10.32,
+          "high": 28.29
+        }
+      },
+      "income": {
+        "coverage_percent": {
+          "value": 82.25,
+          "low": 76.02,
+          "high": 85.97
+        },
+        "coverage_of_each": {
+          "1": 85.4,
+          "2": 82.9,
+          "3": 83.7,
+          "4": 82.1,
+          "5": 80.5,
+          "6": 78.9,
+          "7": 82.1,
+          "8": 80.5,
+          "9": 82.9,
+          "10": 82.9,
+          "11": 86.2,
+          "12": 78.9
+        },
+        "typical_width_eur": 1171.9,
+        "error_eur": {
+          "value": 457.9,
+          "low": 385.68,
+          "high": 490.54
+        }
+      },
+      "seasons": {
+        "coverage_percent": {
+          "value": 77.24,
+          "low": 65.82,
+          "high": 84.12
+        },
+        "coverage_of_each": {
+          "winter": 74.0,
+          "summer": 80.5
+        },
+        "typical_width_eur": 3139.8,
+        "error_eur": {
+          "value": 1118.52,
+          "low": 875.64,
+          "high": 1216.9
+        }
+      }
+    },
+    "instat": {
+      "albania": [
+        0.31,
+        0.32,
+        0.36,
+        0.6,
+        0.81,
+        1.51,
+        2.23,
+        2.74,
+        1.49,
+        0.7,
+        0.51,
+        0.37
+      ],
+      "correlation": 0.78,
+      "rank_correlation": 0.92,
+      "summer_share_percent": {
+        "albania": 54.6,
+        "tirana": 31.7
+      }
+    }
   }
 }

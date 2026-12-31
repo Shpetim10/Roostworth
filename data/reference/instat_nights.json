@@ -1,0 +1,22 @@
+{
+  "country": "Albania",
+  "nights": {
+    "2025-02": 240018,
+    "2025-03": 293744,
+    "2025-04": 475233,
+    "2025-05": 671231,
+    "2025-06": 1201253,
+    "2025-07": 1839778,
+    "2025-08": 2263355,
+    "2025-09": 1189483,
+    "2025-10": 573215,
+    "2025-11": 404055,
+    "2025-12": 303555,
+    "2026-01": 254775
+  },
+  "meaning": "Nights spent by residents and non-residents in registered accommodation in all of Albania, coast included. Mostly hotels, and private flats only if they are registered",
+  "months": "The same 12 months as the Tirana flats that come from Kaggle",
+  "table": "Nights spent at tourist accommodation establishments, TU404",
+  "source": "https://databaza.instat.gov.al:8083/pxweb/en/DST/START__TU__TU4__TU41/TU404/",
+  "read_on": "2026-12-31"
+}

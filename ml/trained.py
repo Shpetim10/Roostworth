@@ -1,11 +1,11 @@
 """The objects that train.py saves and the prediction service loads. They live here and not in train.py,
 because a saved object can only be loaded where its class can be imported.
 
-None of them holds a row of a single flat. The range of the income needs the price and nights errors of the
-tuning flats, but without ids, positions or real values.
+None of them holds a row of a single flat. The ranges of the income and of the months need the price and
+nights errors of the tuning flats, but without ids, positions or real values.
 
 Input: flats with the inputs of ml/feature_list.json, their distance zone and zone_rent_level.
-Output: low, likely and high rate, nights and income per flat, in dollars.
+Output: low, likely and high rate, nights and income per flat, for the year and for each month, in dollars.
 """
 
 from dataclasses import dataclass
@@ -17,11 +17,17 @@ from sklearn.pipeline import Pipeline
 from ml.income import income_range
 from ml.ranges import RANGES, distances
 from ml.reasons import Averages
+from ml.season import Months, Pattern, season_ranges, spread_year
 from ml.tirana import add_level, add_step_1, add_step_1_nights, predict_rate
 
 MODELS = Path("models")
 MANIFEST = MODELS / "manifest.json"
-FILES = {"price": "model.joblib", "nights": "nights.joblib", "ranges": "ranges.joblib"}
+FILES = {
+    "price": "model.joblib",
+    "nights": "nights.joblib",
+    "ranges": "ranges.joblib",
+    "season": "season.joblib",
+}
 HEX_TABLE = "hex_table.parquet"  # the cells of the map
 DOTS = "dots.parquet"  # the rounded positions of our Tirana flats
 SAVED = [*FILES.values(), HEX_TABLE, DOTS]
@@ -71,6 +77,19 @@ class RangeModel:
     percentiles: dict[str, dict[str, Pipeline]]
     widen_by: dict[str, float]
     errors: pd.DataFrame  # the paired errors of rate and nights, one row per pair
+
+
+@dataclass(frozen=True)
+class SeasonModel:
+    """The average month of Tirana, the same for every flat, and what turns twelve months into ranges."""
+
+    pattern: Pattern
+    errors: Months  # one row per tuning flat, one column per month
+
+    def predict(self, rate: pd.Series, nights: pd.Series) -> dict[str, dict[str, pd.DataFrame]]:
+        """The months of flats with this yearly rate and share of nights, in the currency of the rate: the
+        keys are "nights", "rate", "income" and "seasons", and in each "low", "likely" and "high"."""
+        return season_ranges(spread_year(rate, nights, self.pattern), self.errors)
 
 
 def predict_ranges(
