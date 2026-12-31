@@ -6,6 +6,7 @@
 
 1. `train.py` makes the 3 K-means groups of task 51 again and saves them in `models/clusters.joblib`: the scale of the five inputs, the average of each group, and its name, size, typical price and typical stay. No row of a single flat.
 2. A new flat goes to the group with the closest average. That is how K-means decides too: all 1,499 flats get their own group back.
+   One exception: a flat closer to the centre than any of ours counts as far away as our closest one (0.40 km).
 3. The app first asks `/predict`, then sends the predicted price to `/segment`. All panels still change together.
 
 ## Choices
@@ -15,6 +16,19 @@
 - **`train.py` stops if the groups are not the ones we named:** if `models/validation.json` recommends others, or if sizes or typical values differ.
 - **The names are in `ml/clusters.py`,** each with one sentence of description. We wrote the sentences from the numbers of tasks 51 and 52. Please read them once.
 - Below the cards the app says that not every word of a name has to fit the flat, and that an amenity that was not selected counts as missing.
+
+## The hexagon at Skanderbeg Square
+
+The groups use the logarithm of the distance, which grows without limit near the centre. Our closest tuning flat is 0.40 km from the square, but the middle of that hexagon only 0.14 km. So the distance outweighed everything else: a flat with 1 bedroom, 4 guests and 18 amenities was in "Small, many amenities" in 66 of the 67 hexagons, and in "Large, higher price" in this one.
+
+You decided that such a flat counts as far away as our closest one. No group, name or figure changes, and no pin farther out than 0.40 km. We compared 49 made-up flats with the same flats in the six hexagons around it, and count how many are in the group they have in most of these:
+
+| | Without the rule | With it |
+| --- | --- | --- |
+| Middle of the hexagon | 41 of 49 | 46 of 49 |
+| Pin on the square | 38 of 49 | 46 of 49 |
+
+The other 3 lie between two groups. These numbers were worked out once and are not saved.
 
 ## Checks
 
@@ -26,7 +40,6 @@
 
 ## Something to doubt
 
-- **Right at Skanderbeg Square the group can be wrong.** The groups use the logarithm of the distance, and that grows without limit near the centre. None of our tuning flats is closer than 200 m. A flat with 1 bedroom, 4 guests and 18 amenities is in "Small, many amenities" in 66 of the 67 hexagons, but in "Large, higher price" in the one at the square. A flat's distance could be held at that of our closest flat when it is placed. That changes no group, but it is a new rule, so it is your decision.
 - **Few ticked amenities decide a lot.** The form starts with 3 of 30, and the middle flat has about 15. So the default flat, with 2 bedrooms, lands in "Small, few amenities, lower price". From about 9 amenities it is in "Large, higher price, shorter stays".
 
 ## What failed

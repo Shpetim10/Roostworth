@@ -273,6 +273,21 @@ def test_the_saved_distance_gives_a_new_flat_its_relative_distance(trained):
     assert relative.to_numpy() == pytest.approx(known["distance_relative"].to_numpy())
 
 
+def test_a_flat_at_the_very_centre_counts_as_far_as_our_closest_one(trained, asked):
+    groups = joblib.load(trained / train.MODELS / train.FILES["groups"])
+    assert groups.closest == split.load_tuning(trained)["distance_relative"].min() > 0
+    rate = pd.Series(60.0, index=asked.index)
+
+    def placed(distance):
+        return groups.predict(asked.assign(distance_relative=distance), rate)
+
+    pd.testing.assert_frame_equal(placed(0.0), placed(groups.closest))
+    # Farther out nothing is held back.
+    away = asked.assign(distance_relative=groups.closest * 3)
+    found = groups.groups.place(clusters.describe_flats(away, rate / groups.usual_rate))
+    assert placed(groups.closest * 3)["name"].tolist() == groups.about.loc[found, "name"].tolist()
+
+
 def test_ranges_are_in_order(trained, asked):
     found = answers(trained / train.MODELS, asked)
     for target in ("rate", "nights", "income"):

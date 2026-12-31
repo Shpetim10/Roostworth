@@ -70,10 +70,10 @@ def ask_season(client, flat=None):
     return response.json()
 
 
-def ask_segment(client, flat=None, rate=None):
-    """With the price that /predict gives this flat, as the app does it. The flat is 0.9 km from the square,
-    like the middle one of ours."""
-    pin = {"lat": 41.336}
+def ask_segment(client, flat=None, rate=None, pin=None):
+    """With the price that /predict gives this flat, as the app does it. Without a pin the flat is 0.9 km from
+    the square, like the middle one of ours."""
+    pin = pin or {"lat": 41.336}
     rate = rate or ask(client, flat, pin)["rate"]["likely"]
     response = client.post("/segment", json=asked(flat, pin) | {"rate": rate})
     assert response.status_code == 200
@@ -223,6 +223,17 @@ def test_a_flat_competes_with_the_group_its_details_fit(client, flat, number):
     assert answer["size"] == group["flats"]
     assert answer["typical_rate"] == pytest.approx(group["tirana"]["rate_eur"], abs=0.051)
     assert answer["typical_stay"] == pytest.approx(group["stay_nights"], abs=0.051)
+
+
+def test_a_small_flat_at_the_square_competes_with_small_flats(client, predictor):
+    """None of our flats is that close, and there the distance alone once made it a large and dear one."""
+    flat = {"bedrooms": 1, "guests": 4, "beds": 1, "baths": 1, "amenities": names(schemas.Amenity)[:18]}
+    cell = h3.latlng_to_cell(*PIN.values(), H3_RESOLUTION)
+    for place in (
+        PIN,
+        *(dict(zip(PIN, h3.cell_to_latlng(near), strict=True)) for near in h3.grid_disk(cell)),
+    ):
+        assert ask_segment(client, flat, pin=place)["name"] == NAMES[2][0]
 
 
 def test_the_price_in_euros_counts_for_the_group(client):

@@ -101,11 +101,16 @@ class MarketModel:
 
     groups: MarketGroups
     usual_rate: float  # of Tirana, in dollars
+    closest: float  # distance_relative of the tuning flat closest to the centre
     about: pd.DataFrame  # one row per group: name, description, size, typical_rate in dollars, typical_stay
 
     def predict(self, flats: pd.DataFrame, rate: pd.Series) -> pd.DataFrame:
-        """The row of `about` for each Tirana flat, which would cost `rate` dollars per night."""
-        found = self.groups.place(describe_flats(flats, rate / self.usual_rate))
+        """The row of `about` for each Tirana flat, which would cost `rate` dollars per night.
+
+        A flat closer to the centre than any of ours counts as far away as our closest one. Otherwise the
+        logarithm of its distance would outweigh everything else we know about it."""
+        near = flats.assign(distance_relative=flats["distance_relative"].clip(lower=self.closest))
+        found = self.groups.place(describe_flats(near, rate / self.usual_rate))
         return self.about.loc[found].set_axis(flats.index)
 
 

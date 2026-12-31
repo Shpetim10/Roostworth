@@ -179,15 +179,15 @@ def train_months(flats: pd.DataFrame, measured: dict[str, list[float]], root: Pa
     return SeasonModel(pattern, errors)
 
 
-def train_groups(measured: list[dict], root: Path) -> MarketModel:
-    """The market groups we measured and named."""
+def train_groups(flats: pd.DataFrame, measured: list[dict], root: Path) -> MarketModel:
+    """The market groups we measured and named. The flats are the tuning half."""
     groups, usual_rate, about, described = train_market(root)
     if described != measured:
         raise ValueError(
             f"the market groups differ from those in {VALIDATION}. The data or the code have changed since "
             "the scores. Run: python -m ml.clusters, and check that the names still fit"
         )
-    return MarketModel(groups, usual_rate, about)
+    return MarketModel(groups, usual_rate, float(flats["distance_relative"].min()), about)
 
 
 def train(root: Path = Path(".")) -> dict:
@@ -213,7 +213,7 @@ def train(root: Path = Path(".")) -> dict:
         "nights": NightsModel(step_1_nights["europe"], nights_level(flats)),
         "ranges": train_ranges(flats, measured, root),
         "season": train_months(flats, months, root),
-        "groups": train_groups(groups, root),
+        "groups": train_groups(flats, groups, root),
     }
     hex_table, dots = build_map_tables(root, models["price"].typical_km)
 
