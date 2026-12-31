@@ -1,15 +1,27 @@
-"""Group flats by booking rhythm: the twelve monthly shares of nights, divided by the flat's own average.
+"""Group flats by rhythm and by market.
+
+RHYTHM is the twelve monthly shares of nights, divided by the flat's own average.
 K-means and Ward make 2 to 6 groups. Each is repeated on 50 resamples of the flats, and counts as stable if
 the groups agree with the first ones by 0.8 or more on the adjusted Rand index (1 is the same, 0 is chance).
 
 If nothing is stable, a simple rule takes over: the share of nights in June to August. It is one number for
 Tirana and for each distance zone, not a group per flat, because a flat does not keep its rhythm: the check
 on the flats that also have a later year shows it. The comparison is repeated for busier flats, because there
-the groups do look stable. The groups have numbers, not names. Group 1 has the least summer.
+the groups do look stable. Group 1 has the least summer.
 
-Input: the tuning half and the flats of the city-break cities, with their calendars.
-Output: the comparison, the groups, how the tuning flats spread over them, the check on the next year and the
-summer share of Tirana, in models/validation.json.
+MARKET is what is known for a new flat: price relative to the city, bedrooms, guests, number of amenities and
+relative distance to the centre. K-means and a Gaussian mixture make 3 to 6 groups, with the same check on
+more resamples, because two candidates lie close to the limit. Bedrooms are whole numbers, so a mixture can
+look stable by only counting them. Groups that agree with the bedroom count by 0.8 or more are therefore not
+recommended. If nothing is left, the bedroom count is used. Group 1 is the cheapest. The length of a stay is
+unknown for a new flat, so it only describes the groups.
+
+The groups have numbers, not names.
+
+Input: the tuning half and the flats of the city-break cities, with their calendars, and the length of a stay
+from the city files.
+Output: both comparisons, the groups, how the tuning flats spread over them, the check on the next year, the
+summer share of Tirana and the check with predicted prices, in models/validation.json.
 """
 
 import json
@@ -18,15 +30,22 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.cluster import AgglomerativeClustering, KMeans
+from sklearn.impute import SimpleImputer
 from sklearn.metrics import adjusted_rand_score
+from sklearn.mixture import GaussianMixture
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 from ml.baseline import save_scores
-from ml.contract import last_months, read_table
-from ml.europe import city_of, load_versions
-from ml.load import CALENDAR, SOURCES
+from ml.contract import CURRENCY, last_months, read_table
+from ml.europe import city_of, load_versions, train_price
+from ml.features import AMENITY_COLUMNS
+from ml.income import PRICE_VERSION
+from ml.load import CALENDAR, LISTINGS, SOURCES
+from ml.ranges import held_back, settle_again, versions
 from ml.season import DAYS, MONTHS, SEASONS, load_months
 from ml.split import DISTANCE_ZONES, load_tuning, many_city_sources
-from ml.tirana import draw_cells
+from ml.tirana import add_step_1, draw_cells
 
 SEED = 42
 MIN_NIGHTS_SHARE = 0.1  # with fewer bookings, a few stays make the whole rhythm
@@ -37,6 +56,11 @@ RESAMPLES = 50
 STABLE = 0.8
 RULE = "summer_share"
 SUMMER = SEASONS["summer"]
+MARKET_METHODS = ["kmeans", "gaussian_mixture"]
+MARKET_GROUPS = range(3, 7)
+MARKET_RESAMPLES = 400  # 50 leave the stability uncertain by about 0.03, too much close to the limit
+MOST_BEDROOMS = 3  # larger flats count together
+CLOSEST = 0.05  # of the typical distance, so that the logarithm stays finite at the very centre
 EVEN_SUMMER = float(DAYS[SUMMER].sum() / DAYS.sum())  # June to August if every day of the year is alike
 
 
@@ -54,14 +78,16 @@ def divide(rhythms: np.ndarray, method: str, groups: int) -> np.ndarray:
     """The group of each flat, with numbers in no special order."""
     if method == "kmeans":
         return KMeans(groups, n_init=20, random_state=SEED).fit_predict(rhythms)
+    if method == "gaussian_mixture":
+        return GaussianMixture(groups, n_init=5, random_state=SEED).fit_predict(rhythms)
     return AgglomerativeClustering(groups, linkage="ward").fit_predict(rhythms)
 
 
-def stability(rhythms: np.ndarray, method: str, groups: int) -> dict[str, float]:
-    """How well the groups agree with those made from a resample, over 50 resamples. Flats are drawn with
+def stability(rhythms: np.ndarray, method: str, groups: int, resamples: int = RESAMPLES) -> dict[str, float]:
+    """How well the groups agree with those made from a resample, on average. Flats are drawn with
     replacement, as many as there are. Each drawn flat is compared once."""
     first, random, found = divide(rhythms, method, groups), np.random.default_rng(SEED), []
-    for _ in range(RESAMPLES):
+    for _ in range(resamples):
         drawn = random.integers(0, len(rhythms), len(rhythms))
         flats, places = np.unique(drawn, return_index=True)
         found.append(adjusted_rand_score(first[flats], divide(rhythms[drawn], method, groups)[places]))
@@ -207,6 +233,170 @@ def load_next_year(flats: pd.DataFrame, root: Path = Path(".")) -> pd.DataFrame:
     return nights.set_index(pd.Index(places[nights.index]))
 
 
+# Groups by market
+
+
+def market_inputs(flats: pd.DataFrame, rate: pd.Series | None = None) -> pd.DataFrame:
+    """The five inputs. Price, guests and distance are logarithms, because twice as much should count the same
+    everywhere. The price is relative to the median real price of the flat's city, for Tirana that of the
+    tuning half. `rate` puts predicted prices in place of the real ones."""
+    real = flats["rate_usd"].astype("float64")
+    typical = real.groupby(city_of(flats)).transform("median")
+    return pd.DataFrame(
+        {
+            "price": np.log((real if rate is None else rate) / typical),
+            "bedrooms": flats["bedrooms"],
+            "guests": np.log(flats["guests"]),
+            "amenities": flats[list(AMENITY_COLUMNS)].sum(axis=1, min_count=1),
+            "distance": np.log(flats["distance_relative"].clip(lower=CLOSEST)),
+        }
+    ).astype("float64")
+
+
+def fit_scale(inputs: pd.DataFrame) -> Pipeline:
+    """Fills an unknown value with the middle one, and gives every input the same weight."""
+    return make_pipeline(SimpleImputer(strategy="median"), StandardScaler()).fit(inputs)
+
+
+def bedroom_groups(flats: pd.DataFrame) -> pd.Series:
+    """The simple rule: studio, one, two, and three or more bedrooms, as groups 1 to 4."""
+    bedrooms = flats["bedrooms"].fillna(flats["bedrooms"].median())
+    return bedrooms.clip(upper=MOST_BEDROOMS).astype(int) + 1
+
+
+def by_price(groups: np.ndarray, inputs: pd.DataFrame) -> pd.Series:
+    """The groups numbered from 1, the cheapest first."""
+    numbers = pd.Series(groups, index=inputs.index)
+    return numbers.map(inputs["price"].groupby(numbers).mean().rank().astype(int))
+
+
+def recommend(tried: list[dict]) -> dict | None:
+    """The most stable candidate that says more than the number of bedrooms, or nothing."""
+    good = [one for one in tried if one["stability"] >= STABLE and one["like_bedroom_count"] < STABLE]
+    return max(good, key=lambda candidate: candidate["stability"], default=None)
+
+
+def middle(values: pd.Series, digits: int = 1) -> float | None:
+    """The median, or nothing if no value is known."""
+    return round(float(values.median()), digits) if values.notna().any() else None
+
+
+def describe_market(
+    groups: pd.Series, flats: pd.DataFrame, inputs: pd.DataFrame, stay: pd.Series, eur_per_usd: float
+) -> list[dict]:
+    """Size, the typical Tirana flat of each group, the length of a stay, and what sets the group apart: how
+    far its average lies from that of all flats, in standard deviations."""
+    apart = pd.DataFrame(fit_scale(inputs).transform(inputs), index=inputs.index, columns=inputs.columns)
+    result = []
+    for number, own in flats.groupby(groups):
+        here = own[own["is_tirana"]]
+        rate = here["rate_usd"] * eur_per_usd
+        result.append(
+            {
+                "group": int(number),
+                "flats": len(own),
+                "percent": round(len(own) / len(flats) * 100, 1),
+                "tuning_flats": len(here),
+                "tirana": {
+                    "rate_eur": middle(rate),
+                    "rate_eur_middle_half": [round(float(rate.quantile(q)), 1) for q in (0.25, 0.75)],
+                    "bedrooms": middle(here["bedrooms"]),
+                    "guests": middle(here["guests"]),
+                    "amenities": middle(inputs.loc[here.index, "amenities"]),
+                    "distance_km": middle(here["distance_km"], 2),
+                    "stay_nights": middle(stay[here.index]),
+                    "flats_with_known_stay": int(stay[here.index].notna().sum()),
+                },
+                "stay_nights": middle(stay[own.index]),
+                "flats_with_known_stay": int(stay[own.index].notna().sum()),
+                "apart": {
+                    name: round(float(value), 2) for name, value in apart.loc[own.index].mean().items()
+                },
+            }
+        )
+    return result
+
+
+def group_market(flats: pd.DataFrame, stay: pd.Series, eur_per_usd: float) -> tuple[dict, pd.Series]:
+    """The comparison of all candidates, the recommended groups and those of the bedroom count. Also returns
+    the recommended group of each flat."""
+    inputs, rule = market_inputs(flats), bedroom_groups(flats)
+    values = fit_scale(inputs).transform(inputs)
+    tried = [
+        {
+            "method": method,
+            "groups": groups,
+            **stability(values, method, groups, MARKET_RESAMPLES),
+            "like_bedroom_count": round(float(adjusted_rand_score(rule, found)), 3),
+            "smallest_group": int(np.unique(found, return_counts=True)[1].min()),
+        }
+        for method in MARKET_METHODS
+        for groups in MARKET_GROUPS
+        for found in [divide(values, method, groups)]
+    ]
+    chosen = recommend(tried)
+    labels = by_price(divide(values, chosen["method"], chosen["groups"]), inputs) if chosen else rule
+    return {
+        "stable_from": STABLE,
+        "resamples": MARKET_RESAMPLES,
+        "flats": len(flats),
+        "cities": int(city_of(flats).nunique()),
+        "tuning_flats": int(flats["is_tirana"].sum()),
+        "tried": tried,
+        "recommended": f"{chosen['method']}_{chosen['groups']}" if chosen else "bedroom_count",
+        "groups": describe_market(labels, flats, inputs, stay, eur_per_usd),
+        "bedroom_count": describe_market(rule, flats, inputs, stay, eur_per_usd),
+    }, labels
+
+
+def check_predicted_price(flats: pd.DataFrame, groups: pd.Series, rate: pd.Series) -> dict[str, float]:
+    """How many tuning flats stay in their group if their price is predicted, as for a new flat. Each goes to
+    the group with the closest average, which is how K-means decides."""
+    inputs = market_inputs(flats)
+    scale = fit_scale(inputs)
+    centres = pd.DataFrame(scale.transform(inputs), index=flats.index).groupby(groups).mean()
+    new = scale.transform(
+        market_inputs(flats, flats["rate_usd"].astype("float64").where(~flats["is_tirana"], rate))
+    )
+    away = ((new[:, None] - centres.to_numpy()[None]) ** 2).sum(axis=-1)
+    found = pd.Series(centres.index.to_numpy()[away.argmin(axis=1)], index=flats.index)[flats["is_tirana"]]
+    real = groups[flats["is_tirana"]]
+    chance = sum((real == number).mean() * (found == number).mean() for number in centres.index)
+    return {
+        "same_group_percent": round(float((real == found).mean() * 100), 1),
+        "same_group_by_chance_percent": round(float(chance * 100), 1),
+    }
+
+
+def load_stay(flats: pd.DataFrame, root: Path = Path(".")) -> pd.Series:
+    """The average length of a stay in nights, from the city files. Empty for flats that are not in them."""
+    listings = read_table(root / LISTINGS, ["flat_id", "ttm_avg_length_of_stay"])
+    known = listings[listings["flat_id"].isin(flats["flat_id"])].dropna().drop_duplicates("flat_id")
+    return flats["flat_id"].map(known.set_index("flat_id")["ttm_avg_length_of_stay"]).astype("float64")
+
+
+def predict_tuning_rate(root: Path = Path(".")) -> pd.Series:
+    """The rate in dollars that the price model gives each tuning flat without having seen its fold."""
+    tuning = add_step_1(load_tuning(root), train_price(root))
+    found = held_back(tuning, settle_again(versions(root)["rate"][PRICE_VERSION]))
+    return found.set_axis(tuning["flat_id"])
+
+
+def measure_market(root: Path = Path(".")) -> dict:
+    """Compare the groups on the real flats, check them with predicted prices, and save the result."""
+    flats = pd.concat([load_tuning(root), load_versions(root)["similar"]], ignore_index=True)
+    eur_per_usd = json.loads((root / CURRENCY).read_text(encoding="utf-8"))["eur_per_usd"]
+    scores, groups = group_market(flats, load_stay(flats, root), eur_per_usd)
+    if scores["recommended"] != "bedroom_count":
+        rate = flats["flat_id"].map(predict_tuning_rate(root)).astype("float64")
+        scores["with_predicted_price"] = check_predicted_price(flats, groups, rate)
+    save_scores(root, "market", scores)
+    return scores
+
+
+# Save and show
+
+
 def measure_rhythms(root: Path = Path(".")) -> dict:
     """Compare the groups on the real flats, work out the summer of Tirana, and save the result."""
     flats, tuning = load_flats(root), load_tuning(root)
@@ -240,5 +430,15 @@ def print_groups(scores: dict) -> None:
         print(RULE, area, summer)
 
 
+def print_market(scores: dict) -> None:
+    print(f"\nmarket: {scores['flats']} flats, {scores['tuning_flats']} from the tuning half of Tirana")
+    print(pd.DataFrame(scores["tried"]).to_string(index=False))
+    for name in ("groups", "bedroom_count"):
+        print(f"\n{scores['recommended'] + ', recommended' if name == 'groups' else name}")
+        print(pd.json_normalize(scores[name]).set_index("group").T.to_string())
+    print("with predicted prices", scores.get("with_predicted_price"))
+
+
 if __name__ == "__main__":
     print_groups(measure_rhythms())
+    print_market(measure_market())

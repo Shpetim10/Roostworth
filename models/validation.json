@@ -1909,5 +1909,283 @@
         }
       }
     }
+  },
+  "market": {
+    "stable_from": 0.8,
+    "resamples": 400,
+    "flats": 1499,
+    "cities": 7,
+    "tuning_flats": 123,
+    "tried": [
+      {
+        "method": "kmeans",
+        "groups": 3,
+        "stability": 0.835,
+        "resamples_at_0.8_percent": 70.8,
+        "like_bedroom_count": 0.237,
+        "smallest_group": 339
+      },
+      {
+        "method": "kmeans",
+        "groups": 4,
+        "stability": 0.786,
+        "resamples_at_0.8_percent": 51.5,
+        "like_bedroom_count": 0.17,
+        "smallest_group": 289
+      },
+      {
+        "method": "kmeans",
+        "groups": 5,
+        "stability": 0.566,
+        "resamples_at_0.8_percent": 6.2,
+        "like_bedroom_count": 0.145,
+        "smallest_group": 227
+      },
+      {
+        "method": "kmeans",
+        "groups": 6,
+        "stability": 0.57,
+        "resamples_at_0.8_percent": 10.2,
+        "like_bedroom_count": 0.178,
+        "smallest_group": 70
+      },
+      {
+        "method": "gaussian_mixture",
+        "groups": 3,
+        "stability": 0.43,
+        "resamples_at_0.8_percent": 33.5,
+        "like_bedroom_count": 0.156,
+        "smallest_group": 240
+      },
+      {
+        "method": "gaussian_mixture",
+        "groups": 4,
+        "stability": 0.815,
+        "resamples_at_0.8_percent": 73.0,
+        "like_bedroom_count": 1.0,
+        "smallest_group": 85
+      },
+      {
+        "method": "gaussian_mixture",
+        "groups": 5,
+        "stability": 0.958,
+        "resamples_at_0.8_percent": 90.2,
+        "like_bedroom_count": 0.998,
+        "smallest_group": 18
+      },
+      {
+        "method": "gaussian_mixture",
+        "groups": 6,
+        "stability": 0.712,
+        "resamples_at_0.8_percent": 23.8,
+        "like_bedroom_count": 0.647,
+        "smallest_group": 5
+      }
+    ],
+    "recommended": "kmeans_3",
+    "groups": [
+      {
+        "group": 1,
+        "flats": 613,
+        "percent": 40.9,
+        "tuning_flats": 46,
+        "tirana": {
+          "rate_eur": 38.0,
+          "rate_eur_middle_half": [
+            33.5,
+            44.9
+          ],
+          "bedrooms": 1.0,
+          "guests": 2.0,
+          "amenities": 12.0,
+          "distance_km": 0.89,
+          "stay_nights": 4.2,
+          "flats_with_known_stay": 10
+        },
+        "stay_nights": 5.0,
+        "flats_with_known_stay": 118,
+        "apart": {
+          "price": -0.59,
+          "bedrooms": -0.58,
+          "guests": -0.77,
+          "amenities": -0.7,
+          "distance": -0.22
+        }
+      },
+      {
+        "group": 2,
+        "flats": 547,
+        "percent": 36.5,
+        "tuning_flats": 47,
+        "tirana": {
+          "rate_eur": 48.4,
+          "rate_eur_middle_half": [
+            39.9,
+            54.2
+          ],
+          "bedrooms": 1.0,
+          "guests": 3.0,
+          "amenities": 17.0,
+          "distance_km": 0.9,
+          "stay_nights": 4.8,
+          "flats_with_known_stay": 15
+        },
+        "stay_nights": 5.4,
+        "flats_with_known_stay": 81,
+        "apart": {
+          "price": -0.11,
+          "bedrooms": -0.12,
+          "guests": 0.14,
+          "amenities": 0.63,
+          "distance": 0.44
+        }
+      },
+      {
+        "group": 3,
+        "flats": 339,
+        "percent": 22.6,
+        "tuning_flats": 30,
+        "tirana": {
+          "rate_eur": 79.8,
+          "rate_eur_middle_half": [
+            67.2,
+            110.1
+          ],
+          "bedrooms": 2.0,
+          "guests": 5.0,
+          "amenities": 15.5,
+          "distance_km": 0.91,
+          "stay_nights": 3.4,
+          "flats_with_known_stay": 6
+        },
+        "stay_nights": 3.6,
+        "flats_with_known_stay": 66,
+        "apart": {
+          "price": 1.24,
+          "bedrooms": 1.24,
+          "guests": 1.15,
+          "amenities": 0.26,
+          "distance": -0.31
+        }
+      }
+    ],
+    "bedroom_count": [
+      {
+        "group": 1,
+        "flats": 166,
+        "percent": 11.1,
+        "tuning_flats": 2,
+        "tirana": {
+          "rate_eur": 35.6,
+          "rate_eur_middle_half": [
+            34.5,
+            36.7
+          ],
+          "bedrooms": 0.0,
+          "guests": 2.0,
+          "amenities": 17.5,
+          "distance_km": 1.11,
+          "stay_nights": null,
+          "flats_with_known_stay": 0
+        },
+        "stay_nights": 4.0,
+        "flats_with_known_stay": 35,
+        "apart": {
+          "price": -0.63,
+          "bedrooms": -1.59,
+          "guests": -0.84,
+          "amenities": -0.45,
+          "distance": -0.01
+        }
+      },
+      {
+        "group": 2,
+        "flats": 876,
+        "percent": 58.4,
+        "tuning_flats": 81,
+        "tirana": {
+          "rate_eur": 43.0,
+          "rate_eur_middle_half": [
+            37.0,
+            49.9
+          ],
+          "bedrooms": 1.0,
+          "guests": 3.0,
+          "amenities": 15.0,
+          "distance_km": 0.89,
+          "stay_nights": 5.0,
+          "flats_with_known_stay": 22
+        },
+        "stay_nights": 5.4,
+        "flats_with_known_stay": 153,
+        "apart": {
+          "price": -0.28,
+          "bedrooms": -0.34,
+          "guests": -0.33,
+          "amenities": -0.07,
+          "distance": -0.0
+        }
+      },
+      {
+        "group": 3,
+        "flats": 372,
+        "percent": 24.8,
+        "tuning_flats": 33,
+        "tirana": {
+          "rate_eur": 64.4,
+          "rate_eur_middle_half": [
+            50.1,
+            79.3
+          ],
+          "bedrooms": 2.0,
+          "guests": 4.0,
+          "amenities": 15.0,
+          "distance_km": 0.9,
+          "stay_nights": 3.2,
+          "flats_with_known_stay": 7
+        },
+        "stay_nights": 4.1,
+        "flats_with_known_stay": 53,
+        "apart": {
+          "price": 0.6,
+          "bedrooms": 0.91,
+          "guests": 0.73,
+          "amenities": 0.22,
+          "distance": 0.02
+        }
+      },
+      {
+        "group": 4,
+        "flats": 85,
+        "percent": 5.7,
+        "tuning_flats": 7,
+        "tirana": {
+          "rate_eur": 126.4,
+          "rate_eur_middle_half": [
+            98.9,
+            180.6
+          ],
+          "bedrooms": 3.0,
+          "guests": 8.0,
+          "amenities": 18.0,
+          "distance_km": 1.04,
+          "stay_nights": 3.1,
+          "flats_with_known_stay": 2
+        },
+        "stay_nights": 3.0,
+        "flats_with_known_stay": 24,
+        "apart": {
+          "price": 1.52,
+          "bedrooms": 2.6,
+          "guests": 1.9,
+          "amenities": 0.62,
+          "distance": -0.03
+        }
+      }
+    ],
+    "with_predicted_price": {
+      "same_group_percent": 88.6,
+      "same_group_by_chance_percent": 34.7
+    }
   }
 }
