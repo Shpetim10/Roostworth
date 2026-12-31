@@ -12,6 +12,7 @@ const predict: Schemas["PredictAnswer"] = read("predict");
 const season: Schemas["SeasonAnswer"] = read("season");
 const similar: Schemas["SimilarAnswer"] = read("similar");
 const grid: Schemas["GridAnswer"] = read("predict-grid");
+const segment: Schemas["SegmentAnswer"] = read("segment");
 const located = "/simulate?lat=41.327&lng=19.819";
 
 // Every made-up answer says in its figures for how many guests it is: 5 guests are €50, €5,000 and €50.
@@ -24,6 +25,7 @@ const ANSWERS: Record<string, (guests: number) => unknown> = {
     example: false,
     flats: similar.flats.map((flat) => ({ ...flat, rate: guests * 10, nights: 0.56 })),
   }),
+  segment: (guests) => ({ ...segment, example: false, typical_rate: guests * 10 }),
   "predict-grid": (guests) => ({
     ...grid,
     example: false,
@@ -61,6 +63,7 @@ const region = (page: Page, name: string) => page.getByRole("region", { name, ex
 const price = (page: Page) => region(page, "Price per night");
 const year = (page: Page) => region(page, "Income over the year");
 const flats = (page: Page) => region(page, "Similar flats");
+const group = (page: Page) => region(page, "Typical price");
 const marks = (page: Page) => page.getByText("Not updated", { exact: true });
 
 type Seen = Record<"all" | "current", Record<string, number>>;
@@ -69,6 +72,7 @@ async function expectGuests(page: Page, guests: number) {
   await expect(price(page)).toContainText(`€${guests * 10}EUR`);
   await expect(year(page)).toContainText(`€${guests},000 (`);
   await expect(flats(page).getByRole("row").nth(1)).toContainText(`€${guests * 10}`);
+  await expect(group(page)).toContainText(`€${guests * 10}EUR`);
 }
 
 /** Writes down every 10 ms which flat each panel shows: `all` of them, and those that look `current`, so
@@ -93,6 +97,7 @@ const watch = (page: Page) =>
       add("results", document.querySelector('[aria-label="Prediction results"]'), /€(\d+)EUR per night/, 10);
       add("why", section("why-price"), /Why €(\d+)\?/, 10);
       add("year", section("season-year"), /: €([\d,]+) \(/, 1000);
+      add("group", section("competition"), /€(\d+)EUR per night/, 10);
       add("similar", section("similar-flats"), /guests€(\d+?)56%/, 10);
       seen.push({ all, current });
     }, 10);
@@ -111,7 +116,7 @@ test("slow answers that overtake each other: only the newest flat wins, in all p
   page,
 }) => {
   // The older the flat, the slower its answers. The panels of one flat take different times too.
-  const extra: Record<string, number> = { predict: 0, season: 150, similar: 400 };
+  const extra: Record<string, number> = { predict: 0, season: 150, similar: 400, segment: 200 };
   await serve(page, (name, guests) => ({ delay: Math.max(0, 1600 - guests * 200) + extra[name] }));
   await page.goto(`${located}&guests=8`);
   await expectGuests(page, 8);
@@ -166,11 +171,13 @@ test("a service that fails every third time never mixes two flats, and trying ag
     await setGuests(page, guests);
     await page.waitForTimeout(guests % 2 ? 900 : 200);
   }
-  const again = page.getByRole("button", { name: /^Update (results|months|similar flats)$/ });
+  const again = page.getByRole("button", { name: /^Update (results|months|similar flats|group figures)$/ });
   await expect(async () => {
     if (await again.count()) await again.first().click();
     await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
     await expect(marks(page)).toHaveCount(0, { timeout: 100 });
+    // Right after the click the marks are gone, but the answer is not there and can fail once more.
+    await expect(price(page)).toContainText("€90EUR", { timeout: 1000 });
   }).toPass({ timeout: 30_000 });
   await expectGuests(page, 9);
   expect(await mixed(page, "current")).toEqual([]);
@@ -187,7 +194,7 @@ test("after a failure the last figures stay, marked, until trying again works", 
   await expect(alert).toContainText("still belong to the flat before your last change");
   await expect(price(page)).toContainText("€40EUR");
   await expect(year(page)).toContainText("€4,000 (");
-  for (const name of ["Airbnb or a tenant", "Why €40?", "Upgrades", "Income over the year"])
+  for (const name of ["Airbnb or a tenant", "Why €40?", "Upgrades", "Income over the year", "You compete in"])
     await expect(region(page, name).getByText("Not updated", { exact: true })).toHaveCount(1);
   // The similar flats have their answer.
   await expect(flats(page).getByRole("row").nth(1)).toContainText("€50");

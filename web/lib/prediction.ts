@@ -50,8 +50,18 @@ const predictionSchema = z.object({
   }),
 }) satisfies z.ZodType<Prediction>;
 
+/** When the booked nights of our Tirana flats fall. The same for every flat and every area. */
+export type UsualSummer = components["schemas"]["UsualSummer"];
+
+const usualSummerSchema = z
+  .object({ share, low: share, high: share, even_year: share })
+  .refine(({ low, share, high }) => low <= share && share <= high) satisfies z.ZodType<UsualSummer>;
+
 /** The fields of the map answer that the map shows. */
-export type Grid = Pick<components["schemas"]["GridAnswer"], "example" | "flats" | "learned_from"> & {
+export type Grid = Pick<
+  components["schemas"]["GridAnswer"],
+  "example" | "flats" | "learned_from" | "usual_summer"
+> & {
   cells: Pick<
     components["schemas"]["GridCell"],
     | "cell"
@@ -89,6 +99,7 @@ const gridSchema = z.object({
     other_city_flats: z.int().nonnegative(),
     other_cities: z.int().nonnegative(),
   }),
+  usual_summer: usualSummerSchema,
 }) satisfies z.ZodType<Grid>;
 
 /** Real flats like the one of the user, the most similar first. */
@@ -113,7 +124,7 @@ const similarSchema = z.object({
 /** The twelve months of the flat. Their likely incomes add up to the yearly income of the prediction. */
 export type Season = Pick<
   components["schemas"]["SeasonAnswer"],
-  "example" | "months" | "winter_income" | "summer_income"
+  "example" | "months" | "winter_income" | "summer_income" | "usual_summer"
 >;
 
 const seasonSchema = z.object({
@@ -124,7 +135,23 @@ const seasonSchema = z.object({
     .refine((months) => months.every(({ month }, index) => month === index + 1)),
   winter_income: range,
   summer_income: range,
+  usual_summer: usualSummerSchema,
 }) satisfies z.ZodType<Season>;
+
+/** The group of flats that this flat competes with. */
+export type Segment = Pick<
+  components["schemas"]["SegmentAnswer"],
+  "example" | "name" | "size" | "typical_rate" | "typical_stay" | "description"
+>;
+
+const segmentSchema = z.object({
+  example: z.boolean(),
+  name: z.string().min(1),
+  size: z.int().nonnegative(),
+  typical_rate: amount,
+  typical_stay: z.number().min(1).nullable(),
+  description: z.string().min(1),
+}) satisfies z.ZodType<Segment>;
 
 async function post(path: string, body: string, signal: AbortSignal): Promise<unknown> {
   const response = await fetch(path, {
@@ -150,6 +177,16 @@ export async function fetchGrid(flat: Flat, signal: AbortSignal): Promise<Grid> 
 
 export async function fetchSeason(flat: Flat, pin: Pin, signal: AbortSignal): Promise<Season> {
   return seasonSchema.parse(await post("/api/season", JSON.stringify({ flat, pin }), signal));
+}
+
+/** `rate` is the likely price per night that /predict gave this flat. */
+export async function fetchSegment(
+  flat: Flat,
+  pin: Pin,
+  rate: number,
+  signal: AbortSignal,
+): Promise<Segment> {
+  return segmentSchema.parse(await post("/api/segment", JSON.stringify({ flat, pin, rate }), signal));
 }
 
 export async function fetchSimilar(flat: Flat, pin: Pin, signal: AbortSignal): Promise<Similar> {

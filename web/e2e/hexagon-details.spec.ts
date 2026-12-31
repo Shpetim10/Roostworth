@@ -84,6 +84,7 @@ test("click a hexagon, inspect its values, close and reopen in both themes", asy
   await expect(details.getByText("App calculated", { exact: true })).toBeVisible();
   await expect(details.getByText("Example data", { exact: true })).toBeVisible();
   await expect(details).toContainText("made up, not real results");
+  await expect(details).not.toContainText("Across Tirana");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(page.locator("html")).toHaveClass(info.project.name.endsWith("dark") ? /dark/ : /light/);
   const folder = join(process.cwd(), "../docs/screenshots/task-35");
@@ -157,6 +158,10 @@ test("list sorts using the keyboard, selects another area and preserves uncertai
     await expect(details).toContainText(cell.cell);
     await expect(details.getByRole("status")).toHaveCount(uncertain ? 1 : 0);
     await expect(details.getByText("Example data", { exact: true })).toHaveCount(0);
+    // The usual rhythm is that of all of Tirana, so it is the same in every area.
+    await expect(details).toContainText(
+      "Across Tirana, about 32% of the booked nights in our data are in June to August (27% to 38%)",
+    );
     await details.getByRole("button", { name: "Close area details" }).click();
     await expect(button).toBeFocused();
   }

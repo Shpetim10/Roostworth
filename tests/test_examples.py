@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from api import schemas
 from api.main import EXAMPLES, POST_STUBS, app
 from ml import features
+from ml.clusters import NAMES
 from tests.test_schemas import EARNINGS, FLAT, PIN
 
 client = TestClient(app)
@@ -20,7 +21,6 @@ AT_PIN = {"flat": EXAMPLE_FLAT, "pin": PIN}
 REQUESTS = {
     "/predict": AT_PIN,
     "/predict-grid": {"flat": EXAMPLE_FLAT},
-    "/segment": {**AT_PIN, "rate": 55},
     "/similar": AT_PIN,
     "/rent-estimate": {"type": "2+1", "m2": None, "pin": PIN, "features": []},
     "/explain": {
@@ -47,6 +47,7 @@ SCHEMAS = {
     "predict": schemas.PredictAnswer,
     "season": schemas.SeasonAnswer,
     "predict-grid": schemas.GridAnswer,
+    "segment": schemas.SegmentAnswer,
     "similar": schemas.SimilarAnswer,
     "rent-estimate": schemas.RentAnswer,
     "quiz": schemas.QuizAnswer,
@@ -109,6 +110,19 @@ def test_months_add_up_to_the_year():
         assert income[number] == pytest.approx(booked[number] * entry["rate"]["likely"], abs=0.01)
     assert season["winter_income"]["likely"] == pytest.approx(income[12] + income[1] + income[2], abs=0.01)
     assert season["summer_income"]["likely"] == pytest.approx(income[6] + income[7] + income[8], abs=0.01)
+
+
+def test_the_usual_summer_is_the_same_on_every_screen_and_fits_the_months():
+    season = read("season")
+    booked = {m["month"]: m["nights"]["likely"] * monthrange(2026, m["month"])[1] for m in season["months"]}
+    assert season["usual_summer"] == read("predict-grid")["usual_summer"]
+    summer = sum(booked[month] for month in (6, 7, 8)) / sum(booked.values())
+    assert season["usual_summer"]["share"] == pytest.approx(summer, abs=0.005)
+
+
+def test_the_example_group_has_one_of_our_names():
+    answer = read("segment")
+    assert (answer["name"], answer["description"]) in NAMES.values()
 
 
 def test_grid_has_the_real_hexagons_of_the_drawn_map():

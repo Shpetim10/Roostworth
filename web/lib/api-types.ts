@@ -61,6 +61,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/segment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The group a flat competes with
+         * @description Place the flat in the closest market group, with the price that /predict gave it.
+         */
+        post: operations["endpoint_segment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/predict-grid": {
         parameters: {
             query?: never;
@@ -115,23 +135,6 @@ export interface paths {
          * @description The 15 most similar flats of the half the models may learn from, with their real price and nights.
          */
         post: operations["endpoint_similar_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/segment": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** The group a flat competes with */
-        post: operations["endpoint_segment_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -442,6 +445,8 @@ export interface components {
             flats: components["schemas"]["RoundedPin"][];
             /** @description Counts for the line under the map, next to the number of dots */
             learned_from: components["schemas"]["LearnedFrom"];
+            /** @description The usual rhythm, for the panel of a hexagon */
+            usual_summer: components["schemas"]["UsualSummer"];
         };
         /**
          * GridCell
@@ -885,6 +890,8 @@ export interface components {
             winter_income: components["schemas"]["Range"];
             /** @description Income of June, July and August, in euros */
             summer_income: components["schemas"]["Range"];
+            /** @description The usual rhythm, for the text at the chart */
+            usual_summer: components["schemas"]["UsualSummer"];
         };
         /**
          * SegmentAnswer
@@ -924,7 +931,7 @@ export interface components {
             typical_rate: number;
             /**
              * Typical Stay
-             * @description Middle length of a stay, in nights. Null if no flat of the group has one
+             * @description Middle length of a stay in nights, in all its cities. Null if none is known
              */
             typical_stay: number | null;
             /**
@@ -1050,6 +1057,33 @@ export interface components {
              * @description Change in yearly income, in euros. Can be below zero
              */
             income_gain: number;
+        };
+        /**
+         * UsualSummer
+         * @description When the booked nights of our Tirana flats fall. The same for every flat and hexagon, because flats do
+         *     not keep a rhythm of their own and the distance zones do not clearly differ.
+         */
+        UsualSummer: {
+            /**
+             * Share
+             * @description Share of all booked nights that fall in June to August
+             */
+            share: number;
+            /**
+             * Low
+             * @description Low end of its 95% interval, from drawing whole hexagons again
+             */
+            low: number;
+            /**
+             * High
+             * @description High end of its 95% interval
+             */
+            high: number;
+            /**
+             * Even Year
+             * @description What the share would be if every day of the year were alike
+             */
+            even_year: number;
         };
         /**
          * Coverage
@@ -1364,6 +1398,39 @@ export interface operations {
             };
         };
     };
+    endpoint_segment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentAnswer"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     endpoint_predict_grid_post: {
         parameters: {
             query?: never;
@@ -1463,39 +1530,6 @@ export interface operations {
             };
             /** @description Service Unavailable */
             503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    endpoint_segment_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SegmentRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SegmentAnswer"];
-                };
-            };
-            /** @description Unprocessable Entity */
-            422: {
                 headers: {
                     [name: string]: unknown;
                 };

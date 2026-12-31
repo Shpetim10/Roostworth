@@ -209,6 +209,22 @@ class LearnedFrom(Schema):
     other_cities: Count = Field(description="Other cities")
 
 
+class UsualSummer(Schema):
+    """When the booked nights of our Tirana flats fall. The same for every flat and hexagon, because flats do
+    not keep a rhythm of their own and the distance zones do not clearly differ."""
+
+    share: Share = Field(description="Share of all booked nights that fall in June to August")
+    low: Share = Field(description="Low end of its 95% interval, from drawing whole hexagons again")
+    high: Share = Field(description="High end of its 95% interval")
+    even_year: Share = Field(description="What the share would be if every day of the year were alike")
+
+    @model_validator(mode="after")
+    def in_order(self) -> Self:
+        if not self.low <= self.share <= self.high:
+            raise ValueError("low, share and high must be in order")
+        return self
+
+
 # POST /predict
 
 
@@ -288,6 +304,7 @@ class GridAnswer(Answer):
     learned_from: LearnedFrom = Field(
         description="Counts for the line under the map, next to the number of dots"
     )
+    usual_summer: UsualSummer = Field(description="The usual rhythm, for the panel of a hexagon")
 
 
 # POST /season
@@ -308,6 +325,7 @@ class SeasonAnswer(Answer):
     months: list[Month] = Field(min_length=12, max_length=12, description="January to December")
     winter_income: Range = Field(description="Income of December, January and February, in euros")
     summer_income: Range = Field(description="Income of June, July and August, in euros")
+    usual_summer: UsualSummer = Field(description="The usual rhythm, for the text at the chart")
 
     @model_validator(mode="after")
     def january_to_december(self) -> Self:
@@ -332,7 +350,8 @@ class SegmentAnswer(Answer):
     size: Count = Field(description="Flats in the group, in Tirana and similar cities")
     typical_rate: Euros = Field(description="Middle price per night of its Tirana flats, in euros")
     typical_stay: float | None = Field(
-        ge=1, description="Middle length of a stay, in nights. Null if no flat of the group has one"
+        ge=1,
+        description="Middle length of a stay in nights, in all its cities. Null if none is known",
     )
     description: str = Field(min_length=1, description="What sets the group apart, in one sentence")
 

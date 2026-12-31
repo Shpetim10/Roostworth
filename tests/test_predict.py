@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import date
 from time import perf_counter
 
@@ -18,6 +19,7 @@ from api import main, schemas
 from api.main import app, get_predictor
 from ml import features, predict
 from ml.baseline import VALIDATION
+from ml.clusters import NAMES
 from ml.contract import CURRENCY, H3_RESOLUTION
 from ml.hexagons import cells_of_the_map, describe_cells, rounded_positions
 from ml.load import PLACES
@@ -64,6 +66,16 @@ def ask(client, flat=None, pin=None):
 
 def ask_season(client, flat=None):
     response = client.post("/season", json=asked(flat))
+    assert response.status_code == 200
+    return response.json()
+
+
+def ask_segment(client, flat=None, rate=None, pin=None):
+    """With the price that /predict gives this flat, as the app does it. Without a pin the flat is 0.9 km from
+    the square, like the middle one of ours."""
+    pin = pin or {"lat": 41.336}
+    rate = rate or ask(client, flat, pin)["rate"]["likely"]
+    response = client.post("/segment", json=asked(flat, pin) | {"rate": rate})
     assert response.status_code == 200
     return response.json()
 
@@ -190,6 +202,71 @@ def test_the_months_match_the_yearly_income_on_the_card(client, flat):
         assert month["income"]["likely"] == pytest.approx(nights * month["rate"]["likely"])
     for season, numbers in SEASONS.items():
         assert answer[f"{season}_income"]["likely"] == pytest.approx(sum(income[n] for n in numbers))
+
+
+@pytest.mark.parametrize(
+    ("flat", "number"),
+    [
+        ({"bedrooms": 0, "guests": 2, "beds": 1, "baths": 1, "amenities": ["wifi"]}, 1),
+        ({"bedrooms": 1, "guests": 4, "beds": 2, "baths": 1, "amenities": names(schemas.Amenity)[:18]}, 2),
+        ({"bedrooms": 3, "guests": 8, "beds": 5, "baths": 2, "amenities": names(schemas.Amenity)[:14]}, 3),
+    ],
+)
+def test_a_flat_competes_with_the_group_its_details_fit(client, flat, number):
+    """The figures are those of models/validation.json."""
+    answer = ask_segment(client, flat)
+    schemas.SegmentAnswer.model_validate(answer)
+    assert answer["example"] is False
+    assert (answer["name"], answer["description"]) == NAMES[number]
+    market = json.loads(VALIDATION.read_text(encoding="utf-8"))["market"]
+    group = market["groups"][number - 1]
+    assert answer["size"] == group["flats"]
+    assert answer["typical_rate"] == pytest.approx(group["tirana"]["rate_eur"], abs=0.051)
+    assert answer["typical_stay"] == pytest.approx(group["stay_nights"], abs=0.051)
+
+
+def test_a_small_flat_at_the_square_competes_with_small_flats(client, predictor):
+    """None of our flats is that close, and there the distance alone once made it a large and dear one."""
+    flat = {"bedrooms": 1, "guests": 4, "beds": 1, "baths": 1, "amenities": names(schemas.Amenity)[:18]}
+    cell = h3.latlng_to_cell(*PIN.values(), H3_RESOLUTION)
+    for place in (
+        PIN,
+        *(dict(zip(PIN, h3.cell_to_latlng(near), strict=True)) for near in h3.grid_disk(cell)),
+    ):
+        assert ask_segment(client, flat, pin=place)["name"] == NAMES[2][0]
+
+
+def test_the_price_in_euros_counts_for_the_group(client):
+    """The same flat competes with others once it is dear enough."""
+    prices = [ask_segment(client, rate=rate)["typical_rate"] for rate in (15, 400)]
+    assert prices[0] < prices[1]
+
+
+@pytest.mark.parametrize("change", [{"rate": 0}, {"rate": None}, {"purchase_price": 90000}])
+def test_the_group_needs_a_price_and_nothing_private(client, change):
+    response = client.post("/segment", json=ASKED | {"rate": 55} | change)
+    assert response.status_code == 422
+    assert (response.json()["code"], response.json()["field"]) == ("invalid_input", next(iter(change)))
+
+
+def test_a_group_without_a_known_stay_says_so(predictor, monkeypatch):
+    about = predictor.groups.about.assign(typical_stay=np.nan)
+    monkeypatch.setattr(predictor, "groups", replace(predictor.groups, about=about))
+    request = schemas.SegmentRequest.model_validate(ASKED | {"rate": 55})
+    assert predictor.segment(request).typical_stay is None
+
+
+def test_map_and_year_name_the_same_summer_as_the_months_show(client):
+    """One number for all of Tirana, from the same flats as the pattern of the months."""
+    year = ask_season(client)
+    summer = year["usual_summer"]
+    assert summer == ask_map(client)["usual_summer"]
+    found = json.loads(VALIDATION.read_text(encoding="utf-8"))["rhythm"]["summer_share"]
+    assert summer["share"] == found["tirana"]["summer_share_percent"]["value"] / 100
+    assert summer["even_year"] == pytest.approx(92 / 365, abs=0.001)
+    booked = {m["month"]: m["nights"]["likely"] * DAYS[m["month"]] for m in year["months"]}
+    shown = sum(booked[month] for month in SEASONS["summer"]) / sum(booked.values())
+    assert shown == pytest.approx(summer["share"], abs=0.001)
 
 
 def test_the_area_describes_the_hexagon_and_not_the_pin(client, predictor):
@@ -343,6 +420,8 @@ def test_it_loads_without_listing_data_and_never_trains(root, monkeypatch):
     request = schemas.FlatAtPin.model_validate(ASKED)
     assert Predictor(root).predict(request) == get_predictor().predict(request)
     assert Predictor(root).season(request) == get_predictor().season(request)
+    priced = schemas.SegmentRequest.model_validate(ASKED | {"rate": 55})
+    assert Predictor(root).segment(priced) == get_predictor().segment(priced)
 
 
 @pytest.mark.parametrize("file", SAVED)

@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 
 import { NumberCard } from "@/components/app/number-card";
 import { MapRentalDetails } from "@/components/app/map-rental-details";
+import { SourceLabel } from "@/components/app/source-label";
 import { NotUpdatedBadge } from "@/components/app/update-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,18 +19,21 @@ import {
 } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { count, euro, percent, range } from "@/lib/format";
-import type { Grid } from "@/lib/prediction";
+import type { Grid, UsualSummer } from "@/lib/prediction";
 import type { MapMoney } from "@/lib/map-rental";
+import { describeSummer } from "@/lib/season";
 
 export type MapCell = Grid["cells"][number];
 
 function Details({
   cell,
+  usualSummer,
   example,
   onTest,
   comparisonMoney,
 }: {
   cell: MapCell;
+  usualSummer: UsualSummer;
   example: boolean;
   onTest: () => void;
   comparisonMoney?: MapMoney;
@@ -70,6 +74,12 @@ function Details({
         range={range(cell.nights.low, cell.nights.high, percent)}
         source="predicted"
       />
+      {!example && (
+        <div className="space-y-2 rounded-lg border p-4 text-[12.5px]">
+          <p>{describeSummer(usualSummer)}</p>
+          <SourceLabel source="real" />
+        </div>
+      )}
       <NumberCard
         title="Nearby listings"
         value={count(cell.evidence)}
@@ -90,12 +100,14 @@ function Details({
 
 export function HexagonDetails({
   cell,
+  usualSummer,
   example,
   onClose,
   onTest,
   comparisonMoney,
 }: {
   cell: MapCell;
+  usualSummer: UsualSummer;
   example: boolean;
   onClose: () => void;
   onTest: () => void;
@@ -131,7 +143,13 @@ export function HexagonDetails({
             </SheetClose>
           </SheetHeader>
           <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-6">
-            <Details cell={cell} example={example} onTest={onTest} comparisonMoney={comparisonMoney} />
+            <Details
+              cell={cell}
+              usualSummer={usualSummer}
+              example={example}
+              onTest={onTest}
+              comparisonMoney={comparisonMoney}
+            />
           </div>
         </SheetContent>
       </Sheet>
@@ -155,7 +173,13 @@ export function HexagonDetails({
           <X aria-hidden="true" />
         </Button>
       </div>
-      <Details cell={cell} example={example} onTest={onTest} comparisonMoney={comparisonMoney} />
+      <Details
+        cell={cell}
+        usualSummer={usualSummer}
+        example={example}
+        onTest={onTest}
+        comparisonMoney={comparisonMoney}
+      />
     </aside>
   );
 }

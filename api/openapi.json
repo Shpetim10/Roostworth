@@ -101,6 +101,45 @@
         }
       }
     },
+    "/segment": {
+      "post": {
+        "summary": "The group a flat competes with",
+        "description": "Place the flat in the closest market group, with the price that /predict gave it.",
+        "operationId": "endpoint_segment_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/predict-grid": {
       "post": {
         "summary": "The same flat in every hexagon",
@@ -217,44 +256,6 @@
           },
           "503": {
             "description": "Service Unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/segment": {
-      "post": {
-        "summary": "The group a flat competes with",
-        "operationId": "endpoint_segment_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SegmentRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SegmentAnswer"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -847,6 +848,10 @@
           "learned_from": {
             "$ref": "#/components/schemas/LearnedFrom",
             "description": "Counts for the line under the map, next to the number of dots"
+          },
+          "usual_summer": {
+            "$ref": "#/components/schemas/UsualSummer",
+            "description": "The usual rhythm, for the panel of a hexagon"
           }
         },
         "additionalProperties": false,
@@ -857,7 +862,8 @@
           "data_date",
           "cells",
           "flats",
-          "learned_from"
+          "learned_from",
+          "usual_summer"
         ],
         "title": "GridAnswer",
         "description": "The map."
@@ -1607,6 +1613,10 @@
           "summer_income": {
             "$ref": "#/components/schemas/Range",
             "description": "Income of June, July and August, in euros"
+          },
+          "usual_summer": {
+            "$ref": "#/components/schemas/UsualSummer",
+            "description": "The usual rhythm, for the text at the chart"
           }
         },
         "additionalProperties": false,
@@ -1617,7 +1627,8 @@
           "data_date",
           "months",
           "winter_income",
-          "summer_income"
+          "summer_income",
+          "usual_summer"
         ],
         "title": "SeasonAnswer",
         "description": "The year of one flat. The likely incomes of the months add up to income.likely of /predict."
@@ -1670,7 +1681,7 @@
               }
             ],
             "title": "Typical Stay",
-            "description": "Middle length of a stay, in nights. Null if no flat of the group has one"
+            "description": "Middle length of a stay in nights, in all its cities. Null if none is known"
           },
           "description": {
             "type": "string",
@@ -1920,6 +1931,48 @@
         ],
         "title": "Upgrade",
         "description": "Something the flat lacks. A difference between similar flats, not proof that buying it pays."
+      },
+      "UsualSummer": {
+        "properties": {
+          "share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share",
+            "description": "Share of all booked nights that fall in June to August"
+          },
+          "low": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Low",
+            "description": "Low end of its 95% interval, from drawing whole hexagons again"
+          },
+          "high": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "High",
+            "description": "High end of its 95% interval"
+          },
+          "even_year": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Even Year",
+            "description": "What the share would be if every day of the year were alike"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "share",
+          "low",
+          "high",
+          "even_year"
+        ],
+        "title": "UsualSummer",
+        "description": "When the booked nights of our Tirana flats fall. The same for every flat and hexagon, because flats do\nnot keep a rhythm of their own and the distance zones do not clearly differ."
       },
       "Coverage": {
         "additionalProperties": false,

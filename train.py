@@ -3,12 +3,13 @@ the tuning half of Tirana. The settings come from ml/best_params.json. For a mod
 searched. The test half stays closed.
 
 Only the errors behind the ranges come from folds that make their choices again, as they were measured. If the
-ranges or the months would then differ from those in models/validation.json, nothing is saved.
+ranges, the months or the market groups would then differ from those in models/validation.json, nothing is
+saved.
 
-Input: data/processed/features.parquet, data/raw/calendar.parquet, the halves of Tirana, ml/best_params.json,
-models/validation.json, data/sources.json and data/raw/manifest.json.
-Output: model.joblib, nights.joblib, ranges.joblib, season.joblib, hex_table.parquet, dots.parquet and
-manifest.json in models/.
+Input: data/processed/features.parquet, data/raw/calendar.parquet, data/raw/listings.parquet, the halves of
+Tirana, ml/best_params.json, models/validation.json, data/sources.json and data/raw/manifest.json.
+Output: model.joblib, nights.joblib, ranges.joblib, season.joblib, clusters.joblib, hex_table.parquet,
+dots.parquet and manifest.json in models/.
 """
 
 import hashlib
@@ -23,6 +24,7 @@ import pandas as pd
 import sklearn
 
 from ml.baseline import VALIDATION, baseline_medians
+from ml.clusters import CHOSEN, train_market
 from ml.europe import BEST_PARAMS, train_nights, train_price
 from ml.features import typical_km
 from ml.hexagons import build_map_tables
@@ -41,6 +43,7 @@ from ml.trained import (
     MANIFEST,
     MODELS,
     SAVED,
+    MarketModel,
     NightsModel,
     PriceModel,
     RangeModel,
@@ -90,6 +93,21 @@ def read_pattern(root: Path) -> dict[str, list[float]]:
     if any(scores["if_the_year_is_known"][target]["used"] != PATTERN for target in UNITS):
         raise ValueError("the model of the season beats the average month, and train.py cannot save it yet")
     return scores["pattern"]
+
+
+def read_groups(root: Path) -> list[dict]:
+    """The market groups in models/validation.json. Stops if others are recommended now, because the names in
+    ml/clusters.py were chosen for these."""
+    scores = read_json(root / VALIDATION).get("market")
+    if not scores:
+        raise ValueError(f"{VALIDATION} has no market groups. Run: python -m ml.clusters")
+    chosen = "{}_{}".format(*CHOSEN)
+    if scores["recommended"] != chosen:
+        raise ValueError(
+            f"{VALIDATION} recommends the groups {scores['recommended']}, but the names in ml/clusters.py "
+            f"belong to {chosen}. Choose and name the groups again, as in task 52"
+        )
+    return scores["groups"]
 
 
 def describe_sources(root: Path) -> tuple[str, list[dict]]:
@@ -161,9 +179,21 @@ def train_months(flats: pd.DataFrame, measured: dict[str, list[float]], root: Pa
     return SeasonModel(pattern, errors)
 
 
+def train_groups(flats: pd.DataFrame, measured: list[dict], root: Path) -> MarketModel:
+    """The market groups we measured and named. The flats are the tuning half."""
+    groups, usual_rate, about, described = train_market(root)
+    if described != measured:
+        raise ValueError(
+            f"the market groups differ from those in {VALIDATION}. The data or the code have changed since "
+            "the scores. Run: python -m ml.clusters, and check that the names still fit"
+        )
+    return MarketModel(groups, usual_rate, float(flats["distance_relative"].min()), about)
+
+
 def train(root: Path = Path(".")) -> dict:
     """Train everything, then save it. The manifest comes last, so it never describes half a set."""
     option, measured, months = read_option(root), read_measured(root), read_pattern(root)
+    groups = read_groups(root)
     data_date, sources = describe_sources(root)
     code = code_version()
 
@@ -183,6 +213,7 @@ def train(root: Path = Path(".")) -> dict:
         "nights": NightsModel(step_1_nights["europe"], nights_level(flats)),
         "ranges": train_ranges(flats, measured, root),
         "season": train_months(flats, months, root),
+        "groups": train_groups(flats, groups, root),
     }
     hex_table, dots = build_map_tables(root, models["price"].typical_km)
 

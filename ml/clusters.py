@@ -16,16 +16,18 @@ look stable by only counting them. Groups that agree with the bedroom count by 0
 recommended. If nothing is left, the bedroom count is used. Group 1 is the cheapest. The length of a stay is
 unknown for a new flat, so it only describes the groups.
 
-The groups have numbers, not names.
+The comparison gives the groups numbers. NAMES holds the names we chose for the market groups in task 52.
 
 Input: the tuning half and the flats of the city-break cities, with their calendars, and the length of a stay
 from the city files.
 Output: both comparisons, the groups, how the tuning flats spread over them, the check on the next year, the
-summer share of Tirana and the check with predicted prices, in models/validation.json.
+summer share of Tirana and the check with predicted prices, in models/validation.json. For train.py also the
+chosen market groups, ready to place a new flat.
 """
 
 import json
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -61,6 +63,24 @@ MARKET_GROUPS = range(3, 7)
 MARKET_RESAMPLES = 400  # 50 leave the stability uncertain by about 0.03, too much close to the limit
 MOST_BEDROOMS = 3  # larger flats count together
 CLOSEST = 0.05  # of the typical distance, so that the logarithm stays finite at the very centre
+CHOSEN = ("kmeans", 3)  # the market groups of the app, chosen in task 52
+# Their names and what sets them apart, the cheapest first. They describe the group, not each flat in it.
+NAMES = {
+    1: (
+        "Small, few amenities, lower price",
+        "Mostly studios and flats with one bedroom, with few amenities, below the usual price of their city.",
+    ),
+    2: (
+        "Small, many amenities, usual price",
+        "Mostly studios and flats with one bedroom, for three or four guests, with many amenities, at about "
+        "the usual price of their city.",
+    ),
+    3: (
+        "Large, higher price, shorter stays",
+        "Mostly flats with two or more bedrooms, for four or more guests, above the usual price of their "
+        "city, with shorter stays than the other groups.",
+    ),
+}
 EVEN_SUMMER = float(DAYS[SUMMER].sum() / DAYS.sum())  # June to August if every day of the year is alike
 
 
@@ -236,15 +256,25 @@ def load_next_year(flats: pd.DataFrame, root: Path = Path(".")) -> pd.DataFrame:
 # Groups by market
 
 
-def market_inputs(flats: pd.DataFrame, rate: pd.Series | None = None) -> pd.DataFrame:
+class MarketGroups(NamedTuple):
+    """What places a flat in a group: the scale of the inputs, and the average of each group on it."""
+
+    scale: Pipeline
+    centres: pd.DataFrame
+
+    def place(self, inputs: pd.DataFrame) -> pd.Series:
+        """The number of the group with the closest average, which is how K-means decides."""
+        values = self.scale.transform(inputs)
+        away = ((values[:, None] - self.centres.to_numpy()[None]) ** 2).sum(axis=-1)
+        return pd.Series(self.centres.index.to_numpy()[away.argmin(axis=1)], index=inputs.index)
+
+
+def describe_flats(flats: pd.DataFrame, relative_rate: pd.Series) -> pd.DataFrame:
     """The five inputs. Price, guests and distance are logarithms, because twice as much should count the same
-    everywhere. The price is relative to the median real price of the flat's city, for Tirana that of the
-    tuning half. `rate` puts predicted prices in place of the real ones."""
-    real = flats["rate_usd"].astype("float64")
-    typical = real.groupby(city_of(flats)).transform("median")
+    everywhere. The price is relative to the usual one of the flat's city."""
     return pd.DataFrame(
         {
-            "price": np.log((real if rate is None else rate) / typical),
+            "price": np.log(relative_rate),
             "bedrooms": flats["bedrooms"],
             "guests": np.log(flats["guests"]),
             "amenities": flats[list(AMENITY_COLUMNS)].sum(axis=1, min_count=1),
@@ -253,9 +283,25 @@ def market_inputs(flats: pd.DataFrame, rate: pd.Series | None = None) -> pd.Data
     ).astype("float64")
 
 
+def market_inputs(flats: pd.DataFrame, rate: pd.Series | None = None) -> pd.DataFrame:
+    """The five inputs of flats with a real price. The usual price is the median of the city, for Tirana that
+    of the tuning half. `rate` puts predicted prices in place of the real ones."""
+    real = flats["rate_usd"].astype("float64")
+    typical = real.groupby(city_of(flats)).transform("median")
+    return describe_flats(flats, (real if rate is None else rate) / typical)
+
+
 def fit_scale(inputs: pd.DataFrame) -> Pipeline:
     """Fills an unknown value with the middle one, and gives every input the same weight."""
     return make_pipeline(SimpleImputer(strategy="median"), StandardScaler()).fit(inputs)
+
+
+def learn_groups(inputs: pd.DataFrame, groups: pd.Series) -> MarketGroups:
+    """The scale and the averages of groups that are already made."""
+    scale = fit_scale(inputs)
+    return MarketGroups(
+        scale, pd.DataFrame(scale.transform(inputs), index=inputs.index).groupby(groups).mean()
+    )
 
 
 def bedroom_groups(flats: pd.DataFrame) -> pd.Series:
@@ -350,18 +396,11 @@ def group_market(flats: pd.DataFrame, stay: pd.Series, eur_per_usd: float) -> tu
 
 
 def check_predicted_price(flats: pd.DataFrame, groups: pd.Series, rate: pd.Series) -> dict[str, float]:
-    """How many tuning flats stay in their group if their price is predicted, as for a new flat. Each goes to
-    the group with the closest average, which is how K-means decides."""
-    inputs = market_inputs(flats)
-    scale = fit_scale(inputs)
-    centres = pd.DataFrame(scale.transform(inputs), index=flats.index).groupby(groups).mean()
-    new = scale.transform(
-        market_inputs(flats, flats["rate_usd"].astype("float64").where(~flats["is_tirana"], rate))
-    )
-    away = ((new[:, None] - centres.to_numpy()[None]) ** 2).sum(axis=-1)
-    found = pd.Series(centres.index.to_numpy()[away.argmin(axis=1)], index=flats.index)[flats["is_tirana"]]
-    real = groups[flats["is_tirana"]]
-    chance = sum((real == number).mean() * (found == number).mean() for number in centres.index)
+    """How many tuning flats stay in their group if their price is predicted, as for a new flat."""
+    learned = learn_groups(market_inputs(flats), groups)
+    new = market_inputs(flats, flats["rate_usd"].astype("float64").where(~flats["is_tirana"], rate))
+    found, real = learned.place(new)[flats["is_tirana"]], groups[flats["is_tirana"]]
+    chance = sum((real == number).mean() * (found == number).mean() for number in learned.centres.index)
     return {
         "same_group_percent": round(float((real == found).mean() * 100), 1),
         "same_group_by_chance_percent": round(float(chance * 100), 1),
@@ -382,11 +421,35 @@ def predict_tuning_rate(root: Path = Path(".")) -> pd.Series:
     return found.set_axis(tuning["flat_id"])
 
 
-def measure_market(root: Path = Path(".")) -> dict:
-    """Compare the groups on the real flats, check them with predicted prices, and save the result."""
+def load_market(root: Path = Path(".")) -> tuple[pd.DataFrame, pd.Series, float]:
+    """The tuning half with the similar cities, the length of their stays, and the value of a dollar."""
     flats = pd.concat([load_tuning(root), load_versions(root)["similar"]], ignore_index=True)
     eur_per_usd = json.loads((root / CURRENCY).read_text(encoding="utf-8"))["eur_per_usd"]
-    scores, groups = group_market(flats, load_stay(flats, root), eur_per_usd)
+    return flats, load_stay(flats, root), eur_per_usd
+
+
+def train_market(root: Path = Path(".")) -> tuple[MarketGroups, float, pd.DataFrame, list[dict]]:
+    """The chosen groups for the app: what places a new flat, the usual price of Tirana in dollars, and a
+    table with name, description, size, typical price in dollars and typical stay of each group. The price is
+    that of its tuning flats, the stay that of all cities, because few flats in Tirana have a known one. The
+    last part describes the groups as in models/validation.json, to compare them."""
+    flats, stay, eur_per_usd = load_market(root)
+    inputs, here = market_inputs(flats), flats["is_tirana"]
+    groups = by_price(divide(fit_scale(inputs).transform(inputs), *CHOSEN), inputs)
+    rate = flats["rate_usd"].astype("float64")[here]
+    about = pd.DataFrame.from_dict(NAMES, orient="index", columns=["name", "description"]).assign(
+        size=groups.value_counts(),
+        typical_rate=rate.groupby(groups[here]).median(),
+        typical_stay=stay.groupby(groups).median(),
+    )
+    described = describe_market(groups, flats, inputs, stay, eur_per_usd)
+    return learn_groups(inputs, groups), float(rate.median()), about, described
+
+
+def measure_market(root: Path = Path(".")) -> dict:
+    """Compare the groups on the real flats, check them with predicted prices, and save the result."""
+    flats, stay, eur_per_usd = load_market(root)
+    scores, groups = group_market(flats, stay, eur_per_usd)
     if scores["recommended"] != "bedroom_count":
         rate = flats["flat_id"].map(predict_tuning_rate(root)).astype("float64")
         scores["with_predicted_price"] = check_predicted_price(flats, groups, rate)

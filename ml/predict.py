@@ -5,7 +5,7 @@ The models work in US dollars, the answer is in euros.
 
 Input: the files in models/, the places in data/map/, the reference tables in data/reference/, and a flat.
 No listing data is read.
-Output: the answers of /predict, /season and /predict-grid.
+Output: the answers of /predict, /season, /segment and /predict-grid.
 """
 
 import hashlib
@@ -32,9 +32,13 @@ from api.schemas import (
     Reason,
     RoundedPin,
     SeasonAnswer,
+    SegmentAnswer,
+    SegmentRequest,
     Upgrade,
+    UsualSummer,
 )
 from ml.baseline import VALIDATION, look_up_baseline
+from ml.clusters import RULE
 from ml.contract import CURRENCY
 from ml.features import AMENITY_COLUMNS, ROOMS, location_inputs, read_places
 from ml.hexagons import has_centre_on_the_map
@@ -86,8 +90,9 @@ class Predictor:
         manifest = check_models(root)
         self.version = short_version(manifest["code_version"])
         self.data_date = date.fromisoformat(manifest["data_date"])
-        self.price, self.nights, self.ranges, self.months = (
-            joblib.load(root / MODELS / FILES[name]) for name in ("price", "nights", "ranges", "season")
+        self.price, self.nights, self.ranges, self.months, self.groups = (
+            joblib.load(root / MODELS / FILES[name])
+            for name in ("price", "nights", "ranges", "season", "groups")
         )
         self.threads = ThreadpoolController()
         self.hexagons = pd.read_parquet(root / MODELS / HEX_TABLE).set_index("cell", drop=False)
@@ -103,6 +108,14 @@ class Predictor:
             tirana_flats=scores["price_tirana"]["flats"],
             other_city_flats=others["flats"],
             other_cities=others["cities"],
+        )
+        summer = scores["rhythm"][RULE]
+        found = summer["tirana"]["summer_share_percent"]
+        self.usual_summer = UsualSummer(
+            share=found["value"] / 100,
+            low=found["low"] / 100,
+            high=found["high"] / 100,
+            even_year=summer["even_year_percent"] / 100,
         )
 
     def describe(self, flat: Flat, places: pd.DataFrame) -> pd.DataFrame:
@@ -191,6 +204,22 @@ class Predictor:
             ],
             winter_income=ends("seasons", "winter"),
             summer_income=ends("seasons", "summer"),
+            usual_summer=self.usual_summer,
+        )
+
+    def segment(self, request: SegmentRequest) -> SegmentAnswer:
+        """Everything /segment answers. The group follows from the flat, its pin and its predicted price."""
+        rate = pd.Series([request.rate / self.eur_per_usd])
+        group = self.groups.predict(self.at_pin(request), rate).iloc[0]
+        return SegmentAnswer(
+            example=False,
+            model_version=self.version,
+            data_date=self.data_date,
+            name=group["name"],
+            size=group["size"],
+            typical_rate=group["typical_rate"] * self.eur_per_usd,
+            typical_stay=None if pd.isna(group["typical_stay"]) else group["typical_stay"],
+            description=group["description"],
         )
 
     def predict_grid(self, request: GridRequest) -> GridAnswer:
@@ -209,4 +238,5 @@ class Predictor:
             ],
             flats=self.dots,
             learned_from=self.learned_from,
+            usual_summer=self.usual_summer,
         )

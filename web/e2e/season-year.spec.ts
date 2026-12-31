@@ -42,6 +42,10 @@ test("twelve months read as a chart and as a table, and match the yearly income 
   await expect(chart.locator(".recharts-area-area")).toBeVisible();
   await expect(year(page)).toContainText(/^.*Summer, June to August, .* more than winter, .* against /);
   await expect(year(page).getByText("Model predicted", { exact: true })).toHaveCount(1);
+  await expect(year(page)).toContainText(
+    "Across Tirana, about 32% of the booked nights in our data are in June to August (27% to 38%), against 25%",
+  );
+  await expect(year(page).getByText("Real listings", { exact: true })).toHaveCount(1);
   await expect(year(page)).not.toContainText(/you will earn|guaranteed/i);
 
   const dir = join(process.cwd(), "../docs/screenshots/task-48");
@@ -82,6 +86,7 @@ test("example data, months that can stay empty and the stress test are named", a
   await page.goto(located);
   await expect(year(page).getByText("Example data", { exact: true })).toBeVisible();
   await expect(year(page)).toContainText("the month can stay empty");
+  await expect(year(page)).not.toContainText("Across Tirana"); // a made-up summer is not shown as real
   await expect(year(page)).not.toContainText("stress test");
   await page.getByRole("button", { name: "Apply pessimistic preset" }).click();
   await expect(year(page)).toContainText("The stress test does not change this part.");

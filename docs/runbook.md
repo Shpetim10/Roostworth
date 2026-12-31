@@ -47,10 +47,11 @@ python train.py
 - `ml.tirana` must come after `tune.py`, because `tune.py` removes the Tirana settings from `ml/best_params.json`. Without them `train.py` stops and says so.
 - `ml.contract` says that `check_20.csv` was not written. That is right, because the halves do not exist yet. For a new list, run `python -m ml.contract` once more after `ml.split`.
 - `tune.py` takes longest, about 9 minutes with the sample. `train.py` takes less than a minute.
-- `train.py` saves nothing if its ranges differ from those in `models/validation.json`. Then run `ml.ranges` and `ml.income` again. The same goes for the months and `ml.season`.
+- `train.py` saves nothing if its ranges differ from those in `models/validation.json`. Then run `ml.ranges` and `ml.income` again. The same goes for the months and `ml.season`, and for the market groups and `ml.clusters`.
 
 **Afterwards**
 
 - **New scores mean deciding task 39 again.** Compare them with the pass marks of task 19 and write the decision in `docs/decisions.md`. If another version of the nights wins, `NIGHTS_VERSION` in `ml/income.py` changes, and `train.py` has to learn to save it. The same if the model of the season beats the average month of Tirana: `train.py` then stops and says so.
+- **New market groups need names again.** If `ml.clusters` recommends another number of groups, `train.py` stops. If the groups change but not their number, check that the names and descriptions in `ml/clusters.py` are still true (task 52).
 - Commit `data/sources.json`, the changed files in `data/`, `ml/` and `models/` together, so that models, scores and data fit each other. Nothing from `downloads/`.
 - Start the app again. It loads the models only once, at the start.
