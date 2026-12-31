@@ -35,6 +35,7 @@ async function setup(page: Page, query = located, intercept = true) {
     return route.fulfill({ json: prediction });
   });
   await page.route("**/api/similar", (route) => route.fulfill({ json: fixture("similar") }));
+  await page.route("**/api/season", (route) => route.fulfill({ json: fixture("season") }));
   if (intercept)
     await page.route("**/api/rent-estimate", (route) => {
       rentRequests.push(route.request().postDataJSON());

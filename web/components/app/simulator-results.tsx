@@ -7,13 +7,14 @@ import { useEffect, useState } from "react";
 import { useFlat, useMoney } from "@/components/app/flat-provider";
 import { NumberCard } from "@/components/app/number-card";
 import { RentalComparison } from "@/components/app/rental-comparison";
+import { SeasonYear } from "@/components/app/season-year";
 import { NO_STRESS, StressTest } from "@/components/app/stress-test";
 import { Upgrades } from "@/components/app/upgrades";
 import { WhyPrice } from "@/components/app/why-price";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FINANCE_SETTINGS, simulatorScenario } from "@/lib/finance";
-import type { Flat } from "@/lib/flat";
+import type { Flat, Pin } from "@/lib/flat";
 import { euro, percent, range } from "@/lib/format";
 import { fetchPrediction, type Prediction } from "@/lib/prediction";
 import type { UpgradeCosts } from "@/lib/upgrades";
@@ -114,6 +115,7 @@ export function SimulatorResults() {
     <SimulatorOutput
       key={key}
       flat={flat}
+      pin={pin}
       prediction={result.data}
       upgradeCosts={upgradeCosts}
       onUpgradeCosts={setUpgradeCosts}
@@ -123,11 +125,13 @@ export function SimulatorResults() {
 
 function SimulatorOutput({
   flat,
+  pin,
   prediction,
   upgradeCosts,
   onUpgradeCosts,
 }: {
   flat: Flat;
+  pin: Pin;
   prediction: Prediction;
   upgradeCosts: UpgradeCosts;
   onUpgradeCosts: (costs: UpgradeCosts) => void;
@@ -264,6 +268,7 @@ function SimulatorOutput({
         </aside>
       </section>
       <RentalComparison prediction={prediction} scenario={scenario} />
+      <SeasonYear flat={flat} pin={pin} stressed={scenario.active} />
       <WhyPrice flat={flat} prediction={prediction} stressed={scenario.active} />
       <Upgrades
         prediction={prediction}

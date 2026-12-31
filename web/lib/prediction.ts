@@ -110,6 +110,22 @@ const similarSchema = z.object({
     .min(1),
 }) satisfies z.ZodType<Similar>;
 
+/** The twelve months of the flat. Their likely incomes add up to the yearly income of the prediction. */
+export type Season = Pick<
+  components["schemas"]["SeasonAnswer"],
+  "example" | "months" | "winter_income" | "summer_income"
+>;
+
+const seasonSchema = z.object({
+  example: z.boolean(),
+  months: z
+    .array(z.object({ month: z.int(), nights: shareRange, rate: range, income: range }))
+    .length(12)
+    .refine((months) => months.every(({ month }, index) => month === index + 1)),
+  winter_income: range,
+  summer_income: range,
+}) satisfies z.ZodType<Season>;
+
 async function post(path: string, body: string, signal: AbortSignal): Promise<unknown> {
   const response = await fetch(path, {
     method: "POST",
@@ -130,6 +146,10 @@ export async function fetchPrediction(body: string, signal: AbortSignal): Promis
 /** The same flat in every hexagon. */
 export async function fetchGrid(flat: Flat, signal: AbortSignal): Promise<Grid> {
   return gridSchema.parse(await post("/api/predict-grid", JSON.stringify({ flat }), signal));
+}
+
+export async function fetchSeason(flat: Flat, pin: Pin, signal: AbortSignal): Promise<Season> {
+  return seasonSchema.parse(await post("/api/season", JSON.stringify({ flat, pin }), signal));
 }
 
 export async function fetchSimilar(flat: Flat, pin: Pin, signal: AbortSignal): Promise<Similar> {
