@@ -3,12 +3,12 @@ the tuning half of Tirana. The settings come from ml/best_params.json. For a mod
 searched. The test half stays closed.
 
 Only the errors behind the ranges come from folds that make their choices again, as they were measured. If the
-ranges would then differ from those in models/validation.json, nothing is saved.
+ranges or the months would then differ from those in models/validation.json, nothing is saved.
 
-Input: data/processed/features.parquet, the halves of Tirana, ml/best_params.json, models/validation.json,
-data/sources.json and data/raw/manifest.json.
-Output: model.joblib, nights.joblib, ranges.joblib, hex_table.parquet, dots.parquet and manifest.json in
-models/.
+Input: data/processed/features.parquet, data/raw/calendar.parquet, the halves of Tirana, ml/best_params.json,
+models/validation.json, data/sources.json and data/raw/manifest.json.
+Output: model.joblib, nights.joblib, ranges.joblib, season.joblib, hex_table.parquet, dots.parquet and
+manifest.json in models/.
 """
 
 import hashlib
@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 import sklearn
 
@@ -30,6 +31,7 @@ from ml.load import MANIFEST as RAW_MANIFEST
 from ml.load import SOURCES
 from ml.ranges import distances, learn_widening, settle_again, train_percentiles, versions
 from ml.reasons import averages_of
+from ml.season import PATTERN, UNITS, rounded, train_season
 from ml.split import load_tuning
 from ml.tirana import add_step_1, add_step_1_nights, fit_rate, nights_level
 from ml.trained import (
@@ -42,6 +44,7 @@ from ml.trained import (
     NightsModel,
     PriceModel,
     RangeModel,
+    SeasonModel,
 )
 
 SHIPPED = {"rate": PRICE_VERSION, "nights": NIGHTS_VERSION}
@@ -76,6 +79,17 @@ def read_measured(root: Path) -> dict[str, float]:
     if any(version not in scores.get(target, {}) for target, version in SHIPPED.items()):
         raise ValueError(f"{VALIDATION} has no ranges of the shipped versions. Run: python -m ml.ranges")
     return {target: scores[target][version]["widen_by"] for target, version in SHIPPED.items()}
+
+
+def read_pattern(root: Path) -> dict[str, list[float]]:
+    """The months in models/validation.json. Stops if the model of the season won, because then the average
+    month of Tirana is not what the app should use."""
+    scores = read_json(root / VALIDATION).get("season")
+    if not scores:
+        raise ValueError(f"{VALIDATION} has no scores of the season. Run: python -m ml.season")
+    if any(scores["if_the_year_is_known"][target]["used"] != PATTERN for target in UNITS):
+        raise ValueError("the model of the season beats the average month, and train.py cannot save it yet")
+    return scores["pattern"]
 
 
 def describe_sources(root: Path) -> tuple[str, list[dict]]:
@@ -135,9 +149,21 @@ def train_ranges(flats: pd.DataFrame, measured: dict[str, float], root: Path) ->
     return RangeModel(percentiles, widen_by, errors.reset_index(drop=True))
 
 
+def train_months(flats: pd.DataFrame, measured: dict[str, list[float]], root: Path) -> SeasonModel:
+    """The months we measured. The flats need the first predictions of step 1."""
+    pattern, errors = train_season(flats, root)
+    for target, found in rounded(pattern).items():
+        if not np.allclose(found, measured[target], rtol=0, atol=ROUNDING):
+            raise ValueError(
+                f"the months for {target} differ from those in {VALIDATION}. The data or the code have "
+                "changed since the scores. Run: python -m ml.season"
+            )
+    return SeasonModel(pattern, errors)
+
+
 def train(root: Path = Path(".")) -> dict:
     """Train everything, then save it. The manifest comes last, so it never describes half a set."""
-    option, measured = read_option(root), read_measured(root)
+    option, measured, months = read_option(root), read_measured(root), read_pattern(root)
     data_date, sources = describe_sources(root)
     code = code_version()
 
@@ -156,6 +182,7 @@ def train(root: Path = Path(".")) -> dict:
         ),
         "nights": NightsModel(step_1_nights["europe"], nights_level(flats)),
         "ranges": train_ranges(flats, measured, root),
+        "season": train_months(flats, months, root),
     }
     hex_table, dots = build_map_tables(root, models["price"].typical_km)
 

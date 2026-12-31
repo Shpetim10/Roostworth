@@ -114,17 +114,21 @@ def schema(eur_per_usd: float) -> pa.DataFrameSchema:
     )
 
 
+def last_months(calendar: pd.DataFrame, sources: list[dict]) -> pd.DataFrame:
+    """The rows of the last 12 months of each source."""
+    if calendar.duplicated(["source", "flat_id", "month"]).any():
+        raise ValueError("the calendar repeats a month of a flat")
+    last = calendar["source"].map({source["id"]: pd.Period(source["last_month"], "M") for source in sources})
+    age = last.map(lambda month: month.ordinal) - pd.PeriodIndex(calendar["month"], freq="M").asi8
+    return calendar[age.between(0, MONTHS - 1)]
+
+
 def yearly(calendar: pd.DataFrame, sources: list[dict]) -> pd.DataFrame:
     """Per source and flat: the months found in the last 12 of the source, and their sums.
 
     A sum with a missing month or value stays missing.
     """
-    keys = ["source", "flat_id"]
-    if calendar.duplicated([*keys, "month"]).any():
-        raise ValueError("the calendar repeats a month of a flat")
-    last = calendar["source"].map({source["id"]: pd.Period(source["last_month"], "M") for source in sources})
-    age = last.map(lambda month: month.ordinal) - pd.PeriodIndex(calendar["month"], freq="M").asi8
-    groups = calendar[age.between(0, MONTHS - 1)].groupby(keys)
+    groups = last_months(calendar, sources).groupby(["source", "flat_id"])
     sums = groups[["revenue", "reserved_days", "vacant_days"]].sum(min_count=MONTHS)
     return sums.assign(months=groups.size()).reset_index()
 
