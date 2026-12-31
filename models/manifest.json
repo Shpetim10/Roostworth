@@ -38,13 +38,14 @@
       "calendar_months": 1200
     }
   ],
-  "code_version": "37c2a43edb7dcb2fb9a779cb3c9e68f603502ba9",
+  "code_version": "fe2982ba204e9c68f1ca8a7bab84fc40bb4a649d",
   "scikit_learn_version": "1.10.0",
   "sha256": {
     "model.joblib": "ab9511d52a198fc16c03ac0fb2c21e576e678b918cc48798b4ea1257a6eb1c7c",
     "nights.joblib": "3f5373f38e44eaf441bf19e00e29ffbb594d0c3bc7b62ad7ca9ac1c16aab044a",
     "ranges.joblib": "aab661d92e294c823b5e6c7d7f81f8c24b9887c3ec47ba72f49e83ddf5d7631d",
     "season.joblib": "c25053381abee9d6e4241189415c532843faa410b570e2b257f8279b5ad7beb3",
+    "clusters.joblib": "3e350a181f6bb29586bd5e06dbe104f4dfda2cd3441ba4cee668c41476b25abd",
     "hex_table.parquet": "72714d1cce1d7dcb655292a2ae1d7be2b0c9f109c691397a927ce8c0d2aa4ebf",
     "dots.parquet": "1a75b79b2e749e270338fcef2003230b5e71c515883cdd90b5c9bc45f64e5262"
   }
