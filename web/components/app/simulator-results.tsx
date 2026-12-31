@@ -2,27 +2,28 @@
 
 import { Info, MapPin, RotateCcw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { useFlat, useMoney } from "@/components/app/flat-provider";
 import { NumberCard } from "@/components/app/number-card";
 import { RentalComparison } from "@/components/app/rental-comparison";
 import { SeasonYear } from "@/components/app/season-year";
+import { SimilarFlats } from "@/components/app/similar-flats";
 import { NO_STRESS, StressTest } from "@/components/app/stress-test";
+import { NotUpdatedBadge, UpdatePanel } from "@/components/app/update-panel";
 import { Upgrades } from "@/components/app/upgrades";
 import { WhyPrice } from "@/components/app/why-price";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { FINANCE_SETTINGS, simulatorScenario } from "@/lib/finance";
-import type { Flat, Pin } from "@/lib/flat";
+import { useSimulator } from "@/hooks/use-simulator";
+import { FINANCE_SETTINGS, simulatorScenario, type StressChanges } from "@/lib/finance";
+import type { Flat } from "@/lib/flat";
 import { euro, percent, range } from "@/lib/format";
-import { fetchPrediction, type Prediction } from "@/lib/prediction";
+import type { Prediction } from "@/lib/prediction";
 import type { UpgradeCosts } from "@/lib/upgrades";
 
 const SURVIVOR_WARNING =
   "Hosts who gave up are missing from this data, so averages look better than they are.";
-
-type Result = { key: string; data: Prediction; error?: never } | { key: string; error: true; data?: never };
 
 export function ResultsLoading() {
   return (
@@ -43,36 +44,12 @@ export function ResultsLoading() {
   );
 }
 
+/** All results of the Simulator. They change together, once every answer for the newest flat is there. */
 export function SimulatorResults() {
   const { flat, pin, linkTo } = useFlat();
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<Result | null>(null);
-  // Kept here, so that a new prediction does not clear what the user typed.
+  const { prediction, season, similar, retry } = useSimulator(flat, pin);
   const [upgradeCosts, setUpgradeCosts] = useState<UpgradeCosts>({});
-  // Explicitly select public inputs. Money is never part of the request or its identity.
-  const body = pin ? JSON.stringify({ flat, pin }) : null;
-  const key = `${attempt}:${body}`;
-
-  useEffect(() => {
-    if (!body) return;
-    const controller = new AbortController();
-    // Coalesce rapid form changes; never retain results for different inputs while waiting.
-    const timer = window.setTimeout(() => {
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]);
-      fetchPrediction(body, signal).then(
-        (data) => {
-          if (!controller.signal.aborted) setResult({ key, data });
-        },
-        () => {
-          if (!controller.signal.aborted) setResult({ key, error: true });
-        },
-      );
-    }, 250);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [body, key]);
+  const [stress, setStress] = useState({ key: "", changes: NO_STRESS });
 
   if (!pin)
     return (
@@ -90,54 +67,79 @@ export function SimulatorResults() {
       </section>
     );
 
-  if (result?.key !== key) return <ResultsLoading />;
-  if (result.error)
-    return (
-      <section aria-labelledby="prediction-failed" className="rounded-lg border bg-card p-6 text-sm">
-        <div role="alert">
-          <TriangleAlert aria-hidden="true" className="mb-3 size-5 text-muted-foreground" />
-          <h2 id="prediction-failed" className="font-semibold">
-            Prediction unavailable
-          </h2>
-          <p className="mt-2 text-muted-foreground">
-            Check that the local prediction service is running, then try again. Your flat details are saved.
-          </p>
-        </div>
-        <Button variant="outline" className="mt-4 min-h-11" onClick={() => setAttempt((value) => value + 1)}>
-          <RotateCcw aria-hidden="true" />
-          Try again
-        </Button>
-      </section>
-    );
-
-  // A new public prediction starts a fresh temporary scenario.
   return (
-    <SimulatorOutput
-      key={key}
-      flat={flat}
-      pin={pin}
-      prediction={result.data}
-      upgradeCosts={upgradeCosts}
-      onUpgradeCosts={setUpgradeCosts}
-    />
+    <div className="min-w-0 space-y-6">
+      {prediction.data ? (
+        <UpdatePanel state={prediction.state} name="results" onRetry={retry}>
+          <SimulatorOutput
+            flat={prediction.data.flat}
+            prediction={prediction.data.answer}
+            updating={prediction.state === "updating"}
+            season={(stressed) => (
+              <SeasonYear
+                answer={season.data?.answer}
+                state={season.state}
+                onRetry={retry}
+                stressed={stressed}
+                fitsTheYear={season.key === prediction.key}
+              />
+            )}
+            // Another flat starts without the stress test.
+            changes={stress.key === prediction.key ? stress.changes : NO_STRESS}
+            onChanges={(changes) => setStress({ key: prediction.key!, changes })}
+            upgradeCosts={upgradeCosts}
+            onUpgradeCosts={setUpgradeCosts}
+          />
+        </UpdatePanel>
+      ) : prediction.state === "failed" ? (
+        <section aria-labelledby="prediction-failed" className="rounded-lg border bg-card p-6 text-sm">
+          <div role="alert">
+            <TriangleAlert aria-hidden="true" className="mb-3 size-5 text-muted-foreground" />
+            <h2 id="prediction-failed" className="font-semibold">
+              Prediction unavailable
+            </h2>
+            <p className="mt-2 text-muted-foreground">
+              Check that the local prediction service is running, then try again. Your flat details are saved.
+            </p>
+          </div>
+          <Button variant="outline" className="mt-4 min-h-11" onClick={retry}>
+            <RotateCcw aria-hidden="true" />
+            Try again
+          </Button>
+        </section>
+      ) : (
+        <ResultsLoading />
+      )}
+      <SimilarFlats
+        pin={similar.data?.pin}
+        answer={similar.data?.answer}
+        state={similar.state}
+        onRetry={retry}
+      />
+    </div>
   );
 }
 
 function SimulatorOutput({
   flat,
-  pin,
   prediction,
+  updating,
+  season,
+  changes,
+  onChanges,
   upgradeCosts,
   onUpgradeCosts,
 }: {
   flat: Flat;
-  pin: Pin;
   prediction: Prediction;
+  updating: boolean;
+  season: (stressed: boolean) => ReactNode;
+  changes: StressChanges;
+  onChanges: (changes: StressChanges) => void;
   upgradeCosts: UpgradeCosts;
   onUpgradeCosts: (costs: UpgradeCosts) => void;
 }) {
   const { money } = useMoney();
-  const [changes, setChanges] = useState(NO_STRESS);
   const scenario = simulatorScenario(
     {
       nightlyRate: prediction.rate,
@@ -160,14 +162,16 @@ function SimulatorOutput({
 
   return (
     <div className="min-w-0 space-y-6">
-      <StressTest changes={changes} onChange={setChanges} />
-      <section aria-label="Prediction results" className="min-w-0 space-y-4">
+      <StressTest changes={changes} onChange={onChanges} />
+      <section aria-label="Prediction results" aria-busy={updating} className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
           <h2 className="font-semibold">
             {prediction.example ? "Example prediction" : "Prediction for your flat"}
           </h2>
           {prediction.example && <Badge variant="outline">Example data</Badge>}
           {scenario.active && <Badge variant="outline">Adjusted scenario</Badge>}
+          {updating && <span className="text-muted-foreground">Updating…</span>}
+          <NotUpdatedBadge />
         </div>
         {prediction.example && (
           <p className="rounded-lg border bg-muted p-3 text-[12.5px] text-muted-foreground">
@@ -268,7 +272,7 @@ function SimulatorOutput({
         </aside>
       </section>
       <RentalComparison prediction={prediction} scenario={scenario} />
-      <SeasonYear flat={flat} pin={pin} stressed={scenario.active} />
+      {season(scenario.active)}
       <WhyPrice flat={flat} prediction={prediction} stressed={scenario.active} />
       <Upgrades
         prediction={prediction}

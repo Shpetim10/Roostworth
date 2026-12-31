@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { SourceLabel } from "@/components/app/source-label";
+import { NotUpdatedBadge } from "@/components/app/update-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -122,6 +123,7 @@ export function WhyPrice({
         </h2>
         <SourceLabel source="predicted" />
         {prediction.example && <Badge variant="outline">Example data</Badge>}
+        <NotUpdatedBadge />
       </div>
       <p className="text-sm text-muted-foreground">
         From the price of a typical Tirana flat to yours, in euros per night. Each step is one detail of your

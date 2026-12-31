@@ -577,6 +577,9 @@ class Health(Schema):
 class ApiError(Schema):
     """What every endpoint sends when it has no answer."""
 
-    code: str = Field(description="invalid_input, no_estimate or not_built, for the app to act on")
+    code: str = Field(
+        description="For the app to act on: invalid_input, no_estimate, not_built, service_error, or "
+        "service_unavailable from the app itself while the service does not run"
+    )
     message: str = Field(description="What went wrong, in one sentence")
     field: str | None = Field(description="The field that caused it, such as flat.guests")

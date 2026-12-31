@@ -183,7 +183,7 @@ export interface components {
         ApiError: {
             /**
              * Code
-             * @description invalid_input, no_estimate or not_built, for the app to act on
+             * @description For the app to act on: invalid_input, no_estimate, not_built, service_error, or service_unavailable from the app itself while the service does not run
              */
             code: string;
             /**
