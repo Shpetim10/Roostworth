@@ -57,7 +57,7 @@ So trust the seasons more than a single month. These numbers were worked out onc
 ## Good to know for later tasks
 
 - **Task 48:** `SeasonModel.predict(rate, nights)` in `ml/trained.py` takes the likely yearly rate and nights and answers in the currency of the rate. Its keys are `nights`, `rate`, `income` and `seasons` (winter and summer), each with `low`, `likely` and `high`. `Predictor` checks the file at the start, but does not load it yet.
-- **Task 48:** the low end of a month is often 0 euros. For a line with a shaded range that is right, but it needs a sentence.
+- **Task 48:** for the default flat the low end of every month is 0 nights and 0 euros, because a quarter of all real months had no booking. For a line with a shaded range that is right, but it needs a sentence. Its likely income runs from 186 euros in January to 520 in August.
 - **Task 50:** `load_months()` gives the real months of any flats, one row per flat. The details of a flat say little about its season, so stable groups by rhythm may be hard to find.
 - **Full data:** if the model ever wins, `train.py` stops and says so, because it can only save the average month.
 
