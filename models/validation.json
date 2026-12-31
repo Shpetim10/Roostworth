@@ -1561,224 +1561,351 @@
     }
   },
   "rhythm": {
-    "flats": 1186,
-    "cities": 7,
-    "tuning_flats": 99,
     "stable_from": 0.8,
-    "tried": [
-      {
-        "method": "kmeans",
-        "groups": 2,
-        "stability": 0.716,
-        "resamples_at_0.8_percent": 42.0
-      },
-      {
-        "method": "kmeans",
-        "groups": 3,
-        "stability": 0.775,
-        "resamples_at_0.8_percent": 36.0
-      },
-      {
-        "method": "kmeans",
-        "groups": 4,
-        "stability": 0.667,
-        "resamples_at_0.8_percent": 12.0
-      },
-      {
-        "method": "kmeans",
-        "groups": 5,
-        "stability": 0.563,
-        "resamples_at_0.8_percent": 8.0
-      },
-      {
-        "method": "kmeans",
-        "groups": 6,
-        "stability": 0.651,
-        "resamples_at_0.8_percent": 18.0
-      },
-      {
-        "method": "ward",
-        "groups": 2,
-        "stability": 0.335,
-        "resamples_at_0.8_percent": 0.0
-      },
-      {
-        "method": "ward",
-        "groups": 3,
-        "stability": 0.394,
-        "resamples_at_0.8_percent": 0.0
-      },
-      {
-        "method": "ward",
-        "groups": 4,
-        "stability": 0.351,
-        "resamples_at_0.8_percent": 0.0
-      },
-      {
-        "method": "ward",
-        "groups": 5,
-        "stability": 0.388,
-        "resamples_at_0.8_percent": 0.0
-      },
-      {
-        "method": "ward",
-        "groups": 6,
-        "stability": 0.437,
-        "resamples_at_0.8_percent": 0.0
-      }
-    ],
-    "used": "summer_rule",
-    "most_stable": {
-      "method": "kmeans",
-      "groups": [
+    "all": {
+      "flats": 1186,
+      "cities": 7,
+      "tuning_flats": 99,
+      "tried": [
         {
-          "group": 1,
-          "flats": 763,
-          "percent": 64.3,
-          "nights_percent": 47.9,
-          "summer_share_percent": 25.7,
-          "pattern": [
-            0.66,
-            0.84,
-            0.87,
-            0.88,
-            1.0,
-            0.98,
-            1.02,
-            1.05,
-            1.3,
-            1.33,
-            1.03,
-            1.02
-          ]
+          "method": "kmeans",
+          "groups": 2,
+          "stability": 0.716,
+          "resamples_at_0.8_percent": 42.0
         },
         {
-          "group": 2,
-          "flats": 240,
-          "percent": 20.2,
-          "nights_percent": 30.1,
-          "summer_share_percent": 28.0,
-          "pattern": [
-            0.34,
-            1.3,
-            1.47,
-            2.0,
-            1.85,
-            1.38,
-            1.15,
-            0.81,
-            0.63,
-            0.42,
-            0.25,
-            0.45
-          ]
+          "method": "kmeans",
+          "groups": 3,
+          "stability": 0.775,
+          "resamples_at_0.8_percent": 36.0
         },
         {
-          "group": 3,
-          "flats": 183,
-          "percent": 15.4,
-          "nights_percent": 26.0,
-          "summer_share_percent": 54.0,
-          "pattern": [
-            0.42,
-            0.43,
-            0.54,
-            0.42,
-            0.76,
-            2.05,
-            2.41,
-            1.96,
-            1.31,
-            0.79,
-            0.42,
-            0.44
-          ]
+          "method": "kmeans",
+          "groups": 4,
+          "stability": 0.667,
+          "resamples_at_0.8_percent": 12.0
+        },
+        {
+          "method": "kmeans",
+          "groups": 5,
+          "stability": 0.563,
+          "resamples_at_0.8_percent": 8.0
+        },
+        {
+          "method": "kmeans",
+          "groups": 6,
+          "stability": 0.651,
+          "resamples_at_0.8_percent": 18.0
+        },
+        {
+          "method": "ward",
+          "groups": 2,
+          "stability": 0.335,
+          "resamples_at_0.8_percent": 0.0
+        },
+        {
+          "method": "ward",
+          "groups": 3,
+          "stability": 0.394,
+          "resamples_at_0.8_percent": 0.0
+        },
+        {
+          "method": "ward",
+          "groups": 4,
+          "stability": 0.351,
+          "resamples_at_0.8_percent": 0.0
+        },
+        {
+          "method": "ward",
+          "groups": 5,
+          "stability": 0.388,
+          "resamples_at_0.8_percent": 0.0
+        },
+        {
+          "method": "ward",
+          "groups": 6,
+          "stability": 0.437,
+          "resamples_at_0.8_percent": 0.0
         }
       ],
-      "tuning_flats": {
-        "tirana": {
-          "1": 60,
-          "2": 20,
-          "3": 19
+      "stable": false,
+      "most_stable": {
+        "method": "kmeans",
+        "groups": [
+          {
+            "group": 1,
+            "flats": 763,
+            "percent": 64.3,
+            "nights_percent": 47.9,
+            "summer_share_percent": 25.7,
+            "pattern": [
+              0.66,
+              0.84,
+              0.87,
+              0.88,
+              1.0,
+              0.98,
+              1.02,
+              1.05,
+              1.3,
+              1.33,
+              1.03,
+              1.02
+            ]
+          },
+          {
+            "group": 2,
+            "flats": 240,
+            "percent": 20.2,
+            "nights_percent": 30.1,
+            "summer_share_percent": 28.0,
+            "pattern": [
+              0.34,
+              1.3,
+              1.47,
+              2.0,
+              1.85,
+              1.38,
+              1.15,
+              0.81,
+              0.63,
+              0.42,
+              0.25,
+              0.45
+            ]
+          },
+          {
+            "group": 3,
+            "flats": 183,
+            "percent": 15.4,
+            "nights_percent": 26.0,
+            "summer_share_percent": 54.0,
+            "pattern": [
+              0.42,
+              0.43,
+              0.54,
+              0.42,
+              0.76,
+              2.05,
+              2.41,
+              1.96,
+              1.31,
+              0.79,
+              0.42,
+              0.44
+            ]
+          }
+        ],
+        "tuning_flats": {
+          "tirana": {
+            "1": 60,
+            "2": 20,
+            "3": 19
+          },
+          "centre": {
+            "1": 39,
+            "2": 11,
+            "3": 12
+          },
+          "middle": {
+            "1": 15,
+            "2": 6,
+            "3": 5
+          },
+          "edge": {
+            "1": 6,
+            "2": 3,
+            "3": 2
+          }
         },
-        "centre": {
-          "1": 39,
-          "2": 11,
-          "3": 12
-        },
-        "middle": {
-          "1": 15,
-          "2": 6,
-          "3": 5
-        },
-        "edge": {
-          "1": 6,
-          "2": 3,
-          "3": 2
+        "next_year": {
+          "flats": 180,
+          "same_group_percent": 57.8,
+          "same_group_by_chance_percent": 53.2,
+          "adjusted_rand_index": 0.089,
+          "summer_error_points_own_last_year": 11.8,
+          "summer_error_points_city_last_year": 10.2
         }
       }
     },
-    "summer_rule": {
-      "groups": [
+    "busier_flats": {
+      "nights_from_percent": 20.0,
+      "flats": 967,
+      "cities": 7,
+      "tuning_flats": 79,
+      "tried": [
         {
-          "group": 1,
-          "flats": 402,
-          "percent": 33.9,
-          "nights_percent": 38.6,
-          "summer_share_percent": 17.3,
-          "pattern": [
-            0.7,
-            1.09,
-            1.2,
-            1.27,
-            1.25,
-            0.76,
-            0.66,
-            0.64,
-            1.19,
-            1.2,
-            0.98,
-            1.07
-          ]
+          "method": "kmeans",
+          "groups": 2,
+          "stability": 0.874,
+          "resamples_at_0.8_percent": 88.0
         },
         {
-          "group": 2,
-          "flats": 784,
-          "percent": 66.1,
-          "nights_percent": 42.1,
-          "summer_share_percent": 37.3,
-          "pattern": [
-            0.49,
-            0.76,
-            0.81,
-            0.91,
-            1.08,
-            1.47,
-            1.56,
-            1.4,
-            1.15,
-            0.98,
-            0.68,
-            0.69
-          ]
+          "method": "kmeans",
+          "groups": 3,
+          "stability": 0.793,
+          "resamples_at_0.8_percent": 58.0
+        },
+        {
+          "method": "kmeans",
+          "groups": 4,
+          "stability": 0.715,
+          "resamples_at_0.8_percent": 16.0
+        },
+        {
+          "method": "kmeans",
+          "groups": 5,
+          "stability": 0.686,
+          "resamples_at_0.8_percent": 18.0
+        },
+        {
+          "method": "kmeans",
+          "groups": 6,
+          "stability": 0.61,
+          "resamples_at_0.8_percent": 0.0
+        },
+        {
+          "method": "ward",
+          "groups": 2,
+          "stability": 0.325,
+          "resamples_at_0.8_percent": 0.0
+        },
+        {
+          "method": "ward",
+          "groups": 3,
+          "stability": 0.312,
+          "resamples_at_0.8_percent": 0.0
+        },
+        {
+          "method": "ward",
+          "groups": 4,
+          "stability": 0.361,
+          "resamples_at_0.8_percent": 0.0
+        },
+        {
+          "method": "ward",
+          "groups": 5,
+          "stability": 0.372,
+          "resamples_at_0.8_percent": 0.0
+        },
+        {
+          "method": "ward",
+          "groups": 6,
+          "stability": 0.378,
+          "resamples_at_0.8_percent": 0.0
         }
       ],
-      "tuning_flats": {
-        "tirana": {
-          "1": 27,
-          "2": 72
+      "stable": true,
+      "most_stable": {
+        "method": "kmeans",
+        "groups": [
+          {
+            "group": 1,
+            "flats": 707,
+            "percent": 73.1,
+            "nights_percent": 50.5,
+            "summer_share_percent": 26.9,
+            "pattern": [
+              0.67,
+              0.81,
+              0.85,
+              0.88,
+              0.97,
+              1.01,
+              1.06,
+              1.13,
+              1.29,
+              1.28,
+              1.07,
+              0.97
+            ]
+          },
+          {
+            "group": 2,
+            "flats": 260,
+            "percent": 26.9,
+            "nights_percent": 37.2,
+            "summer_share_percent": 36.4,
+            "pattern": [
+              0.31,
+              1.02,
+              1.22,
+              1.44,
+              1.56,
+              1.6,
+              1.57,
+              1.17,
+              0.95,
+              0.57,
+              0.25,
+              0.36
+            ]
+          }
+        ],
+        "tuning_flats": {
+          "tirana": {
+            "1": 56,
+            "2": 23
+          },
+          "centre": {
+            "1": 36,
+            "2": 12
+          },
+          "middle": {
+            "1": 14,
+            "2": 8
+          },
+          "edge": {
+            "1": 6,
+            "2": 3
+          }
         },
-        "centre": {
-          "1": 15,
-          "2": 47
-        },
-        "middle": {
-          "1": 7,
-          "2": 19
-        },
-        "edge": {
-          "1": 5,
-          "2": 6
+        "next_year": {
+          "flats": 162,
+          "same_group_percent": 66.0,
+          "same_group_by_chance_percent": 64.4,
+          "adjusted_rand_index": 0.019,
+          "summer_error_points_own_last_year": 10.7,
+          "summer_error_points_city_last_year": 9.1
+        }
+      }
+    },
+    "summer_share": {
+      "even_year_percent": 25.2,
+      "tirana": {
+        "flats": 123,
+        "cells": 10,
+        "summer_share_percent": {
+          "value": 31.7,
+          "low": 28.9,
+          "high": 36.0
+        }
+      },
+      "centre": {
+        "flats": 77,
+        "cells": 4,
+        "summer_share_percent": {
+          "value": 31.8,
+          "low": 29.4,
+          "high": 37.6
+        }
+      },
+      "middle": {
+        "flats": 32,
+        "cells": 6,
+        "summer_share_percent": {
+          "value": 34.1,
+          "low": 32.2,
+          "high": 37.6
+        }
+      },
+      "edge": {
+        "flats": 14,
+        "cells": 6,
+        "summer_share_percent": {
+          "value": 25.9,
+          "low": 21.7,
+          "high": 44.1
         }
       }
     }
