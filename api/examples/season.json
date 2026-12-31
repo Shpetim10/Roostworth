@@ -77,5 +77,6 @@
     }
   ],
   "winter_income": {"low": 1272.56, "likely": 1719.68, "high": 2183.99},
-  "summer_income": {"low": 2829.92, "likely": 3723.58, "high": 4617.24}
+  "summer_income": {"low": 2829.92, "likely": 3723.58, "high": 4617.24},
+  "usual_summer": {"share": 0.32, "low": 0.27, "high": 0.38, "even_year": 0.252}
 }

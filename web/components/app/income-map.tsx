@@ -299,6 +299,7 @@ export function IncomeMap() {
             {selectedCell && data && (
               <HexagonDetails
                 cell={selectedCell}
+                usualSummer={data.usual_summer}
                 example={data.example}
                 onClose={close}
                 onTest={testHere}

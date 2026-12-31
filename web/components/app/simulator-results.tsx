@@ -4,6 +4,7 @@ import { Info, MapPin, RotateCcw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
+import { Competition } from "@/components/app/competition";
 import { useFlat, useMoney } from "@/components/app/flat-provider";
 import { NumberCard } from "@/components/app/number-card";
 import { RentalComparison } from "@/components/app/rental-comparison";
@@ -47,7 +48,7 @@ export function ResultsLoading() {
 /** All results of the Simulator. They change together, once every answer for the newest flat is there. */
 export function SimulatorResults() {
   const { flat, pin, linkTo } = useFlat();
-  const { prediction, season, similar, retry } = useSimulator(flat, pin);
+  const { prediction, season, segment, similar, retry } = useSimulator(flat, pin);
   const [upgradeCosts, setUpgradeCosts] = useState<UpgradeCosts>({});
   const [stress, setStress] = useState({ key: "", changes: NO_STRESS });
 
@@ -82,6 +83,14 @@ export function SimulatorResults() {
                 onRetry={retry}
                 stressed={stressed}
                 fitsTheYear={season.key === prediction.key}
+              />
+            )}
+            competition={(stressed) => (
+              <Competition
+                answer={segment.data?.answer}
+                state={segment.state}
+                onRetry={retry}
+                stressed={stressed}
               />
             )}
             // Another flat starts without the stress test.
@@ -125,6 +134,7 @@ function SimulatorOutput({
   prediction,
   updating,
   season,
+  competition,
   changes,
   onChanges,
   upgradeCosts,
@@ -134,6 +144,7 @@ function SimulatorOutput({
   prediction: Prediction;
   updating: boolean;
   season: (stressed: boolean) => ReactNode;
+  competition: (stressed: boolean) => ReactNode;
   changes: StressChanges;
   onChanges: (changes: StressChanges) => void;
   upgradeCosts: UpgradeCosts;
@@ -280,6 +291,7 @@ function SimulatorOutput({
         costs={upgradeCosts}
         onCosts={onUpgradeCosts}
       />
+      {competition(scenario.active)}
     </div>
   );
 }

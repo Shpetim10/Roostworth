@@ -2,9 +2,9 @@
   "example": true,
   "model_version": "example",
   "data_date": "2026-11-30",
-  "name": "Central, two bedrooms, short stays",
+  "name": "Large, higher price, shorter stays",
   "size": 1184,
   "typical_rate": 53,
   "typical_stay": 3.2,
-  "description": "Flats for about four guests, close to the centre and a little dearer than usual in their city."
+  "description": "Mostly flats with two or more bedrooms, for four or more guests, above the usual price of their city, with shorter stays than the other groups."
 }

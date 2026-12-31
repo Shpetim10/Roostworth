@@ -234,6 +234,48 @@ def test_clear_market_groups_are_found(few_resamples):
     assert clusters.check_predicted_price(flats, groups, flats["rate_usd"])["same_group_percent"] == 100
 
 
+@pytest.fixture
+def three_kinds(monkeypatch):
+    """The made-up flats as the data behind train_market(). Only the first 60 have a known stay."""
+    flats = market_of()
+    stay = pd.Series(np.where(flats["is_tirana"], 3.0, 9.0)).where(flats.index < 60)
+    monkeypatch.setattr(clusters, "load_market", lambda root: (flats, stay, 0.5))
+    return flats
+
+
+def test_the_app_gets_the_groups_of_the_scores(three_kinds):
+    groups, usual_rate, about, described = clusters.train_market()
+    tirana = three_kinds[three_kinds["is_tirana"]]
+    assert usual_rate == tirana["rate_usd"].median()
+    assert groups.place(clusters.market_inputs(three_kinds)).tolist() == [1, 2, 3] * 30
+    assert about.index.tolist() == [group["group"] for group in described] == [1, 2, 3]
+    assert about["size"].tolist() == [30, 30, 30]
+    cheap = three_kinds.index % 3 == 0
+    assert about.loc[1, "typical_rate"] == three_kinds[cheap & three_kinds["is_tirana"]]["rate_usd"].median()
+    assert about.loc[1, "typical_stay"] == 6.0  # Tirana's stays of 3 and the 9 elsewhere, ten of each
+
+
+def test_a_new_flat_goes_where_its_price_and_size_belong(three_kinds):
+    """It is described as the app does, so without a city or a real price."""
+    groups, usual_rate, _, _ = clusters.train_market()
+    new = three_kinds.iloc[[0, 1, 2]].drop(columns=["rate_usd", "city", "country", "is_tirana"])
+    relative = pd.Series([0.6, 1.0, 2.0])
+    assert groups.place(clusters.describe_flats(new, relative)).tolist() == [1, 2, 3]
+    between = new.iloc[[1]].assign(bedrooms=2.0, guests=5.0)
+    dear, cheap = (
+        groups.place(clusters.describe_flats(between, pd.Series([rate], index=between.index))).iloc[0]
+        for rate in (4.0, 0.5)
+    )
+    assert (dear, cheap) == (3, 2)
+
+
+def test_every_chosen_group_has_a_name():
+    method, count = clusters.CHOSEN
+    assert (method in clusters.MARKET_METHODS, list(clusters.NAMES)) == (True, list(range(1, count + 1)))
+    for name, description in clusters.NAMES.values():
+        assert "central" not in f"{name} {description}".lower()  # all three lie 0.9 km out in Tirana
+
+
 def test_a_wrong_price_can_move_a_flat():
     flats = market_of()
     groups = pd.Series([1, 2, 3] * 30)

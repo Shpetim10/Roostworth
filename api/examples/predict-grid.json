@@ -1134,5 +1134,6 @@
     {"lat": 41.328, "lng": 19.824},
     {"lat": 41.319, "lng": 19.813}
   ],
-  "learned_from": {"tirana_flats": 123, "other_city_flats": 68183, "other_cities": 361}
+  "learned_from": {"tirana_flats": 123, "other_city_flats": 68183, "other_cities": 361},
+  "usual_summer": {"share": 0.32, "low": 0.27, "high": 0.38, "even_year": 0.252}
 }

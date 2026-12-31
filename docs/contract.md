@@ -27,11 +27,11 @@ The app sends a flat, the prediction service answers with numbers. This page say
 | Simulator: why this price | `/predict` | `base_rate`, a typical Tirana flat, and up to nine steps that add up to the price |
 | Simulator: upgrades | `/predict` | For each missing amenity, the change in price and income. It can be negative |
 | Simulator: warnings | `/predict` | Facts about the hexagon: distance zone, rent level, real flats within 1 km, whether that is few, and the typical error here and in all of Tirana |
-| Simulator: year | `/season` | Nights, price and income for 12 months, for winter (December to February) and for summer (June to August) |
-| Simulator: competition | `/segment` | Name, size, typical price, typical stay and description of the group |
+| Simulator: year | `/season` | Nights, price and income for 12 months, for winter (December to February) and for summer (June to August). Also the usual rhythm of Tirana |
+| Simulator: competition | `/segment` | Name, size, typical price in Tirana, typical stay in all its cities and description of the group. It is sent the price of `/predict` too, so it is asked after it |
 | Simulator: similar flats | `/similar` | 15 real flats with real price and nights, from the tuning half only |
 | Simulator: rent | `/rent-estimate` | Rent with range, each step of the formula, and the same flat in other parts of Tirana. For 4 or more bedrooms: the error `no_estimate`, with the reason |
-| Map | `/predict-grid` | For every hexagon: price, nights, income, typical rent and the same facts as above. Also the dots and the number of flats the models learned from |
+| Map | `/predict-grid` | For every hexagon: price, nights, income, typical rent and the same facts as above. Also the dots, the number of flats the models learned from and the usual rhythm of Tirana |
 | Guess the price | `/quiz` | One real flat with its real price, our prediction and the baseline |
 | Summary in words | `/explain` | Three or four sentences, written by AI or from our template. It is sent finished numbers only |
 | Accuracy | no endpoint | `ModelReport`, read from `models/model_report.json` |
@@ -48,6 +48,7 @@ Task 16 does not name these fields.
 | --- | --- |
 | `learned_from` in the map answer | Task 29: "Predicted from N real listings in Tirana and M in other cities" |
 | Typical error in every hexagon | Task 35: panel of a hexagon |
+| `usual_summer` in the map and the year: share of booked nights in June to August, with its 95% interval and the share in an even year | Task 53: one sentence in the panel of a hexagon and at the year chart |
 | Typical error in all of Tirana | Task 68: warning when the error here is higher than usual |
 | Zone names per rent cluster | Task 58: name the areas where a price is ordinary |
 | Number of the flat and size of the quiz | Task 66: no flat comes up twice |
@@ -59,7 +60,7 @@ Task 16 does not name these fields.
 2. **Real figures get a fifth source label, "Real listings":** similar flats, the typical price of a group and the real price in the quiz.
 3. **Upgrades and the steps of the price have no range.** They are differences between two predictions. The typical rent per hexagon has none either. It is a reference estimate.
 4. **The line under the map says both counts:** the flats the models learned from (123 today) and the flats shown as dots (257).
-5. **The rhythm of a distance zone is added in task 53,** once the groups have names. A new field breaks nothing.
+5. **The rhythm was added in task 53,** as `usual_summer`. It is one number for all of Tirana, not one per distance zone, because task 50 found no clear difference between the zones.
 6. **The summary request keeps the payback years,** although payback x profit gives the purchase price. Task 70 tells the user that money figures go to an AI service.
 7. **The ten worst flats are the worst in percent,** not in euros. Otherwise the list would mostly hold the dearest flats.
 8. **The form does not ask for a professional manager.** The app sends the field empty.

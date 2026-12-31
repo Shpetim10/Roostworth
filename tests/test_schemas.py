@@ -46,6 +46,7 @@ PREDICTION = {
         "typical_error_city": 0.25,
     },
 }
+SUMMER = {"share": 0.32, "low": 0.29, "high": 0.36, "even_year": 0.252}
 MONTH = {**EARNINGS, "income": {"low": 700, "likely": 880, "high": 1000}}
 
 
@@ -188,11 +189,18 @@ def test_reasons_add_up_to_the_rate():
 
 def test_a_year_has_its_twelve_months_in_order():
     months = [{"month": number, **MONTH} for number in range(1, 13)]
-    season = {**ANSWER, "winter_income": EARNINGS["income"], "summer_income": EARNINGS["income"]}
+    incomes = {"winter_income": EARNINGS["income"], "summer_income": EARNINGS["income"]}
+    season = {**ANSWER, **incomes, "usual_summer": SUMMER}
     schemas.SeasonAnswer(**season, months=months)
     for wrong in (months[:11], months[::-1]):
         with pytest.raises(ValidationError):
             schemas.SeasonAnswer(**season, months=wrong)
+
+
+def test_the_usual_summer_lies_in_its_interval():
+    schemas.UsualSummer(**SUMMER)
+    with pytest.raises(ValidationError, match="in order"):
+        schemas.UsualSummer(**{**SUMMER, "share": 0.37})
 
 
 def test_rent_features_cannot_contradict_each_other():

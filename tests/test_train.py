@@ -13,13 +13,13 @@ import pandas as pd
 import pytest
 
 import train
-from ml import europe, ranges, season, split, tirana
+from ml import clusters, europe, ranges, season, split, tirana
 from ml.baseline import VALIDATION, look_up_baseline, predict_baseline
 from ml.contract import CURRENCY, TEST_CELLS
 from ml.europe import BEST_PARAMS, SIMILAR_CITIES
-from ml.features import FEATURE_LIST, FEATURES
+from ml.features import AMENITY_COLUMNS, FEATURE_LIST, FEATURES
 from ml.income import income_range, incomes_of_the_app
-from ml.load import CALENDAR, PLACES
+from ml.load import CALENDAR, LISTINGS, PLACES
 from ml.reasons import explain_rate
 from ml.split import DISTANCE_ZONES
 from ml.trained import predict_ranges
@@ -51,9 +51,17 @@ Path("answers.pickle").write_bytes(pickle.dumps(found))
 """
 
 
+def with_guests_and_amenities(flats):
+    """Two guests per bedroom, and more amenities in every second flat."""
+    number, listed = np.arange(len(flats)), {}
+    for place, name in enumerate(AMENITY_COLUMNS):
+        listed[name] = ((number + place) % np.where(number % 2, 2, 5) == 0) * 1.0
+    return flats.assign(guests=flats["bedrooms"].fillna(1) * 2 + 1, **listed)
+
+
 def tirana_flats():
     """Sixteen cells of 8 flats, half of them closed."""
-    flats = city("Tirana", "Albania", 50, 128, 7, lat=41.33, lng=19.82)
+    flats = with_guests_and_amenities(city("Tirana", "Albania", 50, 128, 7, lat=41.33, lng=19.82))
     number = np.arange(len(flats)) % 16
     random = np.random.default_rng(3)
     return flats.assign(
@@ -69,7 +77,10 @@ def tirana_flats():
 
 def write(root, tirana_table):
     """Every file that train.py reads, except the scores."""
-    others = [city(f"City {number}", "C", 50 + 30 * number, 60, number) for number in range(6)]
+    others = [
+        with_guests_and_amenities(city(f"City {number}", "C", 50 + 30 * number, 60, number))
+        for number in range(6)
+    ]
     table = pd.concat([tirana_table, *others], ignore_index=True)
     typical = table.groupby(["is_tirana", "country", "city"])["distance_km"].transform("median")
     table["distance_relative"] = table["distance_km"] / typical
@@ -110,12 +121,15 @@ def write(root, tirana_table):
     table.to_parquet(root / FEATURES, index=False)
     (root / CALENDAR).parent.mkdir(parents=True, exist_ok=True)
     calendar.to_parquet(root / CALENDAR, index=False)
+    stay = 2 + np.arange(len(table)) % 5
+    listings = table[["flat_id"]].assign(ttm_avg_length_of_stay=stay.astype(float))
+    listings.to_parquet(root / LISTINGS, index=False)
     return root
 
 
 def answers(models, flats):
     """Everything the saved files can say about these flats."""
-    price, nights, around, months = (joblib.load(models / file) for file in train.FILES.values())
+    price, nights, around, months, groups = (joblib.load(models / file) for file in train.FILES.values())
     step_1 = price.step_1[price.option["step_1"]]
     reasons = [
         explain_rate(step_1, price.correction, price.option, price.averages, flats.loc[[number]], EUR_PER_USD)
@@ -124,11 +138,13 @@ def answers(models, flats):
     steps = [{"base": base} | {step["label"]: step["euros"] for step in steps} for base, steps in reasons]
     year = predict_ranges(price, nights, around, flats)
     by_month = months.predict(year["rate"]["likely"], year["nights"]["likely"])
+    placed = flats.assign(distance_relative=flats["distance_km"] / price.typical_km)
     return {
         **year,
         **{f"{name} {end}": table for name, ends in by_month.items() for end, table in ends.items()},
         "baseline": look_up_baseline(price.baseline, flats),
         "reasons": pd.DataFrame(steps),
+        "groups": groups.predict(placed, year["rate"]["likely"]),
     }
 
 
@@ -148,6 +164,13 @@ def few_alphas():
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(tirana, "ALPHAS", [10, 1000])  # fewer than in reality, to save time
         patch.setattr(season, "CANDIDATES", [("random_forest", {"min_samples_leaf": 100})])
+        patch.setattr(clusters, "MARKET_RESAMPLES", 1)
+        chosen = "{}_{}".format(*clusters.CHOSEN)  # as on the real flats
+        patch.setattr(
+            clusters,
+            "recommend",
+            lambda tried: next(one for one in tried if f"{one['method']}_{one['groups']}" == chosen),
+        )
         patch.setattr(split, "load_test", closed)
         patch.delenv("FINAL_TEST", raising=False)
         yield
@@ -159,6 +182,7 @@ def trained(tmp_path_factory, few_alphas):
     root = write(tmp_path_factory.mktemp("trained"), tirana_flats())
     ranges.measure_coverage(root)
     season.measure_season(root)
+    clusters.measure_market(root)
     train.train(root)
     return root
 
@@ -215,7 +239,7 @@ def test_the_test_half_stays_closed(root, trained, asked):
 
 def test_the_saved_models_are_the_measured_ones(trained, asked):
     """The same predictions as the functions behind the scores, and the ranges with the same widening."""
-    price, nights, around, _ = (joblib.load(trained / train.MODELS / file) for file in train.FILES.values())
+    price, nights, around, *_ = (joblib.load(trained / train.MODELS / file) for file in train.FILES.values())
     # With both versions of step 1, because the errors come from folds that choose between them again.
     known = tirana.add_step_1(split.load_tuning(trained), europe.train_price(trained))
     known = tirana.add_step_1_nights(known, europe.train_nights(trained))
@@ -259,9 +283,12 @@ def test_ranges_are_in_order(trained, asked):
 
 
 def test_no_single_flat_is_saved(trained):
-    price, nights, around, _ = (joblib.load(trained / train.MODELS / file) for file in train.FILES.values())
-    for saved in (price, nights, around):
+    price, nights, around, _, groups = (
+        joblib.load(trained / train.MODELS / file) for file in train.FILES.values()
+    )
+    for saved in (price, nights, around, groups):
         assert b"secret-" not in pickle.dumps(saved)
+    assert len(groups.about) == len(groups.groups.centres) == 3
     assert not {"flat_id", "cell", "lat", "lng", "rate_usd"} & set(around.errors)
     assert list(around.errors.index) == list(range(64))
 
@@ -330,6 +357,32 @@ def test_months_that_were_not_measured_are_not_saved(root):
     ],
 )
 def test_a_season_that_cannot_be_saved_stops_it(root, monkeypatch, change, message):
+    scores = json.loads((root / VALIDATION).read_text(encoding="utf-8"))
+    change(scores)
+    (root / VALIDATION).write_text(json.dumps(scores), encoding="utf-8")
+    monkeypatch.setattr(train, "train_price", closed)  # it stops before any training
+    with pytest.raises(ValueError, match=message):
+        train.train(root)
+    assert nothing_saved(root)
+
+
+def test_groups_that_were_not_measured_are_not_saved(root):
+    scores = json.loads((root / VALIDATION).read_text(encoding="utf-8"))
+    scores["market"]["groups"][0]["flats"] += 1
+    (root / VALIDATION).write_text(json.dumps(scores), encoding="utf-8")
+    with pytest.raises(ValueError, match="market groups differ.*python -m ml.clusters"):
+        train.train(root)
+    assert nothing_saved(root)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda scores: scores.pop("market"), "no market groups.*python -m ml.clusters"),
+        (lambda scores: scores["market"].update(recommended="kmeans_4"), "kmeans_4.*task 52"),
+    ],
+)
+def test_groups_without_our_names_stop_it(root, monkeypatch, change, message):
     scores = json.loads((root / VALIDATION).read_text(encoding="utf-8"))
     change(scores)
     (root / VALIDATION).write_text(json.dumps(scores), encoding="utf-8")

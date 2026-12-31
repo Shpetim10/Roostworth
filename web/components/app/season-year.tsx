@@ -14,7 +14,14 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { range } from "@/lib/format";
 import type { UpdateState } from "@/lib/newest";
 import type { Season } from "@/lib/prediction";
-import { compareSeasons, MONTH_NAMES, SEASON_VIEWS, seasonSummary, type SeasonView } from "@/lib/season";
+import {
+  compareSeasons,
+  describeSummer,
+  MONTH_NAMES,
+  SEASON_VIEWS,
+  seasonSummary,
+  type SeasonView,
+} from "@/lib/season";
 
 const CHART_COLOURS = { likely: { label: "Most likely", color: "var(--chart-1)" } };
 
@@ -200,6 +207,12 @@ export function SeasonYear({
           <Button variant="outline" className="min-h-11" onClick={() => setAsTable((shown) => !shown)}>
             {asTable ? "Show as chart" : "Show as table"}
           </Button>
+          {!data.example && (
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              {describeSummer(data.usual_summer)}
+              <SourceLabel source="real" />
+            </p>
+          )}
           <div className="space-y-2 text-[12.5px] text-muted-foreground">
             <p>
               {fitsTheYear &&

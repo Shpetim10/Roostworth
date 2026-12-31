@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import type { components } from "./api-types";
 import { DEFAULT_FLAT } from "./flat";
-import { fetchGrid, fetchPrediction, fetchSimilar } from "./prediction";
+import { fetchGrid, fetchPrediction, fetchSeason, fetchSegment, fetchSimilar } from "./prediction";
 
 const example: components["schemas"]["PredictAnswer"] = JSON.parse(
   readFileSync(new URL("../../api/examples/predict.json", import.meta.url), "utf8"),
@@ -13,6 +13,12 @@ const grid: components["schemas"]["GridAnswer"] = JSON.parse(
 );
 const similar: components["schemas"]["SimilarAnswer"] = JSON.parse(
   readFileSync(new URL("../../api/examples/similar.json", import.meta.url), "utf8"),
+);
+const season: components["schemas"]["SeasonAnswer"] = JSON.parse(
+  readFileSync(new URL("../../api/examples/season.json", import.meta.url), "utf8"),
+);
+const segment: components["schemas"]["SegmentAnswer"] = JSON.parse(
+  readFileSync(new URL("../../api/examples/segment.json", import.meta.url), "utf8"),
 );
 const body = JSON.stringify({ flat: DEFAULT_FLAT, pin: { lat: 41.327, lng: 19.819 } });
 
@@ -86,6 +92,7 @@ test.each([
     "an income out of order",
     { ...grid, cells: [{ ...grid.cells[0], income: { low: 3, likely: 2, high: 1 } }] },
   ],
+  ["a summer outside its range", { ...grid, usual_summer: { ...grid.usual_summer, share: 0.9 } }],
   ["a dot outside the drawn map", { ...grid, flats: [{ lat: 0, lng: 0 }] }],
   ["no word on example data", { ...grid, example: undefined }],
 ])("refuses a map answer with %s", async (_, answer) => {
@@ -116,3 +123,32 @@ test.each([{ flats: [] }, { flats: [{ ...similar.flats[0], nights: 1.2 }] }])(
     await expect(fetchSimilar(DEFAULT_FLAT, pin, new AbortController().signal)).rejects.toThrow();
   },
 );
+
+test("asks for the group with the flat, the pin and the predicted price only", async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json(segment));
+  vi.stubGlobal("fetch", fetch);
+  const pin = { lat: 41.327, lng: 19.819 };
+  const result = await fetchSegment(DEFAULT_FLAT, pin, 55.4, new AbortController().signal);
+  expect(fetch.mock.calls[0][0]).toBe("/api/segment");
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ flat: DEFAULT_FLAT, pin, rate: 55.4 });
+  expect(result).toMatchObject({ example: true, name: segment.name, typical_rate: segment.typical_rate });
+});
+
+test("a group may have no known stay, but needs a name", async () => {
+  const ask = (change: object) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ ...segment, ...change })));
+    return fetchSegment(DEFAULT_FLAT, { lat: 41.327, lng: 19.819 }, 55, new AbortController().signal);
+  };
+  expect((await ask({ typical_stay: null })).typical_stay).toBeNull();
+  await expect(ask({ name: "" })).rejects.toThrow();
+  await expect(ask({ typical_stay: 0 })).rejects.toThrow();
+});
+
+test("the year needs its usual summer", async () => {
+  const pin = { lat: 41.327, lng: 19.819 };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(season)));
+  const result = await fetchSeason(DEFAULT_FLAT, pin, new AbortController().signal);
+  expect(result.usual_summer).toEqual(season.usual_summer);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ ...season, usual_summer: undefined })));
+  await expect(fetchSeason(DEFAULT_FLAT, pin, new AbortController().signal)).rejects.toThrow();
+});

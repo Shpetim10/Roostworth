@@ -5,7 +5,8 @@ None of them holds a row of a single flat. The ranges of the income and of the m
 nights errors of the tuning flats, but without ids, positions or real values.
 
 Input: flats with the inputs of ml/feature_list.json, their distance zone and zone_rent_level.
-Output: low, likely and high rate, nights and income per flat, for the year and for each month, in dollars.
+Output: low, likely and high rate, nights and income per flat, for the year and for each month, in dollars,
+and the market group a flat competes in.
 """
 
 from dataclasses import dataclass
@@ -14,6 +15,7 @@ from pathlib import Path
 import pandas as pd
 from sklearn.pipeline import Pipeline
 
+from ml.clusters import MarketGroups, describe_flats
 from ml.income import income_range
 from ml.ranges import RANGES, distances
 from ml.reasons import Averages
@@ -27,6 +29,7 @@ FILES = {
     "nights": "nights.joblib",
     "ranges": "ranges.joblib",
     "season": "season.joblib",
+    "groups": "clusters.joblib",
 }
 HEX_TABLE = "hex_table.parquet"  # the cells of the map
 DOTS = "dots.parquet"  # the rounded positions of our Tirana flats
@@ -90,6 +93,20 @@ class SeasonModel:
         """The months of flats with this yearly rate and share of nights, in the currency of the rate: the
         keys are "nights", "rate", "income" and "seasons", and in each "low", "likely" and "high"."""
         return season_ranges(spread_year(rate, nights, self.pattern), self.errors)
+
+
+@dataclass(frozen=True)
+class MarketModel:
+    """The market groups with their names."""
+
+    groups: MarketGroups
+    usual_rate: float  # of Tirana, in dollars
+    about: pd.DataFrame  # one row per group: name, description, size, typical_rate in dollars, typical_stay
+
+    def predict(self, flats: pd.DataFrame, rate: pd.Series) -> pd.DataFrame:
+        """The row of `about` for each Tirana flat, which would cost `rate` dollars per night."""
+        found = self.groups.place(describe_flats(flats, rate / self.usual_rate))
+        return self.about.loc[found].set_axis(flats.index)
 
 
 def predict_ranges(

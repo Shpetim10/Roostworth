@@ -1,6 +1,6 @@
 // The words around the twelve months of a flat.
 import { euro, percent, range } from "./format";
-import type { Season } from "./prediction";
+import type { Season, UsualSummer } from "./prediction";
 
 export const MONTH_NAMES = [
   "January",
@@ -33,6 +33,11 @@ export function seasonSummary({ months }: Pick<Season, "months">, view: SeasonVi
     return `${MONTH_NAMES[entry.month - 1]} with ${format(likely)}, range ${range(low, high, format)}`;
   };
   return `${label} over the year, ${unit}: lowest in ${say(sorted[0])}; highest in ${say(sorted[11])}.`;
+}
+
+/** The usual rhythm of Tirana in one sentence. No area and no flat has a rhythm of its own that we can rely on. */
+export function describeSummer({ share, low, high, even_year }: UsualSummer): string {
+  return `Across Tirana, about ${percent(share)} of the booked nights in our data are in June to August (${range(low, high, percent)}), against ${percent(even_year)} in an even year.`;
 }
 
 /** Winter and summer in one sentence. */

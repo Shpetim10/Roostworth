@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 
 import type { Season } from "./prediction";
-import { compareSeasons, seasonSummary } from "./season";
+import { compareSeasons, describeSummer, seasonSummary } from "./season";
 
 const read = (name: string) =>
   JSON.parse(readFileSync(new URL(`../../api/examples/${name}.json`, import.meta.url), "utf8"));
@@ -15,6 +15,13 @@ test("the summary names the lowest and the highest month with their ranges", () 
   );
   expect(seasonSummary(example, "nights")).toContain("lowest in January with 37%, range 25% to 49%");
   expect(seasonSummary(example, "rate")).toContain("EUR per night: lowest in January with €48");
+});
+
+test("the usual rhythm is one sentence with a range, about all of Tirana", () => {
+  expect(describeSummer({ share: 0.317, low: 0.289, high: 0.36, even_year: 0.252 })).toBe(
+    "Across Tirana, about 32% of the booked nights in our data are in June to August (29% to 36%), " +
+      "against 25% in an even year.",
+  );
 });
 
 test("one sentence compares summer and winter, in either direction", () => {
