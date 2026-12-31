@@ -20,7 +20,6 @@ AT_PIN = {"flat": EXAMPLE_FLAT, "pin": PIN}
 REQUESTS = {
     "/predict": AT_PIN,
     "/predict-grid": {"flat": EXAMPLE_FLAT},
-    "/season": AT_PIN,
     "/segment": {**AT_PIN, "rate": 55},
     "/similar": AT_PIN,
     "/rent-estimate": {"type": "2+1", "m2": None, "pin": PIN, "features": []},
@@ -46,6 +45,7 @@ SCHEMAS = {
     **{path.removeprefix("/"): answer for path, (_, _, answer) in POST_STUBS.items()},
     # Keep validating the saved fixture after its endpoint gains a real implementation.
     "predict": schemas.PredictAnswer,
+    "season": schemas.SeasonAnswer,
     "predict-grid": schemas.GridAnswer,
     "similar": schemas.SimilarAnswer,
     "rent-estimate": schemas.RentAnswer,

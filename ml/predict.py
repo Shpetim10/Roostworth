@@ -5,7 +5,7 @@ The models work in US dollars, the answer is in euros.
 
 Input: the files in models/, the places in data/map/, the reference tables in data/reference/, and a flat.
 No listing data is read.
-Output: the answers of /predict and /predict-grid.
+Output: the answers of /predict, /season and /predict-grid.
 """
 
 import hashlib
@@ -26,9 +26,11 @@ from api.schemas import (
     GridCell,
     GridRequest,
     LearnedFrom,
+    Month,
     PredictAnswer,
     Reason,
     RoundedPin,
+    SeasonAnswer,
     Upgrade,
 )
 from ml.baseline import VALIDATION, look_up_baseline
@@ -38,6 +40,7 @@ from ml.hexagons import has_centre_on_the_map
 from ml.income import PRICE_VERSION
 from ml.reasons import explain_rate, upgrades
 from ml.rent import RentEstimator
+from ml.season import MONTHS
 from ml.trained import DOTS, FILES, HEX_TABLE, MANIFEST, MODELS, SAVED, predict_ranges
 from ml.zones import read_zones
 
@@ -82,8 +85,8 @@ class Predictor:
         manifest = check_models(root)
         self.version = short_version(manifest["code_version"])
         self.data_date = date.fromisoformat(manifest["data_date"])
-        self.price, self.nights, self.ranges = (
-            joblib.load(root / MODELS / FILES[name]) for name in ("price", "nights", "ranges")
+        self.price, self.nights, self.ranges, self.months = (
+            joblib.load(root / MODELS / FILES[name]) for name in ("price", "nights", "ranges", "season")
         )
         self.hexagons = pd.read_parquet(root / MODELS / HEX_TABLE).set_index("cell", drop=False)
         self.on_the_map = self.hexagons[self.hexagons["cell"].map(has_centre_on_the_map)]
@@ -136,11 +139,15 @@ class Predictor:
             "typical_error_city": self.errors["rate_error_percent"]["value"] / 100,
         }
 
+    def at_pin(self, request: FlatAtPin) -> pd.DataFrame:
+        """The inputs of one flat at its pin."""
+        pin = request.pin
+        here = location_inputs(pin.lat, pin.lng, self.places, self.zones, self.price.typical_km)
+        return self.describe(request.flat, here)
+
     def predict(self, request: FlatAtPin) -> PredictAnswer:
         """Everything /predict answers, in euros and not rounded."""
-        price, pin = self.price, request.pin
-        here = location_inputs(pin.lat, pin.lng, self.places, self.zones, price.typical_km)
-        flat = self.describe(request.flat, here)
+        price, flat = self.price, self.at_pin(request)
         parts = (price.step_1[price.option["step_1"]], price.correction, price.option)
         base, steps = explain_rate(*parts, price.averages, flat, self.eur_per_usd)
         gains = upgrades(
@@ -155,7 +162,28 @@ class Predictor:
             base_rate=base,
             reasons=[Reason(**step) for step in steps],
             upgrades=[Upgrade(**gain) for gain in gains],
-            area=AreaFacts(**self.area(here["cell"].iloc[0])),
+            area=AreaFacts(**self.area(flat["cell"].iloc[0])),
+        )
+
+    def season(self, request: FlatAtPin) -> SeasonAnswer:
+        """Everything /season answers. The months divide the likely yearly figures of /predict."""
+        year = self.earnings(self.at_pin(request))[0]
+        rate, nights = (pd.Series([year[name]["likely"]]) for name in ("rate", "nights"))
+        found = self.months.predict(rate, nights)
+
+        def ends(name: str, column: int | str) -> dict[str, float]:
+            return {end: table[column].iloc[0] for end, table in found[name].items()}
+
+        return SeasonAnswer(
+            example=False,
+            model_version=self.version,
+            data_date=self.data_date,
+            months=[
+                Month(month=month, **{name: ends(name, month) for name in ("nights", "rate", "income")})
+                for month in MONTHS
+            ],
+            winter_income=ends("seasons", "winter"),
+            summer_income=ends("seasons", "summer"),
         )
 
     def predict_grid(self, request: GridRequest) -> GridAnswer:

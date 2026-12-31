@@ -22,6 +22,7 @@ from ml.hexagons import cells_of_the_map, describe_cells, rounded_positions
 from ml.load import PLACES
 from ml.predict import Predictor, WrongModels, short_version
 from ml.rent import ADJUSTMENTS, RentEstimator
+from ml.season import DAYS, SEASONS
 from ml.trained import FILES, MANIFEST, MODELS, SAVED, predict_ranges
 from ml.zones import RENT_ZONES, read_zones
 from tests.test_schemas import FLAT, PIN, names
@@ -56,6 +57,12 @@ def asked(flat=None, pin=None):
 
 def ask(client, flat=None, pin=None):
     response = client.post("/predict", json=asked(flat, pin))
+    assert response.status_code == 200
+    return response.json()
+
+
+def ask_season(client, flat=None):
+    response = client.post("/season", json=asked(flat))
     assert response.status_code == 200
     return response.json()
 
@@ -156,6 +163,32 @@ def test_the_inputs_are_made_as_for_training(predictor):
     inputs = [name for name in [*lists["every_city"], *lists["tirana_only"]] if name != "distance_relative"]
     pd.testing.assert_frame_equal(found[inputs], table.loc[[0], inputs], check_dtype=False)
     assert found["distance_relative"].iloc[0] == found["distance_km"].iloc[0] / predictor.price.typical_km
+
+
+@pytest.mark.parametrize(
+    "flat",
+    [
+        {},
+        {"bedrooms": 0, "guests": 1, "beds": 1, "baths": 0.5, "amenities": []},
+        {"bedrooms": 6, "guests": 16, "beds": 16, "baths": 6, "amenities": names(schemas.Amenity)},
+        {"min_nights": None, "cleaning_fee": None},
+    ],
+)
+def test_the_months_match_the_yearly_income_on_the_card(client, flat):
+    """Income within one euro, and the average of the nights over the days of the year."""
+    year, answer = ask(client, flat), ask_season(client, flat)
+    schemas.SeasonAnswer.model_validate(answer)
+    assert answer["example"] is False
+    assert (answer["model_version"], answer["data_date"]) == (year["model_version"], year["data_date"])
+    months = answer["months"]
+    income = {month["month"]: month["income"]["likely"] for month in months}
+    booked = [month["nights"]["likely"] * DAYS[month["month"]] for month in months]
+    assert sum(income.values()) == pytest.approx(year["income"]["likely"], abs=1)
+    assert sum(booked) / 365 == pytest.approx(year["nights"]["likely"], abs=1e-6)
+    for month, nights in zip(months, booked, strict=True):
+        assert month["income"]["likely"] == pytest.approx(nights * month["rate"]["likely"])
+    for season, numbers in SEASONS.items():
+        assert answer[f"{season}_income"]["likely"] == pytest.approx(sum(income[n] for n in numbers))
 
 
 def test_the_area_describes_the_hexagon_and_not_the_pin(client, predictor):
@@ -308,6 +341,7 @@ def test_it_loads_without_listing_data_and_never_trains(root, monkeypatch):
     monkeypatch.setattr(Pipeline, "fit", refuse)
     request = schemas.FlatAtPin.model_validate(ASKED)
     assert Predictor(root).predict(request) == get_predictor().predict(request)
+    assert Predictor(root).season(request) == get_predictor().season(request)
 
 
 @pytest.mark.parametrize("file", SAVED)
@@ -355,7 +389,7 @@ def test_the_version_is_short_but_says_if_the_code_differed(predictor):
 
 
 @pytest.mark.skipif("CI" in os.environ, reason="the limit is for our laptops, GitHub's computers are slower")
-@pytest.mark.parametrize(("send", "seconds"), [(ask, 0.5), (ask_map, 1.0)])
+@pytest.mark.parametrize(("send", "seconds"), [(ask, 0.5), (ask_season, 0.5), (ask_map, 1.0)])
 def test_an_answer_is_fast(client, send, seconds):
     send(client)
     times = []

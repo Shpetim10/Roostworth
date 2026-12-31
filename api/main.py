@@ -38,7 +38,6 @@ app = FastAPI(title="Roostworth API", version="0.1.0", lifespan=load_models)
 
 # Not real yet. Path: what it does, what it is sent, what it answers.
 POST_STUBS = {
-    "/season": ("The twelve months of one flat", schemas.FlatAtPin, schemas.SeasonAnswer),
     "/segment": ("The group a flat competes with", schemas.SegmentRequest, schemas.SegmentAnswer),
     "/explain": ("Finished numbers in plain words", schemas.ExplainRequest, schemas.ExplainAnswer),
 }
@@ -73,6 +72,20 @@ def predict(
 ) -> schemas.PredictAnswer:
     """Predict from the saved models, with the reasons, the upgrades and what we know about the area."""
     return predictor.predict(request)
+
+
+@app.post(
+    "/season",
+    summary="The twelve months of one flat",
+    operation_id="endpoint_season_post",
+    response_model=schemas.SeasonAnswer,
+    responses={422: {"model": ApiError}},
+)
+def season(
+    request: schemas.FlatAtPin, predictor: Annotated[Predictor, Depends(get_predictor)]
+) -> schemas.SeasonAnswer:
+    """Divide the yearly figures of /predict into months. Their likely incomes add up to the yearly one."""
+    return predictor.season(request)
 
 
 @app.post(
