@@ -66,10 +66,25 @@ test("the price steps read as a chart and as a table", async ({ page }, info) =>
 
 test("upgrades show only gains and sort by gain per euro, without sending the costs", async ({ page }) => {
   const sent = await open(page);
+  // First only what an owner can buy.
+  const view = (name: string) => upgrades(page).getByRole("button", { name, exact: true });
+  await expect(view("You can buy")).toHaveAttribute("aria-pressed", "true");
+  expect(await names(page)).toEqual([
+    "Dishwasher",
+    "Dryer",
+    "Coffee maker",
+    "Kitchen",
+    "Dedicated workspace",
+  ]);
+  await cost(page, "kitchen").fill("321");
+  await view("All missing").click();
+  await expect(cost(page, "kitchen")).toHaveValue("321"); // a cost stays when the view changes
+  await cost(page, "kitchen").fill("");
+  await cost(page, "kitchen").blur();
   expect(await names(page)).toEqual(["Pool", "Free on-site parking", "Gym", "Dishwasher", "Elevator"]);
   await expect(upgrades(page)).toContainText("Flats with this earn €953 more per year");
   await expect(upgrades(page)).not.toContainText(/you will earn|guaranteed/i);
-  await upgrades(page).getByRole("button", { name: "Show all 24" }).click();
+  await upgrades(page).getByRole("button", { name: "Show 19 more" }).click();
   expect(await names(page)).toHaveLength(24);
   expect(await names(page)).not.toContain("Long-term stays allowed");
   await upgrades(page).getByRole("button", { name: "Show fewer" }).click();
@@ -97,6 +112,7 @@ test("upgrades show only gains and sort by gain per euro, without sending the co
   });
   await expect.poll(() => sent.length).toBe(2);
   await expect(cost(page, "dishwasher")).toHaveValue("6543");
+  await view("All missing").click();
   expect((await names(page)).slice(0, 2)).toEqual(["Elevator", "Dishwasher"]);
   expect(sent.join() + page.url()).not.toContain("6543");
 });
@@ -107,6 +123,7 @@ test("without a gain there is a sentence, and example data and the stress test a
   await open(page, { ...example, upgrades: [{ amenity: "pool", rate_gain: 3, income_gain: -4 }] });
   await expect(upgrades(page)).toContainText("The model finds no missing amenity");
   await expect(upgrades(page).getByRole("textbox")).toHaveCount(0);
+  await expect(upgrades(page).getByRole("button")).toHaveCount(0);
   await expect(why(page).getByText("Example data", { exact: true })).toBeVisible();
   await expect(why(page)).not.toContainText("stress test");
   await page.getByRole("button", { name: "Apply pessimistic preset" }).click();

@@ -7,6 +7,23 @@ import type { Prediction } from "./prediction";
 export type UpgradeCosts = Partial<Record<Amenity, number | null>>;
 type Upgrade = Prediction["upgrades"][number];
 
+/** Parts of the building or its surroundings, and rules of the owner. Nobody can simply buy these. */
+const NOT_FOR_SALE: ReadonlySet<Amenity> = new Set([
+  "elevator",
+  "private_entrance",
+  "patio_or_balcony",
+  "backyard",
+  "pool",
+  "gym",
+  "free_parking_on_premises",
+  "paid_parking_on_premises",
+  "free_street_parking",
+  "pets_allowed",
+  "long_term_stays_allowed",
+]);
+
+export const canBuy = (amenity: Amenity) => !NOT_FOR_SALE.has(amenity);
+
 /** Only gains that are still above zero once rounded to whole euros. First those with a cost, by yearly gain per
  * euro, where a cost of zero beats every other. Then the rest, by yearly gain. */
 export function rankUpgrades(upgrades: Upgrade[], costs: UpgradeCosts): Upgrade[] {

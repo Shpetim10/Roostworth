@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import { gainPerEuro } from "./finance";
-import { rankUpgrades } from "./upgrades";
+import { canBuy, rankUpgrades } from "./upgrades";
 
 const upgrades = [
   { amenity: "crib" as const, rate_gain: 1, income_gain: 100 },
@@ -23,6 +23,11 @@ test("costs sort by gain per euro, before those without a cost", () => {
   expect(order({ dishwasher: 6000 })).toEqual(["dishwasher", "gym", "crib"]);
   expect(order({ dishwasher: 500, crib: 0 })).toEqual(["crib", "dishwasher", "gym"]);
   expect(order({ dishwasher: null })).toEqual(["gym", "dishwasher", "crib"]);
+});
+
+test("parts of the building and rules are not for sale", () => {
+  for (const name of ["dishwasher", "coffee_maker", "crib"] as const) expect(canBuy(name)).toBe(true);
+  for (const name of ["elevator", "pool", "pets_allowed"] as const) expect(canBuy(name)).toBe(false);
 });
 
 test("gain per euro needs a cost above zero", () => {

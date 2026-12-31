@@ -8,7 +8,7 @@
 - **The bars do not start at €0.** Most steps are 1 to 5 euros on a price of about 50, which would be a few pixels on a phone. Both prices are therefore thin lines and not bars, and the text below names the scale.
 - **The bars are HTML,** like the other bars of the Simulator, not Recharts. Name and amount stand above the bar on a phone and beside it on larger screens.
 - **Odd steps are shown as they are** (open point of task 30). Leaving them out would break the sum. A sentence says that most patterns come from other cities and are not causes.
-- **All missing amenities with a gain are listed,** also an elevator, a pool or "pets allowed" (open point of task 31), because the task names no exception. The first five are visible, the rest after "Show all".
+- **The list has two views** (open point of task 31). "You can buy" comes first and leaves out parts of the building, parking and rules, 11 in all, listed in `web/lib/upgrades.ts`. "All missing" shows those too. Each view starts with five. A new prediction goes back to the first view.
 - **Order:** first those with a cost, by yearly gain per euro, then the others by yearly gain. A cost of 0 comes first. The list sorts when the user leaves the field, or the field would move away while typing.
 - Gains that round to €0 are left out.
 - **The costs are not saved.** They survive a change of the flat, but not a reload or a visit to another page. They are never sent.
