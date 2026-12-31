@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { count, decimal, euro, percent, range } from "./format";
+import { count, decimal, euro, percent, range, signedEuro } from "./format";
 
 test("decimal quantities preserve a displayed fraction in both locales", () => {
   expect(decimal(21.765)).toBe("21.8");
@@ -42,4 +42,12 @@ describe("range", () => {
     expect(range(720, 1080, euro, "sq")).toBe("720\u00a0€ – 1.080\u00a0€");
     expect(range(0.4, 0.6, percent)).toBe("40% to 60%");
   });
+});
+
+test("a change shows its sign, and none if it rounds to zero", () => {
+  expect(signedEuro(4.04)).toBe("+€4.0");
+  expect(signedEuro(-3.641)).toBe("-€3.6");
+  expect(signedEuro(0.04)).toBe("€0.0");
+  expect(signedEuro(-0.04)).toBe("€0.0");
+  expect(signedEuro(1234.5, "sq")).toBe("+1.234,5\u00a0€");
 });

@@ -19,6 +19,13 @@ export function euro(value: number, locale: Locale = "en", decimals = 0): string
   return text.startsWith("-") ? `-€${text.slice(1)}` : `€${text}`;
 }
 
+/** A change with its sign: signedEuro(4.04) is "+€4.0", signedEuro(-3.6) is "-€3.6". */
+export function signedEuro(value: number, locale: Locale = "en", decimals = 1): string {
+  const text = euro(value, locale, decimals);
+  // A change that rounds to zero has no sign.
+  return Number(value.toFixed(decimals)) > 0 ? `+${text}` : text;
+}
+
 /** count(68183) is "68,183". */
 export function count(value: number, locale: Locale = "en"): string {
   return number(value, locale, 0);

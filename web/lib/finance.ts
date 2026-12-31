@@ -231,6 +231,12 @@ export function paybackYears(purchasePrice: FinanceInput, profit: FinanceInput):
   return Object.values(result).every((value) => value === null) ? null : result;
 }
 
+/** Yearly income an upgrade adds for each euro it costs once, before tax. Null without a cost above zero. */
+export function gainPerEuro(yearlyGain: Scalar, cost: Scalar): number | null {
+  if (!valid(yearlyGain, "signed") || !valid(cost, "positive")) return null;
+  return finite((yearlyGain as number) / (cost as number));
+}
+
 /** Increase is a proportional rise (1050 / 900 - 1), not a euro difference. */
 export function emptyMonths(increase: Scalar): number | null;
 export function emptyMonths(increase: FinanceInput): FinanceResult;
