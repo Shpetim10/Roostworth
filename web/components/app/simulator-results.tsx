@@ -8,11 +8,15 @@ import { useFlat, useMoney } from "@/components/app/flat-provider";
 import { NumberCard } from "@/components/app/number-card";
 import { RentalComparison } from "@/components/app/rental-comparison";
 import { NO_STRESS, StressTest } from "@/components/app/stress-test";
+import { Upgrades } from "@/components/app/upgrades";
+import { WhyPrice } from "@/components/app/why-price";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FINANCE_SETTINGS, simulatorScenario } from "@/lib/finance";
+import type { Flat } from "@/lib/flat";
 import { euro, percent, range } from "@/lib/format";
 import { fetchPrediction, type Prediction } from "@/lib/prediction";
+import type { UpgradeCosts } from "@/lib/upgrades";
 
 const SURVIVOR_WARNING =
   "Hosts who gave up are missing from this data, so averages look better than they are.";
@@ -42,6 +46,8 @@ export function SimulatorResults() {
   const { flat, pin, linkTo } = useFlat();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
+  // Kept here, so that a new prediction does not clear what the user typed.
+  const [upgradeCosts, setUpgradeCosts] = useState<UpgradeCosts>({});
   // Explicitly select public inputs. Money is never part of the request or its identity.
   const body = pin ? JSON.stringify({ flat, pin }) : null;
   const key = `${attempt}:${body}`;
@@ -104,10 +110,28 @@ export function SimulatorResults() {
     );
 
   // A new public prediction starts a fresh temporary scenario.
-  return <SimulatorOutput key={key} prediction={result.data} />;
+  return (
+    <SimulatorOutput
+      key={key}
+      flat={flat}
+      prediction={result.data}
+      upgradeCosts={upgradeCosts}
+      onUpgradeCosts={setUpgradeCosts}
+    />
+  );
 }
 
-function SimulatorOutput({ prediction }: { prediction: Prediction }) {
+function SimulatorOutput({
+  flat,
+  prediction,
+  upgradeCosts,
+  onUpgradeCosts,
+}: {
+  flat: Flat;
+  prediction: Prediction;
+  upgradeCosts: UpgradeCosts;
+  onUpgradeCosts: (costs: UpgradeCosts) => void;
+}) {
   const { money } = useMoney();
   const [changes, setChanges] = useState(NO_STRESS);
   const scenario = simulatorScenario(
@@ -240,6 +264,13 @@ function SimulatorOutput({ prediction }: { prediction: Prediction }) {
         </aside>
       </section>
       <RentalComparison prediction={prediction} scenario={scenario} />
+      <WhyPrice flat={flat} prediction={prediction} stressed={scenario.active} />
+      <Upgrades
+        prediction={prediction}
+        stressed={scenario.active}
+        costs={upgradeCosts}
+        onCosts={onUpgradeCosts}
+      />
     </div>
   );
 }

@@ -1,12 +1,21 @@
 import { z } from "zod";
 
 import type { components } from "./api-types";
-import { type Flat, type Pin, pinSchema } from "./flat";
+import { AMENITIES, type Flat, type Pin, pinSchema } from "./flat";
 
-/** Only the frozen response fields consumed by Task 34. Other response fields are left to later tasks. */
+/** The fields of the answer that the Simulator shows. */
 export type Prediction = Pick<
   components["schemas"]["PredictAnswer"],
-  "example" | "model_version" | "data_date" | "rate" | "nights" | "income" | "area"
+  | "example"
+  | "model_version"
+  | "data_date"
+  | "rate"
+  | "nights"
+  | "income"
+  | "base_rate"
+  | "reasons"
+  | "upgrades"
+  | "area"
 >;
 
 const amount = z.number().nonnegative();
@@ -27,6 +36,9 @@ const predictionSchema = z.object({
   rate: range,
   nights: shareRange,
   income: range,
+  base_rate: amount,
+  reasons: z.array(z.object({ label: z.string().min(1), euros: z.number() })).max(9),
+  upgrades: z.array(z.object({ amenity: z.enum(AMENITIES), rate_gain: z.number(), income_gain: z.number() })),
   area: z.object({
     cell: cellSchema,
     distance_zone: z.enum(["centre", "middle", "edge"]),
