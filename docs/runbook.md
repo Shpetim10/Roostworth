@@ -40,6 +40,7 @@ python -m ml.tirana
 python -m ml.ranges
 python -m ml.income
 python -m ml.season
+python -m ml.clusters
 python train.py
 ```
 
