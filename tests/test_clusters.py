@@ -1,4 +1,4 @@
-"""Groups of flats by rhythm, on made-up flats."""
+"""Groups of flats by rhythm and by market, on made-up flats."""
 
 import json
 
@@ -7,7 +7,8 @@ import pandas as pd
 import pytest
 
 from ml import clusters
-from ml.load import CALENDAR, SOURCES
+from ml.features import AMENITY_COLUMNS
+from ml.load import CALENDAR, LISTINGS, SOURCES
 from ml.season import DAYS, MONTHS, Months, average_pattern
 
 
@@ -156,3 +157,108 @@ def test_the_next_year_has_only_known_flats_with_a_whole_year(tmp_path):
     later = clusters.load_next_year(flats, tmp_path)
     assert later.index.tolist() == [3]
     assert later.loc[3].to_numpy() == pytest.approx(np.full(12, 1 / 3))
+
+
+# Groups by market
+
+
+def market_of(count=90):
+    """Three kinds of flats in two cities, one of them twice as dear. Every third flat is of the same kind."""
+    random, kind = np.random.default_rng(1), np.arange(count) % 3
+    tirana = np.arange(count) % 2 == 0
+    price = np.array([0.6, 1.0, 2.0])[kind] * random.uniform(0.95, 1.05, count)
+    amenities = {name: (np.array([8, 20, 14])[kind] > n) * 1.0 for n, name in enumerate(AMENITY_COLUMNS)}
+    return pd.DataFrame(
+        {
+            "flat_id": [f"flat-{number}" for number in range(count)],
+            "city": np.where(tirana, "Tirana", "Elsewhere"),
+            "country": "C",
+            "is_tirana": tirana,
+            "rate_usd": price * np.where(tirana, 50, 100),
+            "bedrooms": np.array([1.0, 1.0, 3.0])[kind],
+            "guests": np.array([2.0, 4.0, 7.0])[kind],
+            "distance_km": 1.0,
+            "distance_relative": random.uniform(0.9, 1.1, count),
+            **amenities,
+        }
+    )
+
+
+@pytest.fixture
+def few_resamples(monkeypatch):
+    monkeypatch.setattr(clusters, "MARKET_RESAMPLES", 10)
+
+
+def test_the_price_is_relative_to_the_city():
+    flats = market_of()
+    price = np.exp(clusters.market_inputs(flats)["price"])
+    assert price.groupby(flats["city"]).median().to_numpy() == pytest.approx([1, 1])
+    doubled = clusters.market_inputs(flats, flats["rate_usd"] * 2)["price"]
+    assert np.exp(doubled).to_numpy() == pytest.approx(2 * price.to_numpy())
+
+
+def test_unknown_values_and_the_very_centre_are_allowed():
+    flats = market_of()
+    flats.loc[0, ["bedrooms", "guests"]], flats.loc[1, "distance_relative"] = np.nan, 0.0
+    inputs = clusters.market_inputs(flats)
+    assert np.isfinite(clusters.fit_scale(inputs).transform(inputs)).all()
+    assert clusters.bedroom_groups(flats)[0] == 2
+
+
+def test_bedrooms_are_counted_up_to_three():
+    flats = pd.DataFrame({"bedrooms": [0.0, 1.0, 2.0, 3.0, 8.0]})
+    assert clusters.bedroom_groups(flats).tolist() == [1, 2, 3, 4, 4]
+
+
+def test_groups_that_only_count_bedrooms_are_not_recommended():
+    bedrooms = {"stability": 0.99, "like_bedroom_count": 1.0}
+    market, shaky = (
+        {"stability": 0.8, "like_bedroom_count": 0.3},
+        {"stability": 0.79, "like_bedroom_count": 0.3},
+    )
+    assert clusters.recommend([bedrooms, shaky, market]) == market
+    assert clusters.recommend([bedrooms, shaky]) is None
+
+
+def test_clear_market_groups_are_found(few_resamples):
+    flats = market_of()
+    stay = pd.Series(np.where(flats["is_tirana"], 3.0, 9.0)).where(flats.index < 60)
+    scores, groups = clusters.group_market(flats, stay, 0.5)
+    assert groups.tolist() == [1, 2, 3] * 30  # the cheapest first
+    assert scores["recommended"].endswith("_3")
+    cheap, _, dear = scores["groups"]
+    assert (cheap["flats"], cheap["tuning_flats"]) == (30, 15)
+    assert cheap["tirana"]["rate_eur"] == pytest.approx(0.6 * 50 * 0.5, abs=1)  # Tirana only
+    assert (cheap["tirana"]["stay_nights"], cheap["tirana"]["flats_with_known_stay"]) == (3.0, 10)
+    assert dear["apart"]["bedrooms"] > 1 > cheap["apart"]["bedrooms"]
+    assert clusters.check_predicted_price(flats, groups, flats["rate_usd"])["same_group_percent"] == 100
+
+
+def test_a_wrong_price_can_move_a_flat():
+    flats = market_of()
+    groups = pd.Series([1, 2, 3] * 30)
+    found = clusters.check_predicted_price(flats, groups, flats["rate_usd"] * 20)
+    assert found["same_group_percent"] < 100
+    others = flats["rate_usd"].where(flats["is_tirana"], 0.01)  # only Tirana gets a predicted price
+    assert clusters.check_predicted_price(flats, groups, others)["same_group_percent"] == 100
+
+
+def test_without_a_good_candidate_the_bedrooms_count(few_resamples, monkeypatch):
+    monkeypatch.setattr(clusters, "recommend", lambda tried: None)
+    flats = market_of()
+    scores, groups = clusters.group_market(flats, pd.Series(np.nan, index=flats.index), 0.5)
+    assert scores["recommended"] == "bedroom_count"
+    assert groups.tolist() == [2, 2, 4] * 30
+    assert scores["groups"] == scores["bedroom_count"]
+    assert scores["groups"][0]["stay_nights"] is None
+
+
+def test_the_length_of_a_stay_is_read_for_the_asked_flats_only(tmp_path):
+    listings = pd.DataFrame(
+        {"flat_id": ["b", "b", "a", "test"], "ttm_avg_length_of_stay": [np.nan, 4.5, np.nan, 9.0]}
+    )
+    (tmp_path / LISTINGS).parent.mkdir(parents=True)
+    listings.to_parquet(tmp_path / LISTINGS, index=False)
+    stay = clusters.load_stay(pd.DataFrame({"flat_id": ["a", "b"]}, index=[5, 7]), tmp_path)
+    assert stay.isna().to_dict() == {5: True, 7: False}
+    assert stay[7] == 4.5

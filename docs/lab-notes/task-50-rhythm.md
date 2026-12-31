@@ -1,6 +1,6 @@
 # Task 50: group flats by rhythm (31 December 2026)
 
-`python -m ml.clusters` compares the groups and saves them under `rhythm` in `models/validation.json` (half a minute). The groups have numbers, no names.
+`python -m ml.clusters` compares the groups and saves them under `rhythm` in `models/validation.json`. The groups have numbers, no names.
 
 **In one sentence:** a flat has no rhythm of its own that we can rely on, so there are no groups, and the simple rule of the plan stays as one number: 32% of the booked nights in Tirana are in June to August.
 
