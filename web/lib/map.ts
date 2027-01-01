@@ -198,6 +198,9 @@ export function numberedPlaces(positions: Pin[]) {
   return [...places.values()];
 }
 
+/** The centre of Tirana, the same as in ml/features.py. */
+export const SKANDERBEG_SQUARE: Pin = { lat: 41.3275, lng: 19.8187 };
+
 /** The smallest [west, south, east, north] around all positions. */
 export function around(positions: Pin[]): [number, number, number, number] {
   const lats = positions.map((position) => position.lat);
