@@ -57,12 +57,12 @@ async def summarise(explainer: Explainer, inputs: list[dict], pause: float = PAU
     return summaries
 
 
-def write_page(summaries: list[Summary]) -> str:
+def write_page(summaries: list[Summary], model: str) -> str:
     """Each flat with its input, then the text in both languages."""
     written = sum(summary.refused is None for summary in summaries)
     parts = [
         INTRODUCTION,
-        f"**{written} of {len(summaries)}** are by the AI, the others are our standard text.",
+        f"**{written} of {len(summaries)}** are by the AI (`{model}`), the others are our standard text.",
     ]
     for place, summary in enumerate(summaries):
         language = summary.request.language
@@ -77,6 +77,11 @@ def write_page(summaries: list[Summary]) -> str:
 
 if __name__ == "__main__":
     flats = json.loads(INPUTS.read_text(encoding="utf-8"))
-    page = write_page(asyncio.run(summarise(load_explainer(), flats)))
+    explainer = load_explainer()
+    if explainer.client is None:
+        raise SystemExit("There is no LLM_MODEL or LLM_API_KEY in .env")
+    page = write_page(asyncio.run(summarise(explainer, flats)), explainer.client.model)
     PAGE.write_text(page, encoding="utf-8")
-    print(f"{PAGE.relative_to(ROOT)}:", next(line for line in page.splitlines() if " are by the AI" in line))
+    print(
+        f"{PAGE.relative_to(ROOT)}:", next(line for line in page.splitlines() if " are by the AI (" in line)
+    )

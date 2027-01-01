@@ -486,8 +486,8 @@ def test_the_endpoint_refuses_private_fields(client, private):
 def test_the_page_shows_the_input_and_says_what_was_refused():
     explainer = Explainer(FakeAI(GOOD["en"], GOOD["sq"].replace("7.743", "9.999")))
     summaries = asyncio.run(summary_check.summarise(explainer, [NUMBERS], pause=0))
-    page = summary_check.write_page(summaries)
-    assert "**1 of 2** are by the AI" in page
+    page = summary_check.write_page(summaries, "some-model")
+    assert "**1 of 2** are by the AI (`some-model`)" in page
     assert "## 1. 2 bedrooms, in the centre of Tirana" in page
     assert "- Predicted price per night: €55 (range €47 to €63)" in page
     assert f"**English, by the AI**\n\n{GOOD['en']}" in page

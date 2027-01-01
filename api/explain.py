@@ -317,12 +317,16 @@ MORE = {
   and check the grammar of every sentence.""",
 }
 # The last sentences, only as they fit the flat. Asked for more, the AI invents it.
-COMPARISON = "A long-term tenant: the rent, what is left of it, and who is ahead by how much. One sentence."
+COMPARISON = (
+    "A long-term tenant: rent a month, what is left a year, who is ahead by how much a year. One sentence."
+)
 BREAK_EVEN = "From which share of nights Airbnb comes out ahead."
 NEVER = "That Airbnb would not come out ahead even with every night booked."
 SEASONS = "What summer and winter bring in."
 WARNING = "That few real flats are near, so the figures are less certain."
-ABOUT_EQUAL = "A long-term tenant: the rent, what is left of it, and that both are about equal. One sentence."
+ABOUT_EQUAL = (
+    "A long-term tenant: rent a month, what is left a year, that both are about equal. One sentence."
+)
 NO_COMPARISON = "That a comparison with a long-term tenant is not possible, as a figure for it is missing."
 ZONES = {
     "centre": "in the centre of Tirana",
@@ -356,7 +360,7 @@ def write_rules(request: ExplainRequest) -> str:
 def list_facts(request: ExplainRequest) -> str:
     """Everything the AI is told about the flat: one line for each finished number or option."""
     numbers = written_numbers(request)
-    home = f"{request.bedrooms} bedrooms" if request.bedrooms else "a studio"
+    home = {0: "a studio", 1: "1 bedroom"}.get(request.bedrooms, f"{request.bedrooms} bedrooms")
     facts = [f"Flat: {home}, {ZONES[request.distance_zone]}"]
     for name, label in {
         "rate": "Predicted price per night",

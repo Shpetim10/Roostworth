@@ -41,6 +41,16 @@ The plan asks for the numbers only. We read over 100 test texts, and found sente
 
 `python -m api.summary_check` asks for 20 flats in both languages and writes `docs/summary-check.md`. The flats, costs and some rents are invented. Prices and nights come from our saved models, and the money from `web/lib/finance.ts`.
 
+**Today's page was written by the smaller model `gpt-oss-20b`, not by the one in `.env`.** Our 100 questions a day for `gpt-oss-120b` were used up by testing. All 40 passed the check, and it took 8 minutes.
+
+Claude read all 40. No number is used wrongly, no winner is wrong, and nothing is invented. But:
+
+- In 9 texts "a year" is missing after the tenant's profit, right behind the monthly rent. The question to the AI now asks for it. The page was written before that change.
+- The Albanian has grammar mistakes, such as "i përparë" for "ahead" and a missing verb in text 5. This needs a native speaker.
+- Two English texts show a loss with its minus, but do not call it a loss (13 and 20).
+
+**So this page is a first look, not the final check.** For task 71, make it again with the model the app uses.
+
 ## Checks
 
 - Tests use a fake client, and `tests/conftest.py` blocks the network for all tests.
