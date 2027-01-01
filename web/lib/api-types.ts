@@ -168,7 +168,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One real flat to guess */
+        /**
+         * One real flat to guess
+         * @description A flat of the final test with its real price, our prediction and the simple rule.
+         */
         get: operations["endpoint_quiz_get"];
         put?: never;
         post?: never;
@@ -1577,7 +1580,10 @@ export interface operations {
     };
     endpoint_quiz_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Which flat, from 1 to total. Left out: any of them */
+                number?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1591,6 +1597,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuizAnswer"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };

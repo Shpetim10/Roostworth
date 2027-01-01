@@ -5,15 +5,12 @@ from calendar import monthrange
 
 import h3
 import pytest
-from fastapi.testclient import TestClient
 
 from api import schemas
-from api.main import EXAMPLES, app
+from api.main import EXAMPLES
 from ml import features
 from ml.clusters import NAMES
 from tests.test_schemas import FLAT, PIN
-
-client = TestClient(app)
 
 # The flat of every example, the same as the default of the form.
 EXAMPLE_FLAT = {**FLAT, "amenities": ["wifi", "air_conditioning", "washer"]}
@@ -42,10 +39,6 @@ def test_every_file_has_a_schema():
 @pytest.mark.parametrize("name", SCHEMAS)
 def test_example_fits_the_contract_and_says_it_is_one(name):
     assert SCHEMAS[name].model_validate(read(name)).example is True
-
-
-def test_quiz_sends_its_example():
-    assert client.get("/quiz").json() == read("quiz")
 
 
 def test_prediction_is_the_flat_of_the_plan():

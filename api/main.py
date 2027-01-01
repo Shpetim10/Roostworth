@@ -1,25 +1,26 @@
-"""Prediction service. Loads saved models at start-up and never trains. An endpoint that is not real yet sends
-its made-up example from api/examples/, with example set to true.
-"""
+"""Prediction service. Loads saved models at start-up and never trains."""
 
+import json
+import random
 from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from api import schemas
 from api.explain import Explainer, load_explainer
 from api.schemas import ApiError, Health
+from ml.contract import QUIZ
 from ml.predict import Predictor
 from ml.rent import NoRentEstimate, RentEstimator
 from ml.similar import NoListings, SimilarFlats
 
 ROOT = Path(__file__).resolve().parents[1]
-EXAMPLES = Path(__file__).parent / "examples"
+EXAMPLES = Path(__file__).parent / "examples"  # made up, for tests and for building screens
 
 
 @lru_cache
@@ -205,25 +206,36 @@ async def explain(
     )
 
 
-def _example(path: str, answer: type[schemas.Answer]):
-    """An endpoint that always sends the same example."""
-    file = EXAMPLES / f"{path.removeprefix('/')}.json"
-    content = answer.model_validate_json(file.read_text(encoding="utf-8"))
+@lru_cache
+def get_quiz() -> list[schemas.QuizAnswer]:
+    """Read the flats of the final test once. Before that test there are none."""
+    if not (ROOT / QUIZ).exists():
+        raise NoListings(
+            f"{QUIZ} is missing. The final test writes it, and it is not in Git, because it holds real "
+            "listings. After the test, get it from your teammate"
+        )
+    return [schemas.QuizAnswer(**flat) for flat in json.loads((ROOT / QUIZ).read_text(encoding="utf-8"))]
 
-    async def endpoint() -> schemas.Answer:
-        return content
 
-    return endpoint
-
-
-# Not real yet.
-app.add_api_route(
+@app.get(
     "/quiz",
-    _example("/quiz", schemas.QuizAnswer),
-    methods=["GET"],
     summary="One real flat to guess",
+    operation_id="endpoint_quiz_get",
     response_model=schemas.QuizAnswer,
+    responses={422: {"model": ApiError}, 503: {"model": ApiError}},
 )
+def quiz(
+    flats: Annotated[list[schemas.QuizAnswer], Depends(get_quiz)],
+    number: Annotated[
+        int | None, Query(ge=1, description="Which flat, from 1 to total. Left out: any of them")
+    ] = None,
+) -> schemas.QuizAnswer | JSONResponse:
+    """A flat of the final test with its real price, our prediction and the simple rule."""
+    if number is None:
+        return random.choice(flats)
+    if number > len(flats):
+        return _error(422, "invalid_input", f"The quiz has {len(flats)} flats.", "number")
+    return flats[number - 1]
 
 
 def describe() -> dict:

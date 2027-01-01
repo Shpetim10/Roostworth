@@ -26,6 +26,7 @@ FLATS = Path("data/processed/flats.parquet")
 FILTERS = Path("data/processed/filters.json")
 CHECK_20 = Path("downloads/check_20.csv")
 TEST_CELLS = Path("data/processed/test_cells.json")  # written by ml/split.py
+QUIZ = Path("data/processed/quiz.json")  # written by ml/evaluate.py
 
 H3_RESOLUTION = 8
 

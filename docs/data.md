@@ -165,3 +165,13 @@ Built by `python train.py`. Both files are in Git and have no ids, prices or nig
 ## Scores on the tuning half
 
 `models/validation.json` holds one entry per version, for now `baseline`, built by `python -m ml.baseline`. It is in Git. `rate_error_eur`, `rate_error_percent` and `nights_error_points` are average errors, up or down, over all flats, each predicted from the other folds. Nights are in percentage points of a year. `times_one_number` under `price_tirana` is a second comparison, explained in finding 1 of `docs/leak-report.md`. It does not replace the scores.
+
+## Results of the final test
+
+Built by `python -m ml.evaluate --final`, once. `python -m ml.evaluate --dry-run` writes the same three files to `downloads/dry_run/`, with a fold of the tuning half in place of the test half. Those numbers are not results.
+
+- `models/final_test.json`: every score, with the names and units of `models/validation.json` (percent and points). `other_cities_tuned` is the version in the app. While this file exists, the final test does not run again. In Git.
+- `models/model_report.json`: the part of it that the Accuracy page shows, in the shape of `ModelReport` in `api/schemas.py` (shares from 0 to 1). In Git.
+- `data/processed/quiz.json`: up to 60 test flats for `/quiz`, each with its details, rounded position, real price, predicted price and baseline. Not in Git, because it holds real listings. Share it by hand, like `features.parquet`.
+
+None of them has an id. The ten worst flats have no position either.

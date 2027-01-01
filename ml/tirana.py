@@ -235,17 +235,18 @@ def best_number(real: pd.Series, predicted: pd.Series) -> float:
     return float(NUMBERS[np.argmin(errors)])
 
 
-def held_back_times_number(flats: pd.DataFrame, settle: Settle) -> pd.Series:
-    """The rate of each flat, multiplied by one number. The fold of a flat has no say in either. As in
+def times_number(known: pd.DataFrame, unseen: pd.DataFrame, settle: Settle) -> pd.Series:
+    """The rate of the unseen flats, multiplied by one number that suits the known ones. As in
     held_back_ranges() of ml/ranges.py, the choices of a version are made once on the known flats."""
+    predict, inner = settle(known), cell_folds(known)
+    first = [predict(known[inner != part], known[inner == part]) for part in range(FOLDS)]
+    return predict(known, unseen) * best_number(known["rate_usd"], pd.concat(first).loc[known.index])
+
+
+def held_back_times_number(flats: pd.DataFrame, settle: Settle) -> pd.Series:
+    """The rate of each flat, multiplied by one number. The fold of a flat has no say in either."""
     folds = cell_folds(flats)
-    parts = []
-    for fold in range(FOLDS):
-        known, unseen = flats[folds != fold], flats[folds == fold]
-        predict, inner = settle(known), cell_folds(known)
-        first = [predict(known[inner != part], known[inner == part]) for part in range(FOLDS)]
-        number = best_number(known["rate_usd"], pd.concat(first).loc[known.index])
-        parts.append(predict(known, unseen) * number)
+    parts = [times_number(flats[folds != fold], flats[folds == fold], settle) for fold in range(FOLDS)]
     return pd.concat(parts).loc[flats.index]
 
 

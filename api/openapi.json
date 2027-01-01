@@ -309,7 +309,29 @@
     "/quiz": {
       "get": {
         "summary": "One real flat to guess",
+        "description": "A flat of the final test with its real price, our prediction and the simple rule.",
         "operationId": "endpoint_quiz_get",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Which flat, from 1 to total. Left out: any of them",
+              "title": "Number"
+            },
+            "description": "Which flat, from 1 to total. Left out: any of them"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -320,6 +342,26 @@
                 }
               }
             }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         }
       }

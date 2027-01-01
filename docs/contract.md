@@ -32,7 +32,7 @@ The app sends a flat, the prediction service answers with numbers. This page say
 | Simulator: similar flats | `/similar` | 15 real flats with real price and nights, from the tuning half only |
 | Simulator: rent | `/rent-estimate` | Rent with range, each step of the formula, and the same flat in other parts of Tirana. For 4 or more bedrooms: the error `no_estimate`, with the reason |
 | Map | `/predict-grid` | For every hexagon: price, nights, income, typical rent and the same facts as above. Also the dots, the number of flats the models learned from and the usual rhythm of Tirana |
-| Guess the price | `/quiz` | One real flat with its real price, our prediction and the baseline |
+| Guess the price | `/quiz` | One real flat with its real price, our prediction and the baseline. `/quiz?number=7` asks for flat 7, without a number it is any flat. Before the final test: the error `not_built` |
 | Summary in words | `/explain` | Three or four sentences, written by AI or from our template. It is sent finished numbers only |
 | Accuracy | no endpoint | `ModelReport`, read from `models/model_report.json` |
 
