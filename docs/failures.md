@@ -4,6 +4,8 @@ The ten flats of the final test where our predicted price was furthest off, in p
 
 "We learned from" means the 123 Tirana flats of the tuning half. The test flats were never among them. The baseline is our simple rule: the middle price of the flats with the same bedrooms in the same distance zone, or in all of Tirana if there are too few.
 
+A longer analysis of each flat, with what is fact and what is a guess, is in [failures-analysis.md](failures-analysis.md).
+
 | | Flat | Real | Predicted (range) | Why the model was wrong |
 | --- | --- | --- | --- | --- |
 | 1 | 3 bedrooms, 8 guests, edge | 39 | 105 (64 to 160) | Its size alone more than doubles the predicted price. We learned from only five three-bedroom flats, one of them at the edge, and all five cost more than this one. |
