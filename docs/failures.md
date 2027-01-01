@@ -10,11 +10,11 @@ The ten flats of the final test where our predicted price was furthest off, in p
 | 2 | 3 bedrooms, 9 guests, centre | 47 | 93 (59 to 147) | Size again: it almost doubles the predicted price. The same five three-bedroom flats all cost more than this one too. |
 | 3 | 2 bedrooms, 5 guests, centre | 43 | 76 (49 to 115) | A second bath and a dishwasher raised the prediction, but 28 of the 33 two-bedroom flats we learned from cost more. It was booked 67% of the year, so the host may keep the price low on purpose. |
 | 4 | 1 bedroom, 4 guests, edge | 24 | 40 (28 to 60) | It is cheaper than all 123 flats we learned from, so the model had never seen such a low price in Tirana. |
-| 5 | 1 bedroom, 3 guests, edge | 23 | 38 (27 to 58) | The same as number 4: cheaper than all 123 flats we learned from. The baseline also said 38. |
-| 6 | 1 bedroom, 5 guests, centre | 185 | 68 (45 to 104) | The only one we predicted too low. No one-bedroom flat we learned from cost more than 75. It was booked only 14% of the year, and nothing in our data explains its price. |
+| 5 | 1 bedroom, 3 guests, edge | 23 | 38 (27 to 58) | The same as number 4: cheaper than all 123 flats we learned from. The baseline also said €38. |
+| 6 | 1 bedroom, 5 guests, centre | 185 | 68 (45 to 104) | The only one we predicted too low. No one-bedroom flat we learned from cost more than €75. It was booked only 14% of the year, and nothing in our data explains its price. |
 | 7 | 2 bedrooms, 4 guests, centre | 40 | 63 (43 to 91) | Nothing about it is unusual, so it got a usual price, but 30 of the 33 two-bedroom flats we learned from cost more. It was booked 64% of the year, twice as much as we predicted. |
 | 8 | 1 bedroom, 2 guests, centre | 30 | 48 (36 to 72) | 72 of the 79 one-bedroom flats we learned from cost more. The model also adds a little when there is no cleaning fee, a pattern from other cities that does not fit here. |
-| 9 | 2 bedrooms, 5 guests, middle | 53 | 84 (49 to 119) | A second bath, a dishwasher and a dryer raised the prediction, but the real price is an ordinary one. The baseline was much closer with 59. This is the only one of the ten inside our range. |
+| 9 | 2 bedrooms, 5 guests, middle | 53 | 84 (49 to 119) | A second bath, a dishwasher and a dryer raised the prediction, but the real price is an ordinary one. The baseline was much closer with €59. This is the only one of the ten inside our range. |
 | 10 | 2 bedrooms, 6 guests, centre | 47 | 73 (49 to 104) | Room for six guests raised the prediction by about a quarter, but 27 of the 33 two-bedroom flats we learned from cost more. The low price did not fill it: it was booked 15% of the year. |
 
 ## What they have in common
