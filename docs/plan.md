@@ -971,7 +971,7 @@ The middle colour means about equal. Say in the panel which option wins and by h
 **Who:** You  
 **Needs:** nothing
 
-Open an Anthropic API account and set a monthly spending cap. Put the key and `LLM_MODEL=claude-haiku-5-5` in `.env`. Never paste the key into a chat.
+Open a Groq API account. On a paid plan, set a monthly spending limit; the free plan has none. Put the key and `LLM_MODEL=openai/gpt-oss-120b` in `.env`. Never paste the key into a chat.
 
 **Done when:** The key is in `.env` only.
 
@@ -981,7 +981,7 @@ Open an Anthropic API account and set a monthly spending cap. Put the key and `L
 **Needs:** 41, 60
 
 ```text
-Build api/explain.py and make /explain real. Read the current Claude API documentation first. Add anthropic==2.25.0 to requirements.txt.
+Build api/explain.py and make /explain real. Read the current Groq API documentation first. Call it with httpx, which is already in requirements.txt. No new package.
 Input: only the finished numbers and options in api/schemas.py. Never a pin, address, name or free text.
 Output: three or four short sentences in English or Albanian for an owner without financial training. Numbers as digits. No advice and no numbers of its own.
 Check: every number in the answer must match an input, allowing normal rounding. Understand 5,700 and 5.5 in English, 5.700 and 5,5 in Albanian. One unknown number means the answer is thrown away.
