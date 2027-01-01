@@ -10,10 +10,11 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from api.main import EXAMPLES, app, get_rent_estimator
+from api.main import app, get_rent_estimator
 from api.schemas import OPPOSITES, RentAnswer, RentRequest
 from ml.rent import ADJUSTMENTS, NoRentEstimate, RentEstimator
 from ml.zones import RENT_ZONES
+from tests.test_schemas import FLAT, PIN
 
 
 @pytest.fixture
@@ -268,9 +269,7 @@ def test_api_refuses_every_pair_of_conflicting_features(client, estimator, pair)
 
 def test_other_api_behaviour_is_preserved(client):
     assert client.get("/health").json()["status"] == "ok"
-    response = client.get("/quiz")
-    assert response.status_code == 200
-    assert response.json() == json.loads((EXAMPLES / "quiz.json").read_text(encoding="utf-8"))
+    assert client.post("/predict", json={"flat": FLAT, "pin": PIN}).status_code == 200
     paths = client.get("/openapi.json").json()["paths"]
     route = paths["/rent-estimate"]["post"]
     assert "501" not in route["responses"]

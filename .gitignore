@@ -16,6 +16,9 @@ data/processed/flats.parquet
 # built by ml.features from the table above
 data/processed/features.parquet
 
+# built by ml.evaluate from real test flats, shared by hand
+data/processed/quiz.json
+
 # python
 .venv/
 __pycache__/
