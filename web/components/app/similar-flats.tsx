@@ -4,6 +4,7 @@ import { RotateCcw, TriangleAlert } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useMemo } from "react";
 
+import { LoadingText, Placeholder } from "@/components/app/loading";
 import { SourceLabel } from "@/components/app/source-label";
 import { NotUpdatedBadge, UpdatePanel } from "@/components/app/update-panel";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,7 @@ import type { Similar } from "@/lib/prediction";
 // MapLibre needs a browser.
 const SimilarMap = dynamic(() => import("@/components/app/similar-map").then((file) => file.SimilarMap), {
   ssr: false,
+  loading: () => <Placeholder className="size-full rounded-none" />,
 });
 
 function SimilarTable({ flats }: { flats: Similar["flats"] }) {
@@ -80,11 +82,22 @@ export function SimilarFlats({
         {data?.example && <Badge variant="outline">Example data</Badge>}
         {data && <NotUpdatedBadge />}
         {loading && (
-          <span aria-live="polite" className="text-sm text-muted-foreground">
-            {data ? "Updating similar flats…" : "Loading similar flats…"}
+          <span aria-live="polite" className="text-sm">
+            <LoadingText>{data ? "Updating similar flats…" : "Loading similar flats…"}</LoadingText>
           </span>
         )}
       </div>
+      {state === "loading" && (
+        <div className="space-y-4">
+          <Placeholder className="h-5 w-full max-w-lg" />
+          <Placeholder className="h-80 rounded-lg" />
+          <div className="space-y-3">
+            {Array.from({ length: 5 }, (_, row) => (
+              <Placeholder key={row} className="h-6" />
+            ))}
+          </div>
+        </div>
+      )}
       {!data && state === "failed" && (
         <div className="rounded-lg border bg-card p-6 text-sm">
           <div role="alert">

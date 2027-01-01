@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
+import { Placeholder } from "@/components/app/loading";
 import { type Source, SourceLabel } from "@/components/app/source-label";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 
 type NumberCardProps = {
   title: string;
@@ -28,7 +28,11 @@ export function NumberCard({ title, value, unit, range, source, empty, children 
         {empty ? (
           <div className="text-sm text-muted-foreground">{empty}</div>
         ) : value === undefined ? (
-          <Skeleton className="h-9 w-32" />
+          // As high as the number, and the range that only real listings do not have.
+          <>
+            <Placeholder className="my-[7px] h-7 w-32" />
+            {source !== "real" && <Placeholder className="my-[3px] h-3 w-24" />}
+          </>
         ) : (
           <>
             <p className="flex flex-wrap items-baseline gap-x-2">

@@ -7,6 +7,7 @@ import type { FeatureCollection } from "geojson";
 import { type GeoJSONSource, Map as MapLibre, setWorkerUrl } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { LoadingText } from "@/components/app/loading";
 import { Button } from "@/components/ui/button";
 import { dots, hexagons, type LayerName } from "@/lib/map";
 import {
@@ -416,7 +417,7 @@ export function HexagonMap({ grid, layer, selected, onSelect, money }: HexagonMa
       </div>
       {detailStatus === "loading" && (
         <p role="status" className="absolute bottom-9 left-3 rounded-md border bg-card px-3 py-2 text-xs">
-          Loading street detail…
+          <LoadingText>Loading street detail…</LoadingText>
         </p>
       )}
       {detailStatus === "error" && (

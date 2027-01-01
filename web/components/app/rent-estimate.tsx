@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useFlat, useMoney } from "@/components/app/flat-provider";
+import { LoadingText } from "@/components/app/loading";
 import { NumberCard } from "@/components/app/number-card";
 import { OwnRentAnalysis } from "@/components/app/own-rent-analysis";
 import { SourceLabel } from "@/components/app/source-label";
@@ -217,7 +218,11 @@ export function RentEstimate({
                   : "Correct the size or features in Estimate it for me before comparing."}
             </p>
           )}
-          {current?.status === "loading" && <p role="status">Looking up the rental reference…</p>}
+          {current?.status === "loading" && (
+            <p role="status">
+              <LoadingText>Looking up the rental reference…</LoadingText>
+            </p>
+          )}
           {current?.status === "error" && (
             <p role="alert" className="text-destructive">
               {current.error}
@@ -314,7 +319,7 @@ export function RentEstimate({
           </Button>
           {current?.status === "loading" && (
             <p role="status" className="text-sm">
-              Looking up the rental reference…
+              <LoadingText>Looking up the rental reference…</LoadingText>
             </p>
           )}
           {current?.status === "error" && (

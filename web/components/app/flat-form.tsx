@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import { Amenities, MAIN_AMENITIES } from "@/components/app/flat-amenities";
 import { FlatNumberField } from "@/components/app/flat-number-field";
 import { useFlat, useMoney } from "@/components/app/flat-provider";
+import { Placeholder } from "@/components/app/loading";
 import { SourceLabel } from "@/components/app/source-label";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -24,6 +25,7 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { AMENITIES, flatSchema, moneySchema } from "@/lib/flat";
+import { cn } from "@/lib/utils";
 
 function FormFields({ wide = false }: { wide?: boolean }) {
   const { flat, setFlat } = useFlat();
@@ -204,6 +206,60 @@ function FormFields({ wide = false }: { wide?: boolean }) {
         />
       </section>
     </form>
+  );
+}
+
+function FieldLoading() {
+  return (
+    <div className="space-y-3">
+      <Placeholder className="h-4 w-24" />
+      <Placeholder className="h-10" />
+    </div>
+  );
+}
+
+/** Shown until the address of the page is read: the button of a phone or the card of a larger screen. */
+export function FlatFormLoading({ wide = false }: { wide?: boolean }) {
+  return (
+    <div role="status">
+      <span className="sr-only">Loading flat form…</span>
+      <Placeholder className="h-11 rounded-lg md:hidden" />
+      <div
+        className={cn(
+          "hidden gap-6 rounded-lg border bg-card p-5 md:grid",
+          wide && "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-8",
+        )}
+      >
+        <div className="space-y-5">
+          <Placeholder className="h-5 w-28" />
+          <div className="grid grid-cols-2 gap-4">
+            <FieldLoading />
+            <FieldLoading />
+            <FieldLoading />
+            <FieldLoading />
+          </div>
+          <Placeholder className="h-12" />
+          <div className="space-y-2">
+            <Placeholder className="h-4 w-28" />
+            <div className="grid grid-cols-2 gap-x-4">
+              {MAIN_AMENITIES.map((item) => (
+                <div key={item} className="flex h-11 items-center">
+                  <Placeholder className="h-4 w-28 max-w-full" />
+                </div>
+              ))}
+            </div>
+          </div>
+          <Placeholder className="h-14" />
+        </div>
+        <div className={cn("space-y-5 border-t pt-6", wide && "lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8")}>
+          <Placeholder className="h-5 w-28" />
+          <Placeholder className="h-4 w-full max-w-64" />
+          <FieldLoading />
+          <FieldLoading />
+          <FieldLoading />
+        </div>
+      </div>
+    </div>
   );
 }
 
