@@ -1,0 +1,30 @@
+# Standard text of the summary. The app shows it when no text by the AI passes our check.
+# One sentence per line: its name, a colon, the sentence. Keep the names and the words in { }.
+# api/explain.py puts three or four sentences together and replaces the words in { } with the numbers.
+
+# What {home} and {zone} are replaced with
+home_studio: a studio
+home_one: a 1-bedroom flat
+home_more: a {bedrooms}-bedroom flat
+zone_centre: in the centre of Tirana
+zone_middle: between the centre and the edge of Tirana
+zone_edge: at the edge of Tirana
+
+# First sentence
+prediction: For {home} {zone}, the model predicts about {rate} a night ({rate_low} to {rate_high}), with about {nights} of the nights booked ({nights_low} to {nights_high}).
+
+# Second sentence, the other one if nothing is left
+income_profit: That makes about {income} a year ({income_low} to {income_high}), and about {airbnb_profit} of it is left after costs and tax ({airbnb_profit_low} to {airbnb_profit_high}).
+income_loss: That makes about {income} a year ({income_low} to {income_high}), but after costs and tax it would be a loss: about {airbnb_profit} ({airbnb_profit_low} to {airbnb_profit_high}).
+
+# Third sentence, by the winner that the app decided
+compare_airbnb: With a long-term tenant at {monthly_rent} a month, about {rent_profit} a year would be left, so Airbnb comes out about {difference} a year ahead.
+compare_tenant: With a long-term tenant at {monthly_rent} a month, about {rent_profit} a year would be left, so the tenant comes out about {difference} a year ahead.
+compare_about_equal: With a long-term tenant at {monthly_rent} a month, about {rent_profit} a year would be left, so both come out about the same.
+compare_missing: There is no comparison with a long-term tenant, because a figure for it is missing.
+
+# Fourth sentence, the first one that fits
+uncertain: We know few real flats near this place, so these figures are less certain than usual.
+break_even: Airbnb comes out ahead only if more than about {break_even_nights} of the nights are booked.
+break_even_never: At this price, Airbnb would not come out ahead even with every night booked.
+seasons: June to August bring in about {summer_income} of the yearly income, December to February about {winter_income}.

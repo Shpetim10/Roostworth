@@ -23,7 +23,7 @@ cd web
 npm ci
 ```
 
-`.env.example` lists the settings. Nothing reads a `.env` file yet: the web app uses the default API address unless `ROOSTWORTH_API_URL` is set in the shell that runs `start.py`.
+Copy `.env.example` to `.env`, and put a Groq key into it for the summary in plain words. Without a key, the app shows our standard text. Only the summary reads `.env`: the web app uses the default API address unless `ROOSTWORTH_API_URL` is set in the shell that runs `start.py`.
 
 ## Start
 

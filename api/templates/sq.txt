@@ -1,0 +1,31 @@
+# DRAFT. Written by an AI. A native speaker rewrites it in task 71.
+# Standard text of the summary. The app shows it when no text by the AI passes our check.
+# One sentence per line: its name, a colon, the sentence. Keep the names and the words in { }.
+# api/explain.py puts three or four sentences together and replaces the words in { } with the numbers.
+
+# What {home} and {zone} are replaced with
+home_studio: një garsoniere
+home_one: një apartament me 1 dhomë gjumi
+home_more: një apartament me {bedrooms} dhoma gjumi
+zone_centre: në qendër të Tiranës
+zone_middle: mes qendrës dhe periferisë së Tiranës
+zone_edge: në periferi të Tiranës
+
+# First sentence
+prediction: Për {home} {zone}, modeli parashikon rreth {rate} për natë ({rate_low} deri në {rate_high}), me rreth {nights} të netëve të rezervuara ({nights_low} deri në {nights_high}).
+
+# Second sentence, the other one if nothing is left
+income_profit: Kjo bën rreth {income} në vit ({income_low} deri në {income_high}), dhe pas shpenzimeve e taksave mbeten rreth {airbnb_profit} ({airbnb_profit_low} deri në {airbnb_profit_high}).
+income_loss: Kjo bën rreth {income} në vit ({income_low} deri në {income_high}), por pas shpenzimeve e taksave do të ishte humbje: rreth {airbnb_profit} ({airbnb_profit_low} deri në {airbnb_profit_high}).
+
+# Third sentence, by the winner that the app decided
+compare_airbnb: Me një qiramarrës afatgjatë me {monthly_rent} në muaj do të mbeteshin rreth {rent_profit} në vit, pra Airbnb del rreth {difference} në vit përpara.
+compare_tenant: Me një qiramarrës afatgjatë me {monthly_rent} në muaj do të mbeteshin rreth {rent_profit} në vit, pra qiramarrësi del rreth {difference} në vit përpara.
+compare_about_equal: Me një qiramarrës afatgjatë me {monthly_rent} në muaj do të mbeteshin rreth {rent_profit} në vit, pra të dyja dalin pothuajse njësoj.
+compare_missing: Nuk ka krahasim me një qiramarrës afatgjatë, sepse mungon një shifër për të.
+
+# Fourth sentence, the first one that fits
+uncertain: Njohim pak apartamente reale pranë këtij vendi, prandaj këto shifra janë më pak të sigurta se zakonisht.
+break_even: Airbnb del përpara vetëm nëse rezervohen më shumë se rreth {break_even_nights} e netëve.
+break_even_never: Me këtë çmim, Airbnb nuk do të dilte përpara edhe sikur të rezervohej çdo natë.
+seasons: Qershori deri në gusht sjellin rreth {summer_income} të të ardhurave vjetore, dhjetori deri në shkurt rreth {winter_income}.

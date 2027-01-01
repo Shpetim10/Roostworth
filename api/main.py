@@ -12,6 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from api import schemas
+from api.explain import Explainer, load_explainer
 from api.schemas import ApiError, Health
 from ml.predict import Predictor
 from ml.rent import NoRentEstimate, RentEstimator
@@ -35,11 +36,6 @@ async def load_models(_: FastAPI):
 
 
 app = FastAPI(title="Roostworth API", version="0.1.0", lifespan=load_models)
-
-# Not real yet. Path: what it does, what it is sent, what it answers.
-POST_STUBS = {
-    "/explain": ("Finished numbers in plain words", schemas.ExplainRequest, schemas.ExplainAnswer),
-}
 
 
 def _error(status: int, code: str, message: str, field: str | None = None) -> JSONResponse:
@@ -180,31 +176,47 @@ def similar(
     return flats.answer(request, predictor)
 
 
-def _example(path: str, answer: type[schemas.Answer], sent: type | None = None):
-    """An endpoint that checks its input and then always sends the same example."""
+@lru_cache
+def get_explainer() -> Explainer:
+    """Read the key once. Without one, every summary is our own text."""
+    return load_explainer()
+
+
+@app.post(
+    "/explain",
+    summary="Finished numbers in plain words",
+    operation_id="endpoint_explain_post",
+    response_model=schemas.ExplainAnswer,
+    responses={422: {"model": ApiError}},
+)
+async def explain(
+    request: schemas.ExplainRequest,
+    predictor: Annotated[Predictor, Depends(get_predictor)],
+    explainer: Annotated[Explainer, Depends(get_explainer)],
+) -> schemas.ExplainAnswer:
+    """Three or four sentences by an AI service, or our standard text if none comes that passes our check."""
+    text, source = await explainer.explain(request)
+    return schemas.ExplainAnswer(
+        example=False,
+        model_version=predictor.version,
+        data_date=predictor.data_date,
+        text=text,
+        source=source,
+    )
+
+
+def _example(path: str, answer: type[schemas.Answer]):
+    """An endpoint that always sends the same example."""
     file = EXAMPLES / f"{path.removeprefix('/')}.json"
     content = answer.model_validate_json(file.read_text(encoding="utf-8"))
-    if sent is None:
 
-        async def endpoint() -> schemas.Answer:
-            return content
-    else:
-
-        async def endpoint(_: sent) -> schemas.Answer:
-            return content
+    async def endpoint() -> schemas.Answer:
+        return content
 
     return endpoint
 
 
-for _path, (_summary, _sent, _answer) in POST_STUBS.items():
-    app.add_api_route(
-        _path,
-        _example(_path, _answer, _sent),
-        methods=["POST"],
-        summary=_summary,
-        response_model=_answer,
-        responses={422: {"model": ApiError}},
-    )
+# Not real yet.
 app.add_api_route(
     "/quiz",
     _example("/quiz", schemas.QuizAnswer),
