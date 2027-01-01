@@ -1,0 +1,1295 @@
+{
+  "dry_run": false,
+  "model_version": "3ec44d7",
+  "data_date": "2026-11-30",
+  "flats": 134,
+  "cells": 11,
+  "flats_learned_from": 123,
+  "versions": {
+    "baseline": {
+      "rate_error_eur": {
+        "value": 18.58,
+        "low": 12.37,
+        "high": 22.07
+      },
+      "rate_error_percent": {
+        "value": 27.34,
+        "low": 25.36,
+        "high": 31.46
+      },
+      "nights_error_points": {
+        "value": 20.87,
+        "low": 18.8,
+        "high": 23.37
+      },
+      "income_error_eur": {
+        "value": 4410.47,
+        "low": 3804.36,
+        "high": 4989.03
+      },
+      "zones": {
+        "centre": {
+          "flats": 85,
+          "rate_error_eur": 17.48,
+          "rate_error_percent": 24.56,
+          "nights_error_points": 21.46,
+          "income_error_eur": 4621.99
+        },
+        "middle": {
+          "flats": 35,
+          "rate_error_eur": 19.8,
+          "rate_error_percent": 25.74,
+          "nights_error_points": 18.07,
+          "income_error_eur": 3923.38
+        },
+        "edge": {
+          "flats": 14,
+          "rate_error_eur": 22.18,
+          "rate_error_percent": 48.21,
+          "nights_error_points": 24.34,
+          "income_error_eur": 4343.98
+        }
+      }
+    },
+    "tirana_only": {
+      "rate_error_eur": {
+        "value": 17.59,
+        "low": 11.75,
+        "high": 20.79
+      },
+      "rate_error_percent": {
+        "value": 26.78,
+        "low": 25.27,
+        "high": 31.45
+      },
+      "nights_error_points": {
+        "value": 19.1,
+        "low": 16.17,
+        "high": 21.78
+      },
+      "income_error_eur": {
+        "value": 3596.4,
+        "low": 2863.89,
+        "high": 4061.51
+      },
+      "zones": {
+        "centre": {
+          "flats": 85,
+          "rate_error_eur": 16.47,
+          "rate_error_percent": 23.71,
+          "nights_error_points": 20.69,
+          "income_error_eur": 4008.46
+        },
+        "middle": {
+          "flats": 35,
+          "rate_error_eur": 18.36,
+          "rate_error_percent": 25.7,
+          "nights_error_points": 15.4,
+          "income_error_eur": 2693.2
+        },
+        "edge": {
+          "flats": 14,
+          "rate_error_eur": 22.53,
+          "rate_error_percent": 48.14,
+          "nights_error_points": 18.73,
+          "income_error_eur": 3352.62
+        }
+      }
+    },
+    "other_cities": {
+      "rate_error_eur": {
+        "value": 60.08,
+        "low": 51.46,
+        "high": 65.62
+      },
+      "rate_error_percent": {
+        "value": 130.25,
+        "low": 115.76,
+        "high": 159.96
+      },
+      "nights_error_points": {
+        "value": 18.65,
+        "low": 16.72,
+        "high": 20.84
+      },
+      "income_error_eur": {
+        "value": 8034.25,
+        "low": 7560.07,
+        "high": 9030.96
+      },
+      "zones": {
+        "centre": {
+          "flats": 85,
+          "rate_error_eur": 63.01,
+          "rate_error_percent": 127.78,
+          "nights_error_points": 19.64,
+          "income_error_eur": 8066.69
+        },
+        "middle": {
+          "flats": 35,
+          "rate_error_eur": 52.6,
+          "rate_error_percent": 121.74,
+          "nights_error_points": 16.47,
+          "income_error_eur": 7610.68
+        },
+        "edge": {
+          "flats": 14,
+          "rate_error_eur": 60.97,
+          "rate_error_percent": 166.52,
+          "nights_error_points": 18.09,
+          "income_error_eur": 8896.27
+        }
+      }
+    },
+    "other_cities_tuned": {
+      "rate_error_eur": {
+        "value": 16.63,
+        "low": 10.74,
+        "high": 20.08
+      },
+      "rate_error_percent": {
+        "value": 25.62,
+        "low": 23.94,
+        "high": 29.51
+      },
+      "nights_error_points": {
+        "value": 18.65,
+        "low": 16.8,
+        "high": 20.83
+      },
+      "income_error_eur": {
+        "value": 3563.23,
+        "low": 2938.44,
+        "high": 4084.97
+      },
+      "zones": {
+        "centre": {
+          "flats": 85,
+          "rate_error_eur": 15.84,
+          "rate_error_percent": 23.35,
+          "nights_error_points": 19.61,
+          "income_error_eur": 3938.52
+        },
+        "middle": {
+          "flats": 35,
+          "rate_error_eur": 17.22,
+          "rate_error_percent": 23.56,
+          "nights_error_points": 16.49,
+          "income_error_eur": 2995.22
+        },
+        "edge": {
+          "flats": 14,
+          "rate_error_eur": 19.98,
+          "rate_error_percent": 44.61,
+          "nights_error_points": 18.21,
+          "income_error_eur": 2704.77
+        }
+      }
+    },
+    "other_cities_similar": {
+      "rate_error_eur": {
+        "value": 17.89,
+        "low": 11.77,
+        "high": 21.83
+      },
+      "rate_error_percent": {
+        "value": 27.37,
+        "low": 25.24,
+        "high": 35.04
+      },
+      "nights_error_points": {
+        "value": 19.03,
+        "low": 16.61,
+        "high": 21.21
+      },
+      "income_error_eur": {
+        "value": 3587.63,
+        "low": 2886.21,
+        "high": 4235.31
+      },
+      "zones": {
+        "centre": {
+          "flats": 85,
+          "rate_error_eur": 16.94,
+          "rate_error_percent": 23.96,
+          "nights_error_points": 20.29,
+          "income_error_eur": 4048.63
+        },
+        "middle": {
+          "flats": 35,
+          "rate_error_eur": 18.39,
+          "rate_error_percent": 26.18,
+          "nights_error_points": 16.08,
+          "income_error_eur": 2877.17
+        },
+        "edge": {
+          "flats": 14,
+          "rate_error_eur": 22.36,
+          "rate_error_percent": 51.09,
+          "nights_error_points": 18.74,
+          "income_error_eur": 2564.87
+        }
+      }
+    },
+    "nights_with_slopes": {
+      "rate_error_eur": {
+        "value": 16.63,
+        "low": 10.74,
+        "high": 20.08
+      },
+      "rate_error_percent": {
+        "value": 25.62,
+        "low": 23.94,
+        "high": 29.51
+      },
+      "nights_error_points": {
+        "value": 19.05,
+        "low": 17.65,
+        "high": 20.78
+      },
+      "income_error_eur": {
+        "value": 3780.81,
+        "low": 3202.97,
+        "high": 4388.21
+      },
+      "zones": {
+        "centre": {
+          "flats": 85,
+          "rate_error_eur": 15.84,
+          "rate_error_percent": 23.35,
+          "nights_error_points": 19.63,
+          "income_error_eur": 4048.11
+        },
+        "middle": {
+          "flats": 35,
+          "rate_error_eur": 17.22,
+          "rate_error_percent": 23.56,
+          "nights_error_points": 17.42,
+          "income_error_eur": 3260.47
+        },
+        "edge": {
+          "flats": 14,
+          "rate_error_eur": 19.98,
+          "rate_error_percent": 44.61,
+          "nights_error_points": 19.58,
+          "income_error_eur": 3458.79
+        }
+      }
+    }
+  },
+  "gain_of_shipped_over": {
+    "baseline": {
+      "rate_error_eur": {
+        "value": 1.95,
+        "low": 0.43,
+        "high": 3.89
+      },
+      "rate_error_percent": {
+        "value": 1.72,
+        "low": -0.8,
+        "high": 4.89
+      },
+      "nights_error_points": {
+        "value": 2.22,
+        "low": 1.37,
+        "high": 3.49
+      },
+      "income_error_eur": {
+        "value": 847.24,
+        "low": 696.95,
+        "high": 1137.21
+      }
+    },
+    "tirana_only": {
+      "rate_error_eur": {
+        "value": 0.96,
+        "low": 0.13,
+        "high": 2.55
+      },
+      "rate_error_percent": {
+        "value": 1.16,
+        "low": -0.29,
+        "high": 3.62
+      },
+      "nights_error_points": {
+        "value": 0.46,
+        "low": -0.86,
+        "high": 1.28
+      },
+      "income_error_eur": {
+        "value": 33.17,
+        "low": -203.48,
+        "high": 588.22
+      }
+    },
+    "other_cities": {
+      "rate_error_eur": {
+        "value": 43.45,
+        "low": 33.94,
+        "high": 53.81
+      },
+      "rate_error_percent": {
+        "value": 104.63,
+        "low": 90.97,
+        "high": 132.47
+      },
+      "nights_error_points": {
+        "value": -0.0,
+        "low": -0.15,
+        "high": 0.1
+      },
+      "income_error_eur": {
+        "value": 4471.02,
+        "low": 3663.95,
+        "high": 5845.75
+      }
+    },
+    "other_cities_similar": {
+      "rate_error_eur": {
+        "value": 1.26,
+        "low": 0.6,
+        "high": 2.53
+      },
+      "rate_error_percent": {
+        "value": 1.75,
+        "low": 0.69,
+        "high": 5.57
+      },
+      "nights_error_points": {
+        "value": 0.38,
+        "low": -0.51,
+        "high": 1.09
+      },
+      "income_error_eur": {
+        "value": 24.4,
+        "low": -155.81,
+        "high": 200.17
+      }
+    },
+    "nights_with_slopes": {
+      "rate_error_eur": {
+        "value": 0.0,
+        "low": 0.0,
+        "high": 0.0
+      },
+      "rate_error_percent": {
+        "value": 0.0,
+        "low": 0.0,
+        "high": 0.0
+      },
+      "nights_error_points": {
+        "value": 0.4,
+        "low": -0.54,
+        "high": 1.21
+      },
+      "income_error_eur": {
+        "value": 217.57,
+        "low": 11.93,
+        "high": 438.84
+      }
+    }
+  },
+  "ranges": {
+    "aim_percent": 80.0,
+    "rate": {
+      "coverage_percent": {
+        "value": 74.63,
+        "low": 64.52,
+        "high": 82.0
+      },
+      "below_the_range_percent": 14.9,
+      "above_the_range_percent": 10.4,
+      "zones": {
+        "centre": {
+          "flats": 85,
+          "coverage_percent": 80.0
+        },
+        "middle": {
+          "flats": 35,
+          "coverage_percent": 74.3
+        },
+        "edge": {
+          "flats": 14,
+          "coverage_percent": 42.9
+        }
+      }
+    },
+    "nights": {
+      "coverage_percent": {
+        "value": 82.09,
+        "low": 75.21,
+        "high": 91.35
+      },
+      "below_the_range_percent": 8.2,
+      "above_the_range_percent": 9.7,
+      "zones": {
+        "centre": {
+          "flats": 85,
+          "coverage_percent": 77.6
+        },
+        "middle": {
+          "flats": 35,
+          "coverage_percent": 91.4
+        },
+        "edge": {
+          "flats": 14,
+          "coverage_percent": 85.7
+        }
+      }
+    },
+    "income": {
+      "coverage_percent": {
+        "value": 85.07,
+        "low": 82.79,
+        "high": 88.89
+      },
+      "below_the_range_percent": 9.0,
+      "above_the_range_percent": 6.0,
+      "zones": {
+        "centre": {
+          "flats": 85,
+          "coverage_percent": 83.5
+        },
+        "middle": {
+          "flats": 35,
+          "coverage_percent": 85.7
+        },
+        "edge": {
+          "flats": 14,
+          "coverage_percent": 92.9
+        }
+      }
+    }
+  },
+  "zones_of_shipped": {
+    "centre": {
+      "flats": 85,
+      "cells": 3,
+      "rate_error_eur": {
+        "value": 15.84,
+        "low": 7.55,
+        "high": 21.04
+      },
+      "rate_error_percent": {
+        "value": 23.35,
+        "low": 18.87,
+        "high": 25.39
+      },
+      "nights_error_points": {
+        "value": 19.61,
+        "low": 18.15,
+        "high": 22.63
+      },
+      "income_error_eur": {
+        "value": 3938.52,
+        "low": 3364.37,
+        "high": 4341.42
+      }
+    },
+    "middle": {
+      "flats": 35,
+      "cells": 3,
+      "rate_error_eur": {
+        "value": 17.22,
+        "low": 7.99,
+        "high": 18.79
+      },
+      "rate_error_percent": {
+        "value": 23.56,
+        "low": 17.0,
+        "high": 30.74
+      },
+      "nights_error_points": {
+        "value": 16.49,
+        "low": 15.12,
+        "high": 24.55
+      },
+      "income_error_eur": {
+        "value": 2995.22,
+        "low": 1711.87,
+        "high": 3656.63
+      }
+    },
+    "edge": {
+      "flats": 14,
+      "cells": 9,
+      "rate_error_eur": {
+        "value": 19.98,
+        "low": 10.89,
+        "high": 31.57
+      },
+      "rate_error_percent": {
+        "value": 44.61,
+        "low": 24.92,
+        "high": 74.96
+      },
+      "nights_error_points": {
+        "value": 18.21,
+        "low": 12.29,
+        "high": 26.51
+      },
+      "income_error_eur": {
+        "value": 2704.77,
+        "low": 1972.21,
+        "high": 3808.55
+      }
+    }
+  },
+  "without_flats_near_known_ones": {
+    "closer_than_km": 0.2,
+    "left_out": 34,
+    "flats": 100,
+    "versions": {
+      "baseline": {
+        "rate_error_eur": {
+          "value": 20.04,
+          "low": 12.61,
+          "high": 26.26
+        },
+        "rate_error_percent": {
+          "value": 29.31,
+          "low": 27.52,
+          "high": 32.97
+        },
+        "nights_error_points": {
+          "value": 21.61,
+          "low": 18.51,
+          "high": 23.76
+        },
+        "income_error_eur": {
+          "value": 4450.89,
+          "low": 3286.27,
+          "high": 5317.9
+        }
+      },
+      "tirana_only": {
+        "rate_error_eur": {
+          "value": 19.02,
+          "low": 12.03,
+          "high": 25.05
+        },
+        "rate_error_percent": {
+          "value": 28.17,
+          "low": 26.17,
+          "high": 32.85
+        },
+        "nights_error_points": {
+          "value": 19.86,
+          "low": 17.03,
+          "high": 21.87
+        },
+        "income_error_eur": {
+          "value": 3705.61,
+          "low": 2860.68,
+          "high": 4161.54
+        }
+      },
+      "other_cities": {
+        "rate_error_eur": {
+          "value": 60.58,
+          "low": 50.41,
+          "high": 65.91
+        },
+        "rate_error_percent": {
+          "value": 129.27,
+          "low": 108.67,
+          "high": 157.83
+        },
+        "nights_error_points": {
+          "value": 18.8,
+          "low": 16.66,
+          "high": 20.87
+        },
+        "income_error_eur": {
+          "value": 8595.87,
+          "low": 7969.99,
+          "high": 9444.14
+        }
+      },
+      "other_cities_tuned": {
+        "rate_error_eur": {
+          "value": 17.38,
+          "low": 10.67,
+          "high": 23.57
+        },
+        "rate_error_percent": {
+          "value": 25.59,
+          "low": 23.45,
+          "high": 30.2
+        },
+        "nights_error_points": {
+          "value": 18.85,
+          "low": 16.75,
+          "high": 20.86
+        },
+        "income_error_eur": {
+          "value": 3585.97,
+          "low": 2791.94,
+          "high": 4121.25
+        }
+      },
+      "other_cities_similar": {
+        "rate_error_eur": {
+          "value": 19.17,
+          "low": 11.74,
+          "high": 26.16
+        },
+        "rate_error_percent": {
+          "value": 27.99,
+          "low": 25.14,
+          "high": 36.35
+        },
+        "nights_error_points": {
+          "value": 19.33,
+          "low": 16.69,
+          "high": 21.17
+        },
+        "income_error_eur": {
+          "value": 3678.6,
+          "low": 2786.03,
+          "high": 4417.42
+        }
+      },
+      "nights_with_slopes": {
+        "rate_error_eur": {
+          "value": 17.38,
+          "low": 10.67,
+          "high": 23.57
+        },
+        "rate_error_percent": {
+          "value": 25.59,
+          "low": 23.45,
+          "high": 30.2
+        },
+        "nights_error_points": {
+          "value": 18.96,
+          "low": 17.3,
+          "high": 21.05
+        },
+        "income_error_eur": {
+          "value": 3782.28,
+          "low": 3208.75,
+          "high": 4405.89
+        }
+      }
+    },
+    "gain_of_shipped_over": {
+      "baseline": {
+        "rate_error_eur": {
+          "value": 2.66,
+          "low": 1.11,
+          "high": 4.12
+        },
+        "rate_error_percent": {
+          "value": 3.72,
+          "low": 1.08,
+          "high": 6.17
+        },
+        "nights_error_points": {
+          "value": 2.75,
+          "low": 0.73,
+          "high": 4.38
+        },
+        "income_error_eur": {
+          "value": 864.92,
+          "low": 354.38,
+          "high": 1315.58
+        }
+      },
+      "tirana_only": {
+        "rate_error_eur": {
+          "value": 1.64,
+          "low": 0.65,
+          "high": 3.45
+        },
+        "rate_error_percent": {
+          "value": 2.57,
+          "low": 0.96,
+          "high": 4.86
+        },
+        "nights_error_points": {
+          "value": 1.01,
+          "low": -0.42,
+          "high": 1.82
+        },
+        "income_error_eur": {
+          "value": 119.64,
+          "low": -124.95,
+          "high": 563.29
+        }
+      },
+      "other_cities": {
+        "rate_error_eur": {
+          "value": 43.2,
+          "low": 31.19,
+          "high": 53.84
+        },
+        "rate_error_percent": {
+          "value": 103.68,
+          "low": 83.47,
+          "high": 130.88
+        },
+        "nights_error_points": {
+          "value": -0.05,
+          "low": -0.24,
+          "high": 0.07
+        },
+        "income_error_eur": {
+          "value": 5009.9,
+          "low": 4174.55,
+          "high": 6322.25
+        }
+      },
+      "other_cities_similar": {
+        "rate_error_eur": {
+          "value": 1.79,
+          "low": 0.77,
+          "high": 3.33
+        },
+        "rate_error_percent": {
+          "value": 2.4,
+          "low": 1.07,
+          "high": 6.72
+        },
+        "nights_error_points": {
+          "value": 0.48,
+          "low": -0.96,
+          "high": 1.55
+        },
+        "income_error_eur": {
+          "value": 92.63,
+          "low": -165.05,
+          "high": 353.36
+        }
+      },
+      "nights_with_slopes": {
+        "rate_error_eur": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "rate_error_percent": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        },
+        "nights_error_points": {
+          "value": 0.11,
+          "low": -0.69,
+          "high": 1.52
+        },
+        "income_error_eur": {
+          "value": 196.31,
+          "low": -7.07,
+          "high": 551.84
+        }
+      }
+    }
+  },
+  "pass_marks": {
+    "rate": {
+      "lower_error_than_baseline_and_tirana_only": true,
+      "interval_of_gain_over_baseline_above_zero": false,
+      "range_holds_for_70_to_90_percent": true
+    },
+    "nights": {
+      "lower_error_than_baseline_and_tirana_only": true,
+      "interval_of_gain_over_baseline_above_zero": true,
+      "range_holds_for_70_to_90_percent": true
+    }
+  },
+  "times_one_number": {
+    "versions": {
+      "baseline": {
+        "rate_error_percent": {
+          "value": 26.14,
+          "low": 23.74,
+          "high": 29.14
+        },
+        "zones": {
+          "centre": {
+            "flats": 85,
+            "rate_error_percent": 24.44
+          },
+          "middle": {
+            "flats": 35,
+            "rate_error_percent": 23.76
+          },
+          "edge": {
+            "flats": 14,
+            "rate_error_percent": 42.42
+          }
+        }
+      },
+      "tirana_only": {
+        "rate_error_percent": {
+          "value": 25.19,
+          "low": 23.57,
+          "high": 29.03
+        },
+        "zones": {
+          "centre": {
+            "flats": 85,
+            "rate_error_percent": 22.5
+          },
+          "middle": {
+            "flats": 35,
+            "rate_error_percent": 23.67
+          },
+          "edge": {
+            "flats": 14,
+            "rate_error_percent": 45.34
+          }
+        }
+      },
+      "other_cities_tuned": {
+        "rate_error_percent": {
+          "value": 24.14,
+          "low": 22.9,
+          "high": 27.3
+        },
+        "zones": {
+          "centre": {
+            "flats": 85,
+            "rate_error_percent": 21.83
+          },
+          "middle": {
+            "flats": 35,
+            "rate_error_percent": 22.31
+          },
+          "edge": {
+            "flats": 14,
+            "rate_error_percent": 42.79
+          }
+        }
+      }
+    },
+    "gain_of_shipped_over": {
+      "baseline": {
+        "rate_error_percent": {
+          "value": 1.99,
+          "low": -0.94,
+          "high": 4.26
+        }
+      },
+      "tirana_only": {
+        "rate_error_percent": {
+          "value": 1.04,
+          "low": -0.21,
+          "high": 2.94
+        }
+      }
+    }
+  },
+  "worst_flats": [
+    {
+      "distance_zone": "edge",
+      "bedrooms": 3,
+      "guests": 8,
+      "beds": 5,
+      "baths": 2.5,
+      "min_nights": 2,
+      "cleaning_fee": 19.07,
+      "amenities": [
+        "wifi",
+        "air_conditioning",
+        "heating",
+        "tv",
+        "kitchen",
+        "dryer",
+        "oven",
+        "coffee_maker",
+        "hair_dryer",
+        "iron",
+        "dedicated_workspace",
+        "private_entrance",
+        "patio_or_balcony",
+        "backyard",
+        "bathtub",
+        "indoor_fireplace",
+        "free_parking_on_premises",
+        "free_street_parking",
+        "crib",
+        "long_term_stays_allowed"
+      ],
+      "rate_error_percent": 170.2,
+      "real_rate": 38.86,
+      "predicted_rate": {
+        "low": 63.54,
+        "likely": 105.01,
+        "high": 159.58
+      },
+      "baseline_rate": 113.47,
+      "real_nights": 0.4438,
+      "predicted_nights": {
+        "low": 0.0513,
+        "likely": 0.3069,
+        "high": 0.5999
+      }
+    },
+    {
+      "distance_zone": "centre",
+      "bedrooms": 3,
+      "guests": 9,
+      "beds": 6,
+      "baths": 2.0,
+      "min_nights": 1,
+      "cleaning_fee": 0.0,
+      "amenities": [
+        "wifi",
+        "air_conditioning",
+        "tv",
+        "kitchen",
+        "washer",
+        "dryer",
+        "dishwasher",
+        "hair_dryer",
+        "iron",
+        "dedicated_workspace",
+        "patio_or_balcony",
+        "backyard",
+        "bbq_grill",
+        "bathtub",
+        "free_parking_on_premises",
+        "free_street_parking",
+        "crib",
+        "high_chair",
+        "pets_allowed"
+      ],
+      "rate_error_percent": 99.3,
+      "real_rate": 46.5,
+      "predicted_rate": {
+        "low": 59.09,
+        "likely": 92.65,
+        "high": 146.98
+      },
+      "baseline_rate": 113.47,
+      "real_nights": 0.1918,
+      "predicted_nights": {
+        "low": 0.1143,
+        "likely": 0.299,
+        "high": 0.5461
+      }
+    },
+    {
+      "distance_zone": "centre",
+      "bedrooms": 2,
+      "guests": 5,
+      "beds": 3,
+      "baths": 2.0,
+      "min_nights": 1,
+      "cleaning_fee": 13.87,
+      "amenities": [
+        "wifi",
+        "air_conditioning",
+        "heating",
+        "tv",
+        "kitchen",
+        "washer",
+        "dishwasher",
+        "microwave",
+        "oven",
+        "coffee_maker",
+        "hair_dryer",
+        "iron",
+        "dedicated_workspace",
+        "patio_or_balcony",
+        "crib"
+      ],
+      "rate_error_percent": 78.3,
+      "real_rate": 42.5,
+      "predicted_rate": {
+        "low": 48.72,
+        "likely": 75.79,
+        "high": 115.49
+      },
+      "baseline_rate": 65.86,
+      "real_nights": 0.6712,
+      "predicted_nights": {
+        "low": 0.1076,
+        "likely": 0.4103,
+        "high": 0.7059
+      }
+    },
+    {
+      "distance_zone": "edge",
+      "bedrooms": 1,
+      "guests": 4,
+      "beds": 3,
+      "baths": 1.0,
+      "min_nights": 1,
+      "cleaning_fee": 0.0,
+      "amenities": [
+        "wifi",
+        "air_conditioning",
+        "tv",
+        "kitchen",
+        "washer",
+        "hair_dryer",
+        "iron",
+        "patio_or_balcony",
+        "free_parking_on_premises",
+        "free_street_parking",
+        "pets_allowed",
+        "long_term_stays_allowed"
+      ],
+      "rate_error_percent": 68.4,
+      "real_rate": 23.51,
+      "predicted_rate": {
+        "low": 28.45,
+        "likely": 39.58,
+        "high": 59.64
+      },
+      "baseline_rate": 37.97,
+      "real_nights": 0.3425,
+      "predicted_nights": {
+        "low": 0.0505,
+        "likely": 0.2901,
+        "high": 0.5111
+      }
+    },
+    {
+      "distance_zone": "edge",
+      "bedrooms": 1,
+      "guests": 3,
+      "beds": 1,
+      "baths": 1.0,
+      "min_nights": 1,
+      "cleaning_fee": 18.2,
+      "amenities": [
+        "wifi",
+        "air_conditioning",
+        "heating",
+        "tv",
+        "kitchen",
+        "washer",
+        "oven",
+        "hair_dryer",
+        "iron",
+        "patio_or_balcony",
+        "free_parking_on_premises"
+      ],
+      "rate_error_percent": 65.3,
+      "real_rate": 23.05,
+      "predicted_rate": {
+        "low": 26.68,
+        "likely": 38.1,
+        "high": 57.77
+      },
+      "baseline_rate": 37.97,
+      "real_nights": 0.3945,
+      "predicted_nights": {
+        "low": 0.0096,
+        "likely": 0.3066,
+        "high": 0.5955
+      }
+    },
+    {
+      "distance_zone": "centre",
+      "bedrooms": 1,
+      "guests": 5,
+      "beds": 4,
+      "baths": 1.0,
+      "min_nights": 1,
+      "cleaning_fee": 0.0,
+      "amenities": [
+        "wifi",
+        "air_conditioning",
+        "heating",
+        "tv",
+        "kitchen",
+        "washer",
+        "dishwasher",
+        "microwave",
+        "oven",
+        "coffee_maker",
+        "hair_dryer",
+        "iron",
+        "dedicated_workspace",
+        "elevator",
+        "private_entrance",
+        "patio_or_balcony",
+        "paid_parking_on_premises",
+        "crib",
+        "long_term_stays_allowed"
+      ],
+      "rate_error_percent": 63.0,
+      "real_rate": 184.88,
+      "predicted_rate": {
+        "low": 44.79,
+        "likely": 68.37,
+        "high": 103.59
+      },
+      "baseline_rate": 43.5,
+      "real_nights": 0.1397,
+      "predicted_nights": {
+        "low": 0.0541,
+        "likely": 0.3192,
+        "high": 0.6178
+      }
+    },
+    {
+      "distance_zone": "centre",
+      "bedrooms": 2,
+      "guests": 4,
+      "beds": 3,
+      "baths": 1.0,
+      "min_nights": 1,
+      "cleaning_fee": 0.0,
+      "amenities": [
+        "wifi",
+        "air_conditioning",
+        "heating",
+        "tv",
+        "kitchen",
+        "washer",
+        "oven",
+        "hair_dryer",
+        "iron",
+        "elevator",
+        "patio_or_balcony",
+        "pets_allowed",
+        "long_term_stays_allowed"
+      ],
+      "rate_error_percent": 60.1,
+      "real_rate": 39.64,
+      "predicted_rate": {
+        "low": 42.77,
+        "likely": 63.47,
+        "high": 91.03
+      },
+      "baseline_rate": 65.86,
+      "real_nights": 0.6411,
+      "predicted_nights": {
+        "low": 0.0489,
+        "likely": 0.3203,
+        "high": 0.6322
+      }
+    },
+    {
+      "distance_zone": "centre",
+      "bedrooms": 1,
+      "guests": 2,
+      "beds": 1,
+      "baths": 1.0,
+      "min_nights": 1,
+      "cleaning_fee": 0.0,
+      "amenities": [
+        "wifi",
+        "air_conditioning",
+        "heating",
+        "tv",
+        "kitchen",
+        "washer",
+        "hair_dryer",
+        "elevator",
+        "free_parking_on_premises",
+        "crib",
+        "long_term_stays_allowed"
+      ],
+      "rate_error_percent": 60.0,
+      "real_rate": 30.09,
+      "predicted_rate": {
+        "low": 35.62,
+        "likely": 48.13,
+        "high": 71.53
+      },
+      "baseline_rate": 43.5,
+      "real_nights": 0.4164,
+      "predicted_nights": {
+        "low": 0.0556,
+        "likely": 0.276,
+        "high": 0.6162
+      }
+    },
+    {
+      "distance_zone": "middle",
+      "bedrooms": 2,
+      "guests": 5,
+      "beds": 2,
+      "baths": 2.0,
+      "min_nights": 2,
+      "cleaning_fee": 25.13,
+      "amenities": [
+        "wifi",
+        "air_conditioning",
+        "heating",
+        "tv",
+        "kitchen",
+        "washer",
+        "dryer",
+        "dishwasher",
+        "microwave",
+        "oven",
+        "coffee_maker",
+        "hair_dryer",
+        "iron",
+        "dedicated_workspace",
+        "patio_or_balcony",
+        "bbq_grill",
+        "bathtub",
+        "paid_parking_on_premises",
+        "free_street_parking",
+        "crib",
+        "high_chair",
+        "pets_allowed",
+        "long_term_stays_allowed"
+      ],
+      "rate_error_percent": 59.4,
+      "real_rate": 52.62,
+      "predicted_rate": {
+        "low": 48.59,
+        "likely": 83.87,
+        "high": 119.34
+      },
+      "baseline_rate": 58.76,
+      "real_nights": 0.5425,
+      "predicted_nights": {
+        "low": 0.044,
+        "likely": 0.3639,
+        "high": 0.7259
+      }
+    },
+    {
+      "distance_zone": "centre",
+      "bedrooms": 2,
+      "guests": 6,
+      "beds": 3,
+      "baths": 1.0,
+      "min_nights": 1,
+      "cleaning_fee": 0.0,
+      "amenities": [
+        "wifi",
+        "air_conditioning",
+        "heating",
+        "tv",
+        "kitchen",
+        "washer",
+        "dishwasher",
+        "microwave",
+        "oven",
+        "hair_dryer",
+        "iron",
+        "dedicated_workspace",
+        "private_entrance",
+        "free_parking_on_premises",
+        "free_street_parking",
+        "long_term_stays_allowed"
+      ],
+      "rate_error_percent": 57.5,
+      "real_rate": 46.55,
+      "predicted_rate": {
+        "low": 49.24,
+        "likely": 73.3,
+        "high": 103.93
+      },
+      "baseline_rate": 65.86,
+      "real_nights": 0.1534,
+      "predicted_nights": {
+        "low": 0.1007,
+        "likely": 0.3211,
+        "high": 0.6045
+      }
+    }
+  ]
+}
