@@ -9,7 +9,7 @@ import { NotUpdatedBadge, UpdatePanel } from "@/components/app/update-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { Pin } from "@/lib/flat";
+import { describeSize, type Pin } from "@/lib/flat";
 import { count, decimal, euro, percent } from "@/lib/format";
 import type { UpdateState } from "@/lib/newest";
 import type { Similar } from "@/lib/prediction";
@@ -18,16 +18,6 @@ import type { Similar } from "@/lib/prediction";
 const SimilarMap = dynamic(() => import("@/components/app/similar-map").then((file) => file.SimilarMap), {
   ssr: false,
 });
-
-function describe({ bedrooms, guests }: Similar["flats"][number]) {
-  const parts = [];
-  if (bedrooms === null) parts.push("Bedrooms not known");
-  else if (bedrooms === 0) parts.push("Studio");
-  else parts.push(`${count(bedrooms)} ${bedrooms === 1 ? "bedroom" : "bedrooms"}`);
-  if (guests === null) parts.push("guests not known");
-  else parts.push(`${count(guests)} ${guests === 1 ? "guest" : "guests"}`);
-  return parts.join(", ");
-}
 
 function SimilarTable({ flats }: { flats: Similar["flats"] }) {
   return (
@@ -54,7 +44,7 @@ function SimilarTable({ flats }: { flats: Similar["flats"] }) {
         {flats.map((flat, index) => (
           <TableRow key={index}>
             <TableCell className="text-muted-foreground tabular-nums">{index + 1}</TableCell>
-            <TableCell className="whitespace-normal">{describe(flat)}</TableCell>
+            <TableCell className="whitespace-normal">{describeSize(flat)}</TableCell>
             <TableCell className="text-right tabular-nums">{euro(flat.rate)}</TableCell>
             <TableCell className="text-right tabular-nums">{percent(flat.nights)}</TableCell>
             <TableCell className="text-right tabular-nums">{decimal(flat.distance)} km</TableCell>

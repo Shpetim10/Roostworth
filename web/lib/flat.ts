@@ -4,6 +4,7 @@
 import { z } from "zod";
 
 import type { components } from "./api-types";
+import { count } from "./format";
 
 export type Flat = components["schemas"]["Flat"];
 export type Pin = components["schemas"]["Pin"];
@@ -77,6 +78,23 @@ export const AMENITY_LABELS: Record<Amenity, string> = {
   pets_allowed: "Pets allowed",
   long_term_stays_allowed: "Long-term stays allowed",
 };
+
+/** "3 bedrooms, 8 guests". The sources do not know either for every flat. */
+export function describeSize({
+  bedrooms,
+  guests,
+}: {
+  bedrooms: number | null;
+  guests: number | null;
+}): string {
+  const parts = [];
+  if (bedrooms === null) parts.push("Bedrooms not known");
+  else if (bedrooms === 0) parts.push("Studio");
+  else parts.push(`${count(bedrooms)} ${bedrooms === 1 ? "bedroom" : "bedrooms"}`);
+  if (guests === null) parts.push("guests not known");
+  else parts.push(`${count(guests)} ${guests === 1 ? "guest" : "guests"}`);
+  return parts.join(", ");
+}
 
 /** The same fields and limits as Flat in api/schemas.py. The tests compare the two. */
 export const flatSchema = z.strictObject({
