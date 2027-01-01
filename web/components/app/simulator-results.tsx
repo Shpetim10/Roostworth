@@ -6,11 +6,12 @@ import { type ReactNode, useState } from "react";
 
 import { Competition } from "@/components/app/competition";
 import { useFlat, useMoney } from "@/components/app/flat-provider";
+import { LoadingText } from "@/components/app/loading";
 import { NumberCard } from "@/components/app/number-card";
 import { RentalComparison } from "@/components/app/rental-comparison";
 import { SeasonYear } from "@/components/app/season-year";
 import { SimilarFlats } from "@/components/app/similar-flats";
-import { NO_STRESS, StressTest } from "@/components/app/stress-test";
+import { NO_STRESS, StressTest, StressTestLoading } from "@/components/app/stress-test";
 import { NotUpdatedBadge, UpdatePanel } from "@/components/app/update-panel";
 import { Upgrades } from "@/components/app/upgrades";
 import { WhyPrice } from "@/components/app/why-price";
@@ -28,20 +29,23 @@ const SURVIVOR_WARNING =
 
 export function ResultsLoading() {
   return (
-    <section aria-label="Prediction results" aria-busy="true" className="min-w-0 space-y-4">
-      <h2 className="text-sm font-semibold" role="status">
-        Loading prediction…
-      </h2>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-        <NumberCard title="Price per night" unit="EUR per night" source="predicted" />
-        <NumberCard title="Nights booked" unit="of the year" source="predicted" />
-        <NumberCard title="Yearly income" unit="EUR per year" source="predicted">
-          <p>Cleaning fees are excluded.</p>
-          <p>{SURVIVOR_WARNING}</p>
-        </NumberCard>
-        <NumberCard title="Yearly profit" unit="EUR per year" source="calculated" />
-      </div>
-    </section>
+    <div className="min-w-0 space-y-6">
+      <StressTestLoading />
+      <section aria-label="Prediction results" aria-busy="true" className="min-w-0 space-y-4">
+        <h2 className="text-sm font-semibold" role="status">
+          <LoadingText>Loading prediction…</LoadingText>
+        </h2>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <NumberCard title="Price per night" unit="EUR per night" source="predicted" />
+          <NumberCard title="Nights booked" unit="of the year" source="predicted" />
+          <NumberCard title="Yearly income" unit="EUR per year" source="predicted">
+            <p>Cleaning fees are excluded.</p>
+            <p>{SURVIVOR_WARNING}</p>
+          </NumberCard>
+          <NumberCard title="Yearly profit" unit="EUR per year" source="calculated" />
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -181,7 +185,7 @@ function SimulatorOutput({
           </h2>
           {prediction.example && <Badge variant="outline">Example data</Badge>}
           {scenario.active && <Badge variant="outline">Adjusted scenario</Badge>}
-          {updating && <span className="text-muted-foreground">Updating…</span>}
+          {updating && <LoadingText>Updating…</LoadingText>}
           <NotUpdatedBadge />
         </div>
         {prediction.example && (

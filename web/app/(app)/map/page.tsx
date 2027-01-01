@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { FlatForm } from "@/components/app/flat-form";
-import { IncomeMap } from "@/components/app/income-map";
+import { FlatForm, FlatFormLoading } from "@/components/app/flat-form";
+import { IncomeMap, IncomeMapLoading } from "@/components/app/income-map";
 
 const TITLE = "Where would this flat earn most?";
 
@@ -13,15 +13,11 @@ export default function MapPage() {
     <div className="min-w-0 space-y-6">
       <h1 className="font-display text-2xl md:text-[26px]">{TITLE}</h1>
       <div>
-        <Suspense
-          fallback={<div className="h-11 rounded-lg border bg-muted" aria-label="Loading flat form" />}
-        >
+        <Suspense fallback={<FlatFormLoading wide />}>
           <FlatForm wide />
         </Suspense>
       </div>
-      <Suspense
-        fallback={<div className="h-[60vh] min-h-96 rounded-lg border bg-muted" aria-label="Loading map" />}
-      >
+      <Suspense fallback={<IncomeMapLoading />}>
         <IncomeMap />
       </Suspense>
     </div>

@@ -163,7 +163,8 @@ test("loading skeletons become an error with a keyboard retry, then a success", 
   const results = page.getByRole("region", { name: "Prediction results", exact: true });
   await expect(results).toHaveAttribute("aria-busy", "true");
   await expect(results.getByRole("status")).toContainText("Loading prediction");
-  await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(4);
+  // The number and its range, in each of the four cards.
+  await expect(results.locator('[data-slot="skeleton"]')).toHaveCount(8);
   finish?.();
   await expect(
     page.getByRole("region", { name: "Prediction unavailable", exact: true }).getByRole("alert"),

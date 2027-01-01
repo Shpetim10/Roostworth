@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useFlat, useMoney } from "@/components/app/flat-provider";
 import { HexagonDetails } from "@/components/app/hexagon-details";
 import { HexagonList } from "@/components/app/hexagon-list";
+import { LoadingText, Placeholder } from "@/components/app/loading";
 import { SourceLabel } from "@/components/app/source-label";
 import { UpdatePanel } from "@/components/app/update-panel";
 import { Badge } from "@/components/ui/badge";
@@ -102,6 +103,31 @@ function Origin({ grid, layer }: { grid: Grid; layer: LayerName }) {
   );
 }
 
+/** The buttons that colour the map. They wrap like the real ones, so that the map below stays in place. */
+function LayersLoading() {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {Object.keys(LAYERS).map((name) => (
+        <Placeholder key={name} className="h-9 w-31 rounded-lg" />
+      ))}
+    </div>
+  );
+}
+
+/** Shown until the address of the page is read. */
+export function IncomeMapLoading() {
+  return (
+    <div className="min-w-0 space-y-3">
+      <p role="status" className="flex min-h-6 items-center text-sm">
+        <LoadingText>Loading map…</LoadingText>
+      </p>
+      <LayersLoading />
+      <Placeholder className="h-11 w-24" />
+      <Placeholder className="h-[60svh] rounded-lg" />
+    </div>
+  );
+}
+
 export function IncomeMap() {
   const { flat, setPin } = useFlat();
   const { money } = useMoney();
@@ -183,11 +209,12 @@ export function IncomeMap() {
         </h2>
         {data?.example && <Badge variant="outline">Example data</Badge>}
         {state === "updating" && (
-          <p role="status" className="text-sm text-muted-foreground">
-            Updating predictions…
+          <p role="status" className="text-sm">
+            <LoadingText>Updating predictions…</LoadingText>
           </p>
         )}
       </div>
+      {state === "loading" && <LayersLoading />}
       {data && (
         <ToggleGroup
           aria-label="Colour the map by"
@@ -252,13 +279,15 @@ export function IncomeMap() {
               )}
             >
               {list ? (
-                data && (
+                data ? (
                   <HexagonList
                     cells={data.cells}
                     selected={selected}
                     onSelect={select}
                     comparisonMoney={layer === "comparison" ? mapMoney : undefined}
                   />
+                ) : (
+                  <div className="h-64" />
                 )
               ) : (
                 <HexagonMap
@@ -270,12 +299,16 @@ export function IncomeMap() {
                 />
               )}
               {state === "loading" && (
-                <p
-                  role="status"
-                  className="absolute top-3 left-3 rounded-lg border bg-card px-3 py-2 text-sm text-card-foreground"
-                >
-                  Loading predictions…
-                </p>
+                <>
+                  {/* The streets stay visible and usable below the band of light. */}
+                  <Placeholder className="pointer-events-none absolute inset-0 rounded-lg bg-transparent" />
+                  <p
+                    role="status"
+                    className="absolute top-3 left-3 rounded-lg border bg-card px-3 py-2 text-sm"
+                  >
+                    <LoadingText>Loading predictions…</LoadingText>
+                  </p>
+                </>
               )}
               {state === "failed" && !data && (
                 <div className="absolute inset-0 grid place-items-center p-4">

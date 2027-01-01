@@ -2,6 +2,7 @@
 
 import { RotateCcw, TriangleAlert } from "lucide-react";
 
+import { LoadingText, Placeholder } from "@/components/app/loading";
 import { NumberCard } from "@/components/app/number-card";
 import { NotUpdatedBadge, UpdatePanel } from "@/components/app/update-panel";
 import { Badge } from "@/components/ui/badge";
@@ -33,11 +34,23 @@ export function Competition({
         {data?.example && <Badge variant="outline">Example data</Badge>}
         {data && <NotUpdatedBadge />}
         {loading && (
-          <span aria-live="polite" className="text-sm text-muted-foreground">
-            {data ? "Updating the group…" : "Loading the group…"}
+          <span aria-live="polite" className="text-sm">
+            <LoadingText>{data ? "Updating the group…" : "Loading the group…"}</LoadingText>
           </span>
         )}
       </div>
+      {state === "loading" && (
+        <>
+          <div className="space-y-2">
+            <Placeholder className="h-5 w-64 max-w-full" />
+            <Placeholder className="h-4 w-full max-w-md" />
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <NumberCard title="Typical price" unit="EUR per night" source="real" />
+            <NumberCard title="Typical stay" unit="nights" source="real" />
+          </div>
+        </>
+      )}
       {!data && state === "failed" && (
         <div className="rounded-lg border bg-card p-6 text-sm">
           <div role="alert">

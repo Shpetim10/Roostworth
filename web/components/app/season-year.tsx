@@ -4,6 +4,7 @@ import { RotateCcw, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
 
+import { LoadingText, Placeholder } from "@/components/app/loading";
 import { SourceLabel } from "@/components/app/source-label";
 import { NotUpdatedBadge, UpdatePanel } from "@/components/app/update-panel";
 import { Badge } from "@/components/ui/badge";
@@ -153,11 +154,19 @@ export function SeasonYear({
         {data?.example && <Badge variant="outline">Example data</Badge>}
         {data && <NotUpdatedBadge />}
         {loading && (
-          <span aria-live="polite" className="text-sm text-muted-foreground">
-            {data ? "Updating the months…" : "Loading the months…"}
+          <span aria-live="polite" className="text-sm">
+            <LoadingText>{data ? "Updating the months…" : "Loading the months…"}</LoadingText>
           </span>
         )}
       </div>
+      {state === "loading" && (
+        <>
+          <Placeholder className="h-5 w-full max-w-md" />
+          <Placeholder className="h-11 w-72 max-w-full" />
+          <Placeholder className="h-64 rounded-lg" />
+          <Placeholder className="h-11 w-32" />
+        </>
+      )}
       {!data && state === "failed" && (
         <div className="rounded-lg border bg-card p-6 text-sm">
           <div role="alert">

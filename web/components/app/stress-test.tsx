@@ -3,6 +3,7 @@
 import { RotateCcw } from "lucide-react";
 import { useId } from "react";
 
+import { Placeholder } from "@/components/app/loading";
 import { SourceLabel } from "@/components/app/source-label";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -16,6 +17,31 @@ const CONTROLS = [
   { key: "rate", label: "Nightly price", min: -30, max: 0 },
   { key: "costs", label: "Yearly costs", min: 0, max: 50 },
 ] as const;
+
+/** As high as the real one, so that the results below it stay in place. */
+export function StressTestLoading() {
+  return (
+    <div className="min-w-0 space-y-5 rounded-lg border bg-card p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-2xl">Stress test</h2>
+        <SourceLabel source="entered" />
+      </div>
+      <Placeholder className="h-9" />
+      <div className="space-y-4">
+        {CONTROLS.map(({ key, label }) => (
+          <div key={key} className="text-sm">
+            {label}
+            <div className="flex h-11 items-center">
+              <Placeholder className="h-2 flex-1" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <Placeholder className="h-11 w-64 max-w-full" />
+      <Placeholder className="h-4 w-full max-w-md" />
+    </div>
+  );
+}
 
 export function StressTest({
   changes,

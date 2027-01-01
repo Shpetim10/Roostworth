@@ -51,6 +51,17 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* Crosses a placeholder while its content loads, then rests for a moment */
+  --animate-sweep: sweep 1.8s ease-in-out infinite;
+  @keyframes sweep {
+    from {
+      translate: -100%;
+    }
+    70%,
+    to {
+      translate: 100%;
+    }
+  }
 }
 
 :root {
