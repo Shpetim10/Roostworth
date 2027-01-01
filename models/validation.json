@@ -2187,5 +2187,47 @@
       "same_group_percent": 88.6,
       "same_group_by_chance_percent": 34.7
     }
+  },
+  "suspicious": {
+    "rule": {
+      "nights_share_from": 0.85,
+      "or_full_months_from": 10,
+      "and_reviews_up_to": 2
+    },
+    "tuning": {
+      "flats": 123,
+      "unknown_reviews": 0,
+      "almost_full": 3,
+      "full_in_most_months": 0,
+      "few_reviews": 1,
+      "flagged": 0
+    },
+    "other_cities": {
+      "flats": 68183,
+      "unknown_reviews": 59,
+      "almost_full": 981,
+      "full_in_most_months": 8,
+      "few_reviews": 1659,
+      "flagged": 0
+    },
+    "isolation_forest": {
+      "flagged": 0,
+      "flagged_by_both": 0,
+      "agreement_percent": null
+    },
+    "scores": {
+      "flats": 123,
+      "flagged": 0,
+      "all_flats": {
+        "rate_error_eur": 14.69,
+        "rate_error_percent": 21.2,
+        "nights_error_points": 18.9
+      },
+      "without_flagged": {
+        "rate_error_eur": 14.69,
+        "rate_error_percent": 21.2,
+        "nights_error_points": 18.9
+      }
+    }
   }
 }
