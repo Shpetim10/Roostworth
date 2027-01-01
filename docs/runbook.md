@@ -41,6 +41,7 @@ python -m ml.ranges
 python -m ml.income
 python -m ml.season
 python -m ml.clusters
+python -m ml.suspicious
 python train.py
 ```
 
@@ -52,6 +53,7 @@ python train.py
 **Afterwards**
 
 - **New scores mean deciding task 39 again.** Compare them with the pass marks of task 19 and write the decision in `docs/decisions.md`. If another version of the nights wins, `NIGHTS_VERSION` in `ml/income.py` changes, and `train.py` has to learn to save it. The same if the model of the season beats the average month of Tirana: `train.py` then stops and says so.
+- **Look at the flagged flats.** With the sample `ml.suspicious` finds none. If it finds some now, do task 55: open the flats in `downloads/check_suspicious.csv` and count how many look blocked.
 - **New market groups need names again.** If `ml.clusters` recommends another number of groups, `train.py` stops. If the groups change but not their number, check that the names and descriptions in `ml/clusters.py` are still true (task 52).
 - Commit `data/sources.json`, the changed files in `data/`, `ml/` and `models/` together, so that models, scores and data fit each other. Nothing from `downloads/`.
 - Start the app again. It loads the models only once, at the start.

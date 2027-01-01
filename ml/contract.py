@@ -219,13 +219,28 @@ def read_table(path: Path, columns: list[str] | None = None) -> pd.DataFrame:
     return table.astype(kinds)
 
 
+def is_filled_in(path: Path, columns: list[str]) -> bool:
+    """Has a person started to fill in these columns of a list to check by eye?"""
+    return path.exists() and bool(pd.read_csv(path, dtype=str)[columns].notna().any(axis=None))
+
+
+def airbnb_links(root: Path, flat_ids: pd.Series) -> list[str]:
+    """The Airbnb address of each flat. Only for files in downloads/, which stays out of Git."""
+    if flat_ids.empty:
+        return []
+    ids = pd.read_parquet(root / ID_MAP).set_index("flat_id")["listing_id"]
+    if not pd.api.types.is_string_dtype(ids):
+        raise ValueError(f"{ID_MAP}: listing_id is not text, so digits may be lost")
+    return ["https://www.airbnb.com/rooms/" + ids[flat_id] for flat_id in flat_ids]
+
+
 def write_check(root: Path, flats: pd.DataFrame, eur_per_usd: float) -> bool:
     """Write 20 random Tirana flats to check by eye, with their prices, so none of the test half. Before the
     halves exist nothing is written. A file a person has started to fill in is kept."""
     path = root / CHECK_20
     if not (root / TEST_CELLS).exists():
         return False
-    if path.exists() and pd.read_csv(path, dtype=str)[CHECK_COLUMNS].notna().any(axis=None):
+    if is_filled_in(path, CHECK_COLUMNS):
         return False
     tirana = flats[flats["is_tirana"]]
     closed = json.loads((root / TEST_CELLS).read_text(encoding="utf-8"))
@@ -234,14 +249,11 @@ def write_check(root: Path, flats: pd.DataFrame, eur_per_usd: float) -> bool:
     ]
     tirana = tirana[~pd.Series(cells, index=tirana.index, dtype="object").isin(closed)]
     sample = tirana.sample(min(20, len(tirana)), random_state=42)
-    ids = pd.read_parquet(root / ID_MAP).set_index("flat_id")["listing_id"]
-    if not pd.api.types.is_string_dtype(ids):
-        raise ValueError(f"{ID_MAP}: listing_id is not text, so digits may be lost")
     position = [f"{lat}/{lng}" for lat, lng in zip(sample["lat"], sample["lng"], strict=True)]
     marker = [f"mlat={lat}&mlon={lng}" for lat, lng in zip(sample["lat"], sample["lng"], strict=True)]
     table = pd.DataFrame(
         {
-            "airbnb": ["https://www.airbnb.com/rooms/" + ids[flat_id] for flat_id in sample["flat_id"]],
+            "airbnb": airbnb_links(root, sample["flat_id"]),
             **{name: sample[name].to_list() for name in ("bedrooms", "guests", "beds", "baths")},
             "rate_eur": (sample["rate_usd"] * eur_per_usd).round(2).to_list(),
             "map": [
