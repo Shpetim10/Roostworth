@@ -270,6 +270,7 @@
     "/explain": {
       "post": {
         "summary": "Finished numbers in plain words",
+        "description": "Three or four sentences by an AI service, or our standard text if none comes that passes our check.",
         "operationId": "endpoint_explain_post",
         "requestBody": {
           "content": {

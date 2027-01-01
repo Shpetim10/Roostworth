@@ -150,7 +150,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Finished numbers in plain words */
+        /**
+         * Finished numbers in plain words
+         * @description Three or four sentences by an AI service, or our standard text if none comes that passes our check.
+         */
         post: operations["endpoint_explain_post"];
         delete?: never;
         options?: never;

@@ -8,42 +8,18 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api import schemas
-from api.main import EXAMPLES, POST_STUBS, app
+from api.main import EXAMPLES, app
 from ml import features
 from ml.clusters import NAMES
-from tests.test_schemas import EARNINGS, FLAT, PIN
+from tests.test_schemas import FLAT, PIN
 
 client = TestClient(app)
 
 # The flat of every example, the same as the default of the form.
 EXAMPLE_FLAT = {**FLAT, "amenities": ["wifi", "air_conditioning", "washer"]}
-AT_PIN = {"flat": EXAMPLE_FLAT, "pin": PIN}
-REQUESTS = {
-    "/predict": AT_PIN,
-    "/predict-grid": {"flat": EXAMPLE_FLAT},
-    "/similar": AT_PIN,
-    "/rent-estimate": {"type": "2+1", "m2": None, "pin": PIN, "features": []},
-    "/explain": {
-        **EARNINGS,
-        "language": "en",
-        "bedrooms": 2,
-        "distance_zone": "centre",
-        "uncertain": False,
-        "summer_income": None,
-        "winter_income": None,
-        "airbnb_profit": {"low": 3000, "likely": 5673, "high": 8000},
-        "monthly_rent": None,
-        "rent_profit": None,
-        "profit_difference": None,
-        "winner": None,
-        "break_even_nights": None,
-        "airbnb_payback_years": None,
-        "rent_payback_years": None,
-    },
-}
 SCHEMAS = {
-    **{path.removeprefix("/"): answer for path, (_, _, answer) in POST_STUBS.items()},
     # Keep validating the saved fixture after its endpoint gains a real implementation.
+    "explain": schemas.ExplainAnswer,
     "predict": schemas.PredictAnswer,
     "season": schemas.SeasonAnswer,
     "predict-grid": schemas.GridAnswer,
@@ -66,13 +42,6 @@ def test_every_file_has_a_schema():
 @pytest.mark.parametrize("name", SCHEMAS)
 def test_example_fits_the_contract_and_says_it_is_one(name):
     assert SCHEMAS[name].model_validate(read(name)).example is True
-
-
-@pytest.mark.parametrize("path", POST_STUBS)
-def test_endpoint_sends_its_example(path):
-    response = client.post(path, json=REQUESTS[path])
-    assert response.status_code == 200
-    assert response.json() == read(path.removeprefix("/"))
 
 
 def test_quiz_sends_its_example():
