@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { z } from "zod";
 
 import {
   type Flat,
@@ -72,27 +73,34 @@ const listeners = new Set<() => void>();
 let money: Money | null = null;
 const RENT_SOURCE_KEY = "roostworth-rent-source";
 type RentSource = "entered" | "reference" | "example-reference";
-let rentSource: RentSource | null = null;
+/** Where the rent comes from. Only an estimate has a range. */
+type RentOrigin = { source: RentSource; range: RentRange | null };
+type RentRange = { low: number; likely: number; high: number };
+const ENTERED: RentOrigin = { source: "entered", range: null };
+let rentOrigin: RentOrigin | null = null;
 
-function currentRentSource(): RentSource {
-  if (rentSource !== null) return rentSource;
-  rentSource = "entered";
+const savedRentSchema = z.object({
+  value: z.number(),
+  source: z.enum(["reference", "example-reference"]),
+  // Missing if an older version of the app saved it.
+  low: z.number().nonnegative().optional(),
+  high: z.number().optional(),
+});
+
+function currentRentOrigin(): RentOrigin {
+  if (rentOrigin !== null) return rentOrigin;
+  rentOrigin = ENTERED;
   try {
-    const saved: unknown = JSON.parse(storage().getItem(RENT_SOURCE_KEY) ?? "null");
-    if (
-      typeof saved === "object" &&
-      saved !== null &&
-      "value" in saved &&
-      "source" in saved &&
-      typeof saved.value === "number" &&
-      saved.value === currentMoney().ownRent &&
-      (saved.source === "reference" || saved.source === "example-reference")
-    )
-      rentSource = saved.source;
+    const saved = savedRentSchema.parse(JSON.parse(storage().getItem(RENT_SOURCE_KEY) ?? "null"));
+    const { value: likely, source, low, high } = saved;
+    if (likely === currentMoney().ownRent) {
+      const inOrder = low !== undefined && high !== undefined && low <= likely && likely <= high;
+      rentOrigin = { source, range: inOrder ? { low, likely, high } : null };
+    }
   } catch {
     /* Unavailable storage leaves the amount usable with no reference attribution. */
   }
-  return rentSource;
+  return rentOrigin;
 }
 
 function currentMoney(): Money {
@@ -101,17 +109,22 @@ function currentMoney(): Money {
 }
 
 /** Changes some amounts. Negative amounts change nothing. */
-function setMoney(changes: Partial<Money>, source?: RentSource) {
+function setMoney(changes: Partial<Money>, origin: RentOrigin = ENTERED) {
   const result = moneySchema.safeParse({ ...currentMoney(), ...changes });
   if (!result.success) return;
-  currentRentSource();
+  currentRentOrigin();
   money = result.data;
   saveMoney(money, storage);
   if ("ownRent" in changes) {
-    rentSource = source ?? "entered";
+    rentOrigin = origin;
+    const { source, range } = origin;
     try {
-      if (rentSource === "entered") storage().removeItem(RENT_SOURCE_KEY);
-      else storage().setItem(RENT_SOURCE_KEY, JSON.stringify({ value: money.ownRent, source: rentSource }));
+      if (source === "entered") storage().removeItem(RENT_SOURCE_KEY);
+      else
+        storage().setItem(
+          RENT_SOURCE_KEY,
+          JSON.stringify({ value: money.ownRent, source, low: range?.low, high: range?.high }),
+        );
     } catch {
       /* Like money storage, provenance storage is best effort. */
     }
@@ -119,8 +132,8 @@ function setMoney(changes: Partial<Money>, source?: RentSource) {
   listeners.forEach((listener) => listener());
 }
 
-function setReferenceRent(value: number, example: boolean) {
-  setMoney({ ownRent: value }, example ? "example-reference" : "reference");
+function setReferenceRent(range: RentRange, example: boolean) {
+  setMoney({ ownRent: range.likely }, { source: example ? "example-reference" : "reference", range });
 }
 
 function subscribe(listener: () => void) {
@@ -128,7 +141,7 @@ function subscribe(listener: () => void) {
   const reload = (event: StorageEvent) => {
     if (event.key !== null && event.key !== MONEY_KEY && event.key !== RENT_SOURCE_KEY) return;
     money = null;
-    rentSource = null;
+    rentOrigin = null;
     listener();
   };
   listeners.add(listener);
@@ -141,9 +154,12 @@ function subscribe(listener: () => void) {
 
 /** What the user typed, in euros. Never put it in an address, a request or a log. */
 export function useMoney() {
+  const rent = useSyncExternalStore(subscribe, currentRentOrigin, () => ENTERED);
   return {
     money: useSyncExternalStore(subscribe, currentMoney, () => NO_MONEY),
-    rentSource: useSyncExternalStore(subscribe, currentRentSource, () => "entered" as const),
+    rentSource: rent.source,
+    /** The range of an estimated rent. Null if the user typed it. */
+    rentRange: rent.range,
     setMoney,
     setReferenceRent,
   };

@@ -1,12 +1,19 @@
-import { FileText as Icon } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { EmptyScreen } from "@/components/app/empty-screen";
+import { DecisionCard, DecisionCardLoading } from "@/components/app/decision-card";
 
 const TITLE = "Decision Card";
 
 export const metadata: Metadata = { title: TITLE };
 
 export default function CardPage() {
-  return <EmptyScreen title={TITLE} text="One page to share arrives here" icon={Icon} />;
+  return (
+    <>
+      <h1 className="font-display text-2xl md:text-[26px]">{TITLE}</h1>
+      <Suspense fallback={<DecisionCardLoading />}>
+        <DecisionCard />
+      </Suspense>
+    </>
+  );
 }

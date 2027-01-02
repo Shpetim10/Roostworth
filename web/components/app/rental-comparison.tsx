@@ -11,6 +11,7 @@ import { NotUpdatedBadge } from "@/components/app/update-panel";
 import { Badge } from "@/components/ui/badge";
 import {
   FINANCE_SETTINGS,
+  likely,
   paybackYears,
   returnOnInvestment,
   type FinanceResult,
@@ -21,8 +22,6 @@ import { moneySchema } from "@/lib/flat";
 import { decimal, euro, percent, range } from "@/lib/format";
 import type { Prediction } from "@/lib/prediction";
 
-const likely = (value: FinanceResult | PaybackResult): number | null =>
-  typeof value === "number" ? value : (value?.likely ?? null);
 const moneyText = (value: number) => euro(value, "en", 2);
 const returnText = (value: number) => percent(value, "en", 2);
 
@@ -223,7 +222,7 @@ export function RentalComparison({
           ownRentInvalid={rentInvalid}
           canApply={!hasEnteredRent && !rentInvalid}
           onApply={(answer) => {
-            if (!hasEnteredRent && !rentInvalid) setReferenceRent(answer.rent.likely, answer.example);
+            if (!hasEnteredRent && !rentInvalid) setReferenceRent(answer.rent, answer.example);
           }}
         />
         <ProfitBars airbnb={airbnb} tenant={tenant} adjusted={scenario.active} />
