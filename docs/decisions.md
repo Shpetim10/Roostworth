@@ -88,6 +88,7 @@
 | 1 Jan 2027 | Task 62, final test: `other_cities_tuned` is scored as the app uses it, the tuned price with `other_cities_level` for nights. Nights with slopes too are in `models/final_test.json` as `nights_with_slopes`, and not in the report | The report has four versions, and the shipped one must be what the app shows. Task 39 chose the nights |
 | 1 Jan 2027 | Task 62, quiz: `data/processed/quiz.json` stays out of Git and is shared by hand. Without it only `/quiz` has no answer | It holds the details and prices of up to 60 real flats, and the repository is public. The same choice as for `/similar` in task 44 |
 | 1 Jan 2027 | After the final test: the split stays 123 to adapt and 134 to test, and the official price error stays 25.6%. We tried 70/30 as a side experiment, which opened the test half a second time with our permission | 70/30 gave 21.8%, but it is no independent test: its test flats had helped to build the model, or we had seen their results. More flats alone gave only 0.4 points. Over 100 splits like ours the error is 24.4% on average. See `docs/lab-notes/split-70-30.md` |
+| 2 Jan 2027 | Task 67, risk limits of the Decision Card: payback over 30 years, a difference under 10%, nights below break-even, fewer than 10 real flats nearby. The warning about winter in the plan is dropped. Money comes first. The exact rules are in the section "Task 67" below | Winter income is 47% of summer income for every flat, because all flats get the same monthly pattern (task 47). That warning would be on every card and say nothing about the flat. See `docs/lab-notes/task-67-risk-limits.md` |
 
 ## Task 33: rental income tax verification — 27 December 2026
 
@@ -118,3 +119,20 @@ by these sources.
 
 All **35/35 independent checks passed**, as reported by the team. The three worked examples and
 additional checks are recorded in [the Task 33 verification note](lab-notes/task-33-finance-verification.md).
+
+## Task 67: risk limits of the Decision Card — 2 January 2027
+
+The card shows at most three warnings, the most serious first. This is the order:
+
+| | Warning | It applies if |
+| --- | --- | --- |
+| 1 | Payback | The better option, Airbnb or a tenant, needs **more than 30 years** to pay back the purchase price, or neither makes a profit |
+| 2 | Too close to call | The yearly profits of Airbnb and a tenant differ by **less than 10%** of the better one |
+| 3 | Too few nights | The likely nights are **below the break-even nights**. Not shown if "Too close to call" applies, because both describe the same gap |
+| 4 | Few real flats | **Fewer than 10** real flats within 1 km. This is `uncertain` in the answer of `/predict`, the same limit as on the map |
+| 5 | Larger error here | `typical_error` of the distance zone is above `typical_error_city`. This rule comes from task 68 |
+
+- Exactly at a limit there is no warning: 30 years, 10%, the break-even nights and 10 flats are all fine.
+- The likely values count, not the ends of the ranges.
+- Without a rent, payback looks at Airbnb alone. If a number is missing, such as the purchase price, its rule does not apply.
+- If the better profit is zero or a loss, "Too close to call" does not apply, because there is nothing to take 10% of.
