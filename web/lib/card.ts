@@ -5,6 +5,9 @@ import { MONTH_NAMES } from "./season";
 
 type Figure = { text: string; range?: string };
 
+/** listWords(["a", "b", "c"]) is "a, b and c". */
+export const listWords = (words: string[]) => words.join(", ").replace(/, ([^,]*)$/, " and $1");
+
 /** Who earns more in a year, and by how much. `difference` is Airbnb minus tenant. */
 export function describeDifference(difference: FinanceResult): Figure | null {
   const value = likely(difference);
@@ -47,8 +50,7 @@ export function describeBreakEven(threshold: FinanceResult): Figure | null {
 
 /** Beyond a lifetime, the exact number says nothing. */
 const MANY_YEARS = 100;
-export const describeYears = (value: number) =>
-  value > MANY_YEARS ? `more than ${MANY_YEARS}` : decimal(value);
+export const describeYears = (value: number) => (value > MANY_YEARS ? `over ${MANY_YEARS}` : decimal(value));
 
 /** How long until the yearly profit has paid the flat. */
 export function describePayback(payback: PaybackResult): Figure {

@@ -150,6 +150,34 @@ describe("the share link", () => {
     expect(readShareLink(hash)).toEqual({ place: PLACE, money });
   });
 
+  test("an estimated rent keeps its source and its range", () => {
+    for (const source of ["reference", "example-reference"] as const) {
+      for (const range of [{ low: 480.5, likely: MONEY.ownRent!, high: 2000 }, null]) {
+        const rent = { source, range };
+        const { hash } = new URL(shareLink("http://localhost:3000/card", PLACE, MONEY, rent));
+        expect(readShareLink(hash)).toEqual({ place: PLACE, money: MONEY, rent });
+      }
+    }
+  });
+
+  test("a typed rent is never called an estimate", () => {
+    expect(link).not.toContain("rentSource");
+    // Without a rent there is nothing to call an estimate.
+    const rent = { source: "reference", range: null } as const;
+    const empty = shareLink("http://localhost:3000/card", PLACE, { ...MONEY, ownRent: null }, rent);
+    expect(readShareLink(new URL(empty).hash)?.rent).toBeUndefined();
+    expect(readShareLink(`${new URL(link).hash}&rentSource=bank`)?.rent).toBeUndefined();
+  });
+
+  test.each(["&rentLow=900000&rentHigh=990000", "&rentLow=-5&rentHigh=990000", "&rentLow=1", "&rentLow=a"])(
+    "a broken range is left out and the estimate stays: %s",
+    (range) => {
+      const shared = readShareLink(`${new URL(link).hash}&rentSource=reference${range}`);
+      expect(shared?.money).toEqual(MONEY);
+      expect(shared?.rent).toEqual({ source: "reference", range: null });
+    },
+  );
+
   test("nothing is after the question mark", () => {
     const { pathname, search } = new URL(link);
     expect([pathname, search]).toEqual(["/card", ""]);

@@ -127,6 +127,14 @@ export const moneySchema = z.strictObject({
 });
 export type Money = z.infer<typeof moneySchema>;
 
+/** Where the rent comes from. Only an estimate has a range. */
+export type RentOrigin = {
+  source: "entered" | "reference" | "example-reference";
+  range: RentRange | null;
+};
+export type RentRange = { low: number; likely: number; high: number };
+export const ENTERED: RentOrigin = { source: "entered", range: null };
+
 /** Where the form starts. Shortest stay and cleaning fee are typical values of the Tirana tuning half: left
  * empty, the model fills in those of other cities, which usually lowers the price. */
 export const DEFAULT_FLAT: Flat = {
@@ -166,6 +174,22 @@ function readMoney(value: (name: keyof Money) => unknown): Money {
     ownerCosts: read("ownerCosts"),
     ownRent: read("ownRent"),
   };
+}
+
+const rentOriginSchema = z.object({
+  source: z.enum(["reference", "example-reference"]),
+  // Missing if an older version of the app saved it. Without both, the estimate has no range.
+  low: amount.catch(null),
+  high: amount.catch(null),
+});
+
+/** Where a saved or shared rent comes from. Whatever is not clearly an estimate counts as typed. */
+export function readRentOrigin(rent: number | null, saved: unknown): RentOrigin {
+  const result = rentOriginSchema.safeParse(saved);
+  if (rent === null || !result.success) return ENTERED;
+  const { source, low, high } = result.data;
+  const inOrder = low !== null && high !== null && low <= rent && rent <= high;
+  return { source, range: inOrder ? { low, likely: rent, high } : null };
 }
 
 // The address
@@ -220,20 +244,33 @@ export function queryToPlace(query: string): Place {
 // The share link
 
 /** A link that holds everything, money too. `page` is an address without ? and #. */
-export function shareLink(page: string, place: Place, money: Money): string {
+export function shareLink(page: string, place: Place, money: Money, rent: RentOrigin = ENTERED): string {
   const params = new URLSearchParams(placeToQuery(place));
   for (const [name, value] of Object.entries(money)) {
     if (value !== null) params.set(name, String(value));
   }
+  if (money.ownRent !== null && rent.source !== "entered") {
+    params.set("rentSource", rent.source);
+    if (rent.range) {
+      params.set("rentLow", String(rent.range.low));
+      params.set("rentHigh", String(rent.range.high));
+    }
+  }
   return `${page}#${params}`;
 }
 
-/** Reads the part after the #. Null if it does not come from a share link. */
-export function readShareLink(hash: string): { place: Place; money: Money } | null {
+/** Reads the part after the #. Null if it does not come from a share link. `rent` is missing if it was typed. */
+export function readShareLink(hash: string): { place: Place; money: Money; rent?: RentOrigin } | null {
   const text = hash.replace(/^#/, "");
   const params = new URLSearchParams(text);
   if (!params.has("bedrooms")) return null;
-  return { place: queryToPlace(text), money: readMoney((name) => readNumber(params, name)) };
+  const money = readMoney((name) => readNumber(params, name));
+  const rent = readRentOrigin(money.ownRent, {
+    source: params.get("rentSource"),
+    low: readNumber(params, "rentLow"),
+    high: readNumber(params, "rentHigh"),
+  });
+  return { place: queryToPlace(text), money, ...(rent.source !== "entered" && { rent }) };
 }
 
 // The browser's storage. Even asking for it can fail, so it is passed in as a function.

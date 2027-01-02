@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: TITLE };
 export default function CardPage() {
   return (
     <>
-      <h1 className="font-display text-2xl md:text-[26px]">{TITLE}</h1>
+      <h1 className="font-display text-2xl md:text-[26px] print:hidden">{TITLE}</h1>
       <Suspense fallback={<DecisionCardLoading />}>
         <DecisionCard />
       </Suspense>

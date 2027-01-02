@@ -4,6 +4,7 @@ import { MapPin, RotateCcw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { CardActions } from "@/components/app/card-actions";
 import { useFlat, useMoney } from "@/components/app/flat-provider";
 import { LoadingText, Placeholder } from "@/components/app/loading";
 import { type Source, SourceLabel } from "@/components/app/source-label";
@@ -12,7 +13,7 @@ import { Wordmark } from "@/components/app/wordmark";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useSimulator } from "@/hooks/use-simulator";
-import { describeBreakEven, describeDate, describeDifference, describePayback } from "@/lib/card";
+import { describeBreakEven, describeDate, describeDifference, describePayback, listWords } from "@/lib/card";
 import { FINANCE_SETTINGS, likely, paybackYears, simulatorScenario } from "@/lib/finance";
 import { AMENITY_LABELS, describeSize, type Flat, type Pin } from "@/lib/flat";
 import { count, decimal, euro, percent, range } from "@/lib/format";
@@ -21,8 +22,16 @@ import { ZONES } from "@/lib/report";
 import { findRisks } from "@/lib/risks";
 import { describeSummer } from "@/lib/season";
 
-const SHEET = "mx-auto w-full max-w-3xl rounded-lg border bg-card p-4 text-sm text-card-foreground sm:p-8";
-const SMALL = "text-[12.5px] text-muted-foreground";
+const SHEET = "mx-auto w-full max-w-3xl rounded-lg border bg-card p-4 text-sm text-card-foreground sm:p-6";
+/** One A4 page. Smaller letters, and source labels without a frame, leave room for the longest card. */
+const PAPER = [
+  "print:[page:card] print:max-w-none print:rounded-none print:border-0 print:px-[12mm] print:py-[10mm]",
+  "print:space-y-2.5 print:text-[9.5pt] print:leading-[1.4]",
+  "print:[&_[data-slot=badge]]:h-auto print:[&_[data-slot=badge]]:border-0 print:[&_[data-slot=badge]]:p-0",
+  "print:[&_[data-slot=badge]]:align-middle print:[&_[data-slot=badge]]:text-[8pt] print:[&_[data-slot=badge]]:leading-none print:[&_[data-slot=badge]]:text-primary",
+].join(" ");
+const PART = "border-t pt-3.5 print:pt-2.5";
+const SMALL = "text-[12.5px] text-muted-foreground print:text-[8.5pt]";
 
 export function DecisionCardLoading() {
   return (
@@ -82,10 +91,13 @@ export function DecisionCard() {
   if (!prediction.data || prediction.state !== "current") return <DecisionCardLoading />;
 
   const partFailed = season.state === "failed" || segment.state === "failed";
+  // A card with empty places is not printed.
+  const complete = [season, segment].every(({ state }) => state === "current" || state === "failed");
   return (
     <>
+      <CardActions ready={complete} />
       {partFailed && (
-        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 text-sm">
+        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 text-sm print:hidden">
           <p role="alert" className="flex min-w-0 flex-1 basis-60 items-start gap-2">
             <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />A
             part of the card is missing. Check that the local prediction service is running.
@@ -158,9 +170,15 @@ function Sheet({
     prediction.example || season?.example || segment?.example || rentSource === "example-reference";
 
   return (
-    <article aria-label="Decision Card" className={`${SHEET} space-y-4`}>
+    <article aria-label="Decision Card" className={`${SHEET} ${PAPER} space-y-3.5`}>
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <Wordmark />
+        <div className="flex items-center gap-3">
+          <Wordmark />
+          {/* On the screen, this is the title of the page. */}
+          <span className="hidden border-l pl-3 font-display text-xl leading-none print:inline">
+            Decision Card
+          </span>
+        </div>
         <p className={`${SMALL} sm:text-right`}>
           Data through <time dateTime={prediction.data_date}>{describeDate(prediction.data_date)}</time>
           <br />
@@ -169,7 +187,7 @@ function Sheet({
       </header>
 
       {example && (
-        <p className="rounded-lg border bg-muted p-3 text-[12.5px]">
+        <p className="rounded-lg border bg-muted px-3 py-2 text-[12.5px] print:py-1 print:text-[8.5pt]">
           <Badge variant="outline">Example data</Badge> This card holds made-up values, not a prediction for
           this flat.
         </p>
@@ -187,7 +205,7 @@ function Sheet({
               `stays from ${flat.min_nights} ${flat.min_nights === 1 ? "night" : "nights"}`,
             flat.cleaning_fee !== null && `cleaning fee ${euro(flat.cleaning_fee)} per stay`,
             money.purchasePrice && `purchase price ${euro(money.purchasePrice)}`,
-            `pin at ${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}`,
+            `at ${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}`,
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -203,7 +221,7 @@ function Sheet({
         </p>
       </section>
 
-      <section aria-labelledby="card-result" className="space-y-3 border-t pt-4">
+      <section aria-labelledby="card-result" className={`${PART} space-y-3 print:space-y-2`}>
         <div>
           <Heading id="card-result" source={difference ? "calculated" : undefined} large>
             {difference?.text ?? "No result yet"}
@@ -211,10 +229,13 @@ function Sheet({
           {difference?.range && <p className={`${SMALL} tabular-nums`}>Range: {difference.range}</p>}
         </div>
         {missing.length > 0 && (
-          <p className="rounded-lg border bg-muted p-3">
-            Missing: {missing.join(", ").replace(/, ([^,]*)$/, " and $1")}. Without{" "}
-            {missing.length === 1 ? "it" : "them"}, some results and warnings are left out.{" "}
-            <Link href={linkTo("/simulate")} className="font-medium underline underline-offset-4">
+          <p className="rounded-lg border bg-muted px-3 py-2 print:py-1">
+            Missing: {listWords(missing)}. Without {missing.length === 1 ? "it" : "them"}, some results and
+            warnings are left out.{" "}
+            <Link
+              href={linkTo("/simulate")}
+              className="font-medium underline underline-offset-4 print:hidden"
+            >
               Add in the Simulator
             </Link>
           </p>
@@ -262,10 +283,10 @@ function Sheet({
         )}
       </section>
 
-      <section aria-labelledby="card-risks" className="space-y-2 border-t pt-4">
+      <section aria-labelledby="card-risks" className={`${PART} space-y-2 print:space-y-1.5`}>
         <Heading id="card-risks">What could go wrong</Heading>
         {risks.length > 0 ? (
-          <ul className="space-y-2">
+          <ul className="space-y-2 print:space-y-1">
             {risks.map(({ name, text, source }) => (
               <li key={name} className="flex items-start gap-2">
                 <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -284,7 +305,7 @@ function Sheet({
         )}
       </section>
 
-      <div className="grid gap-5 border-t pt-4 sm:grid-cols-2">
+      <div className={`${PART} grid gap-5 sm:grid-cols-2`}>
         <section aria-labelledby="card-rhythm" className="space-y-1.5">
           <Heading id="card-rhythm">Rhythm of the year</Heading>
           {season ? (
@@ -309,21 +330,20 @@ function Sheet({
       </div>
 
       {/* Task 70 writes the summary here. */}
-      <section aria-labelledby="card-words" className="min-h-24 border-t pt-4">
+      <section aria-labelledby="card-words" className={`${PART} min-h-24 print:hidden`}>
         <Heading id="card-words">In plain words</Heading>
         <p className={SMALL}>A short summary arrives here</p>
       </section>
 
-      <footer className={`${SMALL} space-y-1 border-t pt-4`}>
+      <footer className={`${PART} ${SMALL} space-y-1`}>
         <p className="font-semibold text-foreground">Estimates, not financial advice.</p>
         <p>
-          Profits are per year, after {percent(FINANCE_SETTINGS.tax)} tax on income and after costs. With a
-          tenant, {percent(FINANCE_SETTINGS.emptyWeeks)} of the year is empty and the owner pays{" "}
+          Yearly profits after {percent(FINANCE_SETTINGS.tax)} tax and costs, in whole euros. With a tenant,{" "}
+          {percent(FINANCE_SETTINGS.emptyWeeks)} of the year is empty and the owner pays{" "}
           {euro(money.ownerCosts ?? FINANCE_SETTINGS.ownerCosts)} a year
-          {money.ownerCosts === null ? ", our assumption" : ", as you entered"}. The tax assumption covers
-          private rental income, not every accommodation business. Hosts who gave up are missing from the
-          data, so averages look better than they are. Real results can fall outside the ranges. Amounts are
-          rounded to whole euros.
+          {money.ownerCosts === null ? ", our assumption" : ", as you entered"}. The tax covers private
+          rentals, not every accommodation business. Hosts who gave up are missing from the data, so averages
+          look better than they are. Real results can fall outside the ranges.
         </p>
       </footer>
     </article>
@@ -343,7 +363,12 @@ function Heading({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <h2 id={id} className={large ? "font-display text-2xl" : "text-base font-semibold"}>
+      <h2
+        id={id}
+        className={
+          large ? "font-display text-2xl print:text-[17pt]" : "text-base font-semibold print:text-[11pt]"
+        }
+      >
         {children}
       </h2>
       {source && <SourceLabel source={source} />}
@@ -382,7 +407,7 @@ function Option({
 }) {
   const value = likely(profit);
   return (
-    <section aria-label={title} className="space-y-3 rounded-lg border p-4">
+    <section aria-label={title} className="space-y-2.5 rounded-lg border p-4 print:space-y-1.5 print:p-3">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <h3 className="font-semibold">{title}</h3>
         {value !== null && <SourceLabel source="calculated" />}
@@ -392,7 +417,9 @@ function Option({
       ) : (
         <div className="space-y-1">
           <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-[28px] leading-tight font-semibold tabular-nums">{euro(value)}</span>
+            <span className="text-[28px] leading-tight font-semibold tabular-nums print:text-[19pt]">
+              {euro(value)}
+            </span>
             <span className="text-muted-foreground">profit a year</span>
           </p>
           {typeof profit === "object" && profit !== null && (

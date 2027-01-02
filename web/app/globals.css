@@ -2,7 +2,14 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Paper is white, so the dark theme exists on screens only. */
+@custom-variant dark {
+  @media screen {
+    &:is(.dark *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --font-sans: var(--font-geist-sans);
@@ -131,6 +138,7 @@
   --map-rental-7: #B98A46;
 }
 
+@media screen {
 .dark {
   --background: #220E16;
   --foreground: #F6EFEA;
@@ -194,6 +202,35 @@
   --map-rental-5: #6B5537;
   --map-rental-6: #927040;
   --map-rental-7: #B98A46;
+}
+}
+
+/* Black and burgundy on white paper */
+@media print {
+  :root {
+    color-scheme: light !important;
+    --foreground: #000000;
+    --card-foreground: #000000;
+    --muted-foreground: #000000;
+    --muted: #FFFFFF;
+    --highlight: #681F35;
+    --border: #681F35;
+  }
+  [data-slot="sidebar"] {
+    display: none;
+  }
+  /* A colour that is still changing would be printed half way. */
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+  }
+}
+
+/* The Decision Card. Without a margin, browsers do not print the address and the date of today around it. */
+@page card {
+  size: A4 portrait;
+  margin: 0;
 }
 
 @layer base {
