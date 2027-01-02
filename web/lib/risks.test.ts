@@ -40,7 +40,7 @@ test("payback looks at the better option, and at Airbnb alone without a rent", (
     "Even the better option, a tenant, needs 40.0 years to pay back the purchase price.",
   ]);
   expect(texts({ ...tenantWins, tenantProfit: null, airbnbProfit: 20, purchasePrice: 150_000 })).toEqual([
-    "Airbnb needs more than 100 years to pay back the purchase price.",
+    "Airbnb needs over 100 years to pay back the purchase price.",
   ]);
   expect(texts({ ...tenantWins, tenantProfit: null, purchasePrice: 150_000 })).toEqual([
     "Airbnb needs 75.0 years to pay back the purchase price.",
@@ -109,7 +109,7 @@ test("larger error: the error of the whole city is fine, more is not", () => {
   const error = (typical_error: number) => texts({ area: { ...GOOD.area, typical_error } });
   expect(error(0.2)).toEqual([]);
   expect(error(0.245)).toEqual([
-    "Our price predictions are 24.5% off on average in the edge zone, against 20.0% in all of Tirana.",
+    "Predicted prices are 24.5% off on average in the edge zone, against 20.0% in all of Tirana.",
   ]);
 });
 

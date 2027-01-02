@@ -60,10 +60,10 @@ test("payback with an end, without one, and never", () => {
 test("beyond 100 years the exact number says nothing", () => {
   expect(describePayback(100)).toEqual({ text: "100.0 years" });
   expect(describePayback({ low: 44.2, likely: 9717, high: 20_000 })).toEqual({
-    text: "more than 100 years",
-    range: "44.2 to more than 100 years",
+    text: "over 100 years",
+    range: "44.2 to over 100 years",
   });
-  expect(describePayback({ low: 120, likely: 300, high: null })).toEqual({ text: "more than 100 years" });
+  expect(describePayback({ low: 120, likely: 300, high: null })).toEqual({ text: "over 100 years" });
 });
 
 test("the gap is a share of the better profit", () => {

@@ -84,7 +84,7 @@ const fewFlats: Rule = ({ area: { evidence, uncertain } }) => {
 
 const largerError: Rule = ({ area }) =>
   area.typical_error > area.typical_error_city
-    ? `Our price predictions are ${percent(area.typical_error, "en", 1)} off on average in the ${area.distance_zone} zone, against ${percent(area.typical_error_city, "en", 1)} in all of Tirana.`
+    ? `Predicted prices are ${percent(area.typical_error, "en", 1)} off on average in the ${area.distance_zone} zone, against ${percent(area.typical_error_city, "en", 1)} in all of Tirana.`
     : null;
 
 /** The most serious first. */

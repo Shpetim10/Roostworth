@@ -60,7 +60,7 @@ test("one page with the flat, both profits, the risks and where every number com
   const flat = part(page, "2 bedrooms, 4 guests");
   await expect(flat).toContainText("You entered");
   await expect(flat).toContainText("2 beds · 1 bath · stays from 1 night · cleaning fee €8 per stay");
-  await expect(flat).toContainText("purchase price €123,456 · pin at 41.3270, 19.8190");
+  await expect(flat).toContainText("purchase price €123,456 · at 41.3270, 19.8190");
   await expect(flat).toContainText("Wi-Fi, Air conditioning, Washer");
   await expect(flat).toContainText(
     "centre zone, under 1 km from Skanderbeg Square, with 154 real flats within 1 km",

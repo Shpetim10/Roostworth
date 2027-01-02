@@ -2,9 +2,9 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { z } from "zod";
 
 import {
+  ENTERED,
   type Flat,
   flatSchema,
   loadMoney,
@@ -17,7 +17,10 @@ import {
   type Place,
   placeToQuery,
   queryToPlace,
+  readRentOrigin,
   readShareLink,
+  type RentOrigin,
+  type RentRange,
   saveMoney,
 } from "@/lib/flat";
 
@@ -72,31 +75,17 @@ const storage = () => window.localStorage;
 const listeners = new Set<() => void>();
 let money: Money | null = null;
 const RENT_SOURCE_KEY = "roostworth-rent-source";
-type RentSource = "entered" | "reference" | "example-reference";
-/** Where the rent comes from. Only an estimate has a range. */
-type RentOrigin = { source: RentSource; range: RentRange | null };
-type RentRange = { low: number; likely: number; high: number };
-const ENTERED: RentOrigin = { source: "entered", range: null };
 let rentOrigin: RentOrigin | null = null;
-
-const savedRentSchema = z.object({
-  value: z.number(),
-  source: z.enum(["reference", "example-reference"]),
-  // Missing if an older version of the app saved it.
-  low: z.number().nonnegative().optional(),
-  high: z.number().optional(),
-});
 
 function currentRentOrigin(): RentOrigin {
   if (rentOrigin !== null) return rentOrigin;
   rentOrigin = ENTERED;
   try {
-    const saved = savedRentSchema.parse(JSON.parse(storage().getItem(RENT_SOURCE_KEY) ?? "null"));
-    const { value: likely, source, low, high } = saved;
-    if (likely === currentMoney().ownRent) {
-      const inOrder = low !== undefined && high !== undefined && low <= likely && likely <= high;
-      rentOrigin = { source, range: inOrder ? { low, likely, high } : null };
-    }
+    const saved: unknown = JSON.parse(storage().getItem(RENT_SOURCE_KEY) ?? "null");
+    const { ownRent } = currentMoney();
+    // The saved origin belongs to one amount only.
+    if (typeof saved === "object" && saved !== null && "value" in saved && saved.value === ownRent)
+      rentOrigin = readRentOrigin(ownRent, saved);
   } catch {
     /* Unavailable storage leaves the amount usable with no reference attribution. */
   }
@@ -173,7 +162,7 @@ export function FlatProvider({ children }: { children: React.ReactNode }) {
     const open = () => {
       const shared = readShareLink(window.location.hash);
       if (!shared) return;
-      setMoney(shared.money);
+      setMoney(shared.money, shared.rent);
       router.replace(`${window.location.pathname}?${placeToQuery(shared.place)}`, { scroll: false });
     };
     open();
