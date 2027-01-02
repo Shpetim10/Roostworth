@@ -51,6 +51,10 @@ function bound(value: FinanceInput, key: keyof Range): number {
   return isRange(value) ? value[key] : (value as number);
 }
 
+/** The likely value of a result, with or without a range. */
+export const likely = (value: FinanceResult | PaybackResult): number | null =>
+  typeof value === "number" ? value : (value?.likely ?? null);
+
 /** Evaluate all interval corners: costs subtract and a denominator may reverse the order.
  * These are conservative arithmetic bounds, not a new statistical confidence interval.
  */
@@ -158,6 +162,13 @@ export function profitDifference(airbnb: FinanceInput, tenant: FinanceInput): Fi
     ],
     (airbnb, tenant) => airbnb - tenant,
   );
+}
+
+/** How far apart two yearly profits are, as a share of the better one. Null if the better one is no profit. */
+export function profitGap(airbnb: Scalar, tenant: Scalar): number | null {
+  if (!valid(airbnb, "signed") || !valid(tenant, "signed")) return null;
+  const better = Math.max(airbnb as number, tenant as number);
+  return better > 0 ? finite(Math.abs((airbnb as number) - (tenant as number)) / better) : null;
 }
 
 /** Values above 1 are retained: the contract says they mean Airbnb cannot win at feasible occupancy.
